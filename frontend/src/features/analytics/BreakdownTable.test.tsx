@@ -79,6 +79,23 @@ describe('the breakdown table', () => {
     }
   })
 
+  it('groups the tax column in thousands as well as the amount (polish pass P4)', () => {
+    // Every tax figure in ROWS is under a thousand, so this row is the one that shows it.
+    const energy: BreakdownRow = {
+      category_code: 'ENERGY',
+      currency: 'EUR',
+      amount: '12500.40',
+      tax_amount: '2875.09',
+      entry_count: 3,
+      flag: false,
+    }
+    render(<BreakdownTable caption={CAPTION} rows={[energy]} flagLabel="Fixed cost" emptyMessage="None." />)
+    const table = screen.getByRole('table', { name: CAPTION })
+    expect(within(table).getByText('EUR 12,500.40')).toBeInTheDocument()
+    expect(within(table).getByText('2,875.09')).toBeInTheDocument()
+    expect(within(table).queryByText('2875.09')).not.toBeInTheDocument()
+  })
+
   it('is a plain container with no tab stop while the table fits its box', () => {
     geometry = { scrollWidth: 482, clientWidth: 482 }
     renderTable()

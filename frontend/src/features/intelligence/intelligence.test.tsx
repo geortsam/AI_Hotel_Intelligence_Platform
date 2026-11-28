@@ -611,6 +611,35 @@ describe('the forecast', () => {
     expect(screen.getAllByText(/seasonal-naive-dow-median v1\.0\.0/).length).toBeGreaterThan(0)
   })
 
+  it('names the method on one caption line, its explanation behind a disclosure (polish pass P5)', async () => {
+    renderPage()
+    await screen.findByText('Booking demand is increasing')
+
+    const lines = screen.getAllByText(
+      (_, element) =>
+        element?.tagName === 'P' && element.textContent === 'Method: seasonal-naive-dow-median v1.0.0',
+    )
+    const summaries = screen.getAllByText('How this is computed')
+    expect(lines.length).toBeGreaterThan(0)
+    // One disclosure per caption, and each is a native one: keyboard-operable, announced.
+    expect(summaries).toHaveLength(lines.length)
+    for (const summary of summaries) {
+      expect(summary.tagName).toBe('SUMMARY')
+      expect(summary.parentElement?.tagName).toBe('DETAILS')
+    }
+  })
+
+  it('keeps every word of the server’s methodology, inside the disclosure', async () => {
+    renderPage()
+    await screen.findByText('Booking demand is increasing')
+
+    const explanations = screen.getAllByText('Day-of-week seasonal median over the training window.')
+    expect(explanations.length).toBeGreaterThan(0)
+    for (const explanation of explanations) {
+      expect(explanation.closest('details')).not.toBeNull()
+    }
+  })
+
   it('keeps currencies apart and never converts one into another', async () => {
     const user = userEvent.setup()
     fetchStub.on('GET', '/forecast/revenue', {

@@ -567,6 +567,28 @@ describe('loading', () => {
     expect(screen.queryByText(/EUR/)).not.toBeInTheDocument()
   })
 
+  it('shows the two trend charts as skeletons and announces the wait as a status (polish pass P3)', () => {
+    stubSession()
+    stubOverview(CURRENT_OVERVIEW)
+    fetchStub.on('GET', 'analytics/daily', { body: DAILY })
+    const { container } = mount()
+
+    // The sentence is the announcement, so it is a status, not just text on the page.
+    const announcements = screen
+      .getAllByRole('status')
+      .filter((element) => element.textContent === 'Loading analytics…')
+    expect(announcements).toHaveLength(1)
+    // Two chart cards stand in for the two charts, each a plot the chart's height, hidden
+    // from assistive technology, which hears the status instead.
+    const plots = Array.from(container.querySelectorAll<HTMLElement>('span')).filter(
+      (span) => span.style.height === '13.75rem',
+    )
+    expect(plots).toHaveLength(2)
+    for (const plot of plots) {
+      expect(plot.closest('[aria-hidden="true"]')).not.toBeNull()
+    }
+  })
+
   it('keeps the application shell and the period control usable while data loads', async () => {
     stubSession()
     stubOverview(CURRENT_OVERVIEW)
