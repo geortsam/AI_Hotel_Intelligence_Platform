@@ -32,7 +32,7 @@ resolution; the digest is the pin.
 |---|---|---|
 | `backend/Dockerfile` | `python:3.14-slim@sha256:cad9a2c8…` | Python 3.14.7 |
 | `frontend/Dockerfile` | `node:24-alpine@sha256:50c8e8ca…` | Node 24.21.0 |
-| `frontend/Dockerfile` | `nginx:1.27-alpine@sha256:65645c7b…` | nginx 1.27.5 |
+| `frontend/Dockerfile` | `nginx:1.31-alpine@sha256:7fc0fb4a…` | nginx 1.31.10 |
 | `docker-compose.yml` | `postgres:18.6-alpine@sha256:d3e1620b…` | PostgreSQL 18.6 |
 | `.github/workflows/ci.yml` | `postgres:18.6@sha256:4ef4dbc9…` | PostgreSQL 18.6-1.pgdg13+2 |
 
@@ -91,6 +91,16 @@ were never a statement about what to deploy.
 Node is pinned the same way on both sides: the image's digest carries 24.21.0, and
 `actions/setup-node` asks for `24.21.0`. **Bump the pin and the digest together**; they are one
 decision in two files.
+
+nginx is claimed in one file. `frontend/Dockerfile` declares `ARG PINNED_NGINX_VERSION=1.31.10`
+before its first `FROM`, where it changes neither image, and `scripts/dockerfile_pins.py` reads it.
+CI then requires the built image's `nginx -v` and its SBOM's nginx package to report exactly that
+version. `.github/workflows/ci.yml` repeats no nginx version, so a runtime bump changes the
+Dockerfile alone and needs no retrieval re-pin. The script refuses a declaration or a pinned
+`FROM nginx:` line that is missing, repeated, malformed or unpinned, and a claim from another
+release line than the tag's; a claim the image does not carry fails CI. **Bump the claim with
+the digest.** The move from 1.27.5 to 1.31.10 (2026-11-29) took the digest Dependabot proposed in
+PR #3, checked against the registry first.
 
 ## 4. Dependency inputs
 

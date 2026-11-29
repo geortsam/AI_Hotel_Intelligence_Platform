@@ -3,7 +3,16 @@
 # drives the running container, asserting that nginx serves the built SPA at /, /index.html and
 # the client-side routes, that /api/ is proxied to the API rather than swallowed by the fallback,
 # and that no build-time secret reaches the served assets.
-#
+
+# The nginx version the runtime stage's digest ships (the `FROM nginx:` line below), written
+# here and nowhere else. CI reads it with scripts/dockerfile_pins.py and requires the built
+# image's `nginx -v` and its SBOM's nginx package to report exactly this version, so moving the
+# runtime image is a change to this file alone. Declared before the first FROM, a build argument
+# is visible to FROM lines only, and no instruction reads it: it adds no layer and changes
+# neither image. Bump it with the digest. A claim outside the tag's release line fails the
+# script; a claim the image does not carry fails CI.
+ARG PINNED_NGINX_VERSION=1.31.10
+
 # Node 24 because that is the only version this project actually verifies: CI runs
 # actions/setup-node with node-version 24, and the developer machine runs 24.21.0. Vite 6
 # supports 20 as well, so the previous node:20-alpine was not broken -- it was simply a
@@ -51,10 +60,12 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 RUN npm run build
 
 # Pinned by digest for the same reason as the build stage. This one is the image that actually
-# ships and terminates TLS, so "some nginx 1.27" is the weakest claim of the three: the digest
-# fixes the OpenSSL it links against, not only the nginx version. Read from the registry; the
-# config blob fetched back by this digest reports NGINX_VERSION=1.27.5.
-FROM nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10 AS runtime
+# ships and terminates TLS, so "some nginx 1.31" is the weakest claim of the three: the digest
+# fixes the OpenSSL it links against, not only the nginx version. Read from the registry (the
+# digest Dependabot proposed in PR #3, an index for amd64 and arm64); the amd64 config blob
+# fetched back by this digest reports NGINX_VERSION=1.31.10, the PINNED_NGINX_VERSION declared at
+# the top of this file.
+FROM nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae AS runtime
 
 # Replaces the stock server block rather than sitting beside it: the image's own default.conf
 # is what would otherwise serve this directory with no SPA fallback, no cache policy and no

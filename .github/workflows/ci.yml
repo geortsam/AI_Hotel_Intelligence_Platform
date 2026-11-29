@@ -3688,10 +3688,17 @@ jobs:
           echo "  OK   and it is the exact version actions/setup-python installs for the quality gates"
 
           echo "--- the nginx the frontend image ships ---"
+          # The claim is frontend/Dockerfile's PINNED_NGINX_VERSION, read from the file, so an
+          # nginx bump is a Dockerfile change alone and no version is repeated here. The script
+          # refuses (and, with set -e, stops this step) when the declaration or the pinned FROM
+          # is missing, repeated, malformed, unpinned, or from another release line.
+          expected="$(python3 scripts/dockerfile_pins.py nginx-version frontend/Dockerfile)"
+          [ -n "$expected" ] || { echo "::error::frontend/Dockerfile claims no nginx version"; exit 1; }
+          echo "  claimed by frontend/Dockerfile: $expected"
           got="$(docker run --rm --entrypoint nginx "$FE_TAG_A" -v 2>&1 | sed 's#.*/##' | tr -d '\r')"
           echo "  nginx: $got"
-          [ "$got" = "1.27.5" ] || {
-            echo "::error::the frontend image ships nginx $got, but the pin claims 1.27.5"; exit 1; }
+          [ "$got" = "$expected" ] || {
+            echo "::error::the frontend image ships nginx $got, but frontend/Dockerfile claims $expected"; exit 1; }
           echo "  OK"
 
           echo "--- the dependency versions the backend image resolved ---"
@@ -3770,7 +3777,11 @@ jobs:
           out="$RUNNER_TEMP/sbom"
           check validate "$out/backend-a.cdx.json" "$out/backend-b.cdx.json" "$out/frontend-a.cdx.json" "$out/frontend-b.cdx.json"
           check backend "$out/backend-a.cdx.json" backend/requirements-lock.txt
-          check frontend "$out/frontend-a.cdx.json" 1.27.5
+          # The same claim the image was held to a step earlier, read from the same file.
+          # Assigned first: a failing substitution inside an argument would not stop the step.
+          nginx="$(python3 scripts/dockerfile_pins.py nginx-version frontend/Dockerfile)"
+          [ -n "$nginx" ] || { echo "::error::frontend/Dockerfile claims no nginx version"; exit 1; }
+          check frontend "$out/frontend-a.cdx.json" "$nginx"
           check same "$out/backend-a.cdx.json" "$out/backend-b.cdx.json"
           check same "$out/frontend-a.cdx.json" "$out/frontend-b.cdx.json"
           check clean "$out"/*.cdx.json
@@ -3851,9 +3862,11 @@ jobs:
   # of 1, so the result depends on no one's display. playwright-core (frontend/package-lock.json)
   # is the same version as the image, so the two agree on which Chromium to drive.
   #
-  # Every check that fails is named with its route, its width and what was wrong. The known
-  # Analytics defect (the expenses table clipped at 1440px) is not one of the 51; the run reports
-  # whether it still reproduces, every time, and never counts it.
+  # Every check that fails is named with its route, its width and what was wrong. Five table
+  # checks run beside the 51 (A9 fix): the Analytics breakdown tables at 375, 768, 1024, 1280 and
+  # 1440px must fit their cards from 768px, and on a phone may scroll only in a focusable region
+  # the keyboard scrolls to the last column. A failing table check fails the run like any of the
+  # 51. The expenses table that clipped at 1440px, once reported here and never counted, is fixed.
   responsive-audit:
     name: Responsive audit
     runs-on: ubuntu-latest

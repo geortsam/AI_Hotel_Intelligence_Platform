@@ -11824,6 +11824,118 @@ STAGE_UI_POLISH = [
 ]
 
 
+# --- NGX (2026-11-29): nginx claimed once, in frontend/Dockerfile; Node held at 24.21.0 --------
+#
+# Dependabot PR #3's nginx bump could not pass without editing ci.yml (a fingerprinted input), so
+# the claim moved into the Dockerfile and CI reads it with scripts/dockerfile_pins.py. Each
+# mutation weakens the extractor, puts a version back into ci.yml, or moves a pin it must not.
+
+_NGX_SCRIPT = "scripts/dockerfile_pins.py"
+_NGX_CI = ".github/workflows/ci.yml"
+_NGX_DOCKERFILE = "frontend/Dockerfile"
+_NGX_TESTS = "tests/backend/test_dockerfile_pins.py::"
+_NGX_SBOM = "tests/backend/test_ci_sbom.py::"
+_NGX_REFUSES = _NGX_TESTS + "test_a_missing_ambiguous_malformed_or_unpinned_declaration_refuses"
+
+
+def _ngx(number: int, breaks: str, path: str, old: str, new: str, killer: str) -> Mutation:
+    """The nginx claim is weakened, repeated in ci.yml, or a pin moves; a pytest test must fail."""
+    return Mutation(f"NGX-M{number}", "NGX", breaks, one(path, old, new), (killer,))
+
+
+STAGE_NGINX_PIN = [
+    _ngx(
+        1,
+        "a claim from another release line than the pinned tag's is accepted",
+        _NGX_SCRIPT,
+        '    if image.group("series") != version.group("series"):',
+        "    if False:",
+        _NGX_REFUSES,
+    ),
+    _ngx(
+        2,
+        "a FROM with a shortened digest counts as pinned",
+        _NGX_SCRIPT,
+        '-alpine@sha256:[0-9a-f]{64} AS runtime\\s*$"',
+        '-alpine@sha256:[0-9a-f]+ AS runtime\\s*$"',
+        _NGX_REFUSES,
+    ),
+    _ngx(
+        3,
+        "a repeated declaration is accepted, so which one CI reads is a matter of order",
+        _NGX_SCRIPT,
+        "    if len(claims) != 1:",
+        "    if not claims:",
+        _NGX_REFUSES,
+    ),
+    _ngx(
+        4,
+        "a version with a suffix, or more than three parts, is accepted as the claim",
+        _NGX_SCRIPT,
+        'VERSION = re.compile(r"^(?P<series>\\d+\\.\\d+)\\.\\d+$")',
+        'VERSION = re.compile(r"^(?P<series>\\d+\\.\\d+)\\.\\d+")',
+        _NGX_REFUSES,
+    ),
+    _ngx(
+        5,
+        "a refusal exits 0, so CI would carry on with an empty claim",
+        _NGX_SCRIPT,
+        '        print(f"dockerfile_pins: {path}: {error}", file=sys.stderr)\n        return 2',
+        '        print(f"dockerfile_pins: {path}: {error}", file=sys.stderr)\n        return 0',
+        _NGX_TESTS + "test_the_command_prints_the_version_alone_or_refuses_with_status_2",
+    ),
+    _ngx(
+        6,
+        "the image check compares against a version written into ci.yml again",
+        _NGX_CI,
+        '          [ "$got" = "$expected" ] || {',
+        '          [ "$got" = "1.31.10" ] || {',
+        _NGX_TESTS + "test_ci_repeats_no_nginx_version_and_reads_the_claim_from_the_dockerfile",
+    ),
+    _ngx(
+        7,
+        "the SBOM check is handed a version written into ci.yml again",
+        _NGX_CI,
+        '          check frontend "$out/frontend-a.cdx.json" "$nginx"',
+        '          check frontend "$out/frontend-a.cdx.json" 1.31.10',
+        _NGX_SBOM + "test_every_check_runs_on_the_real_sboms",
+    ),
+    _ngx(
+        8,
+        "an empty claim reaches the SBOM check instead of stopping the step",
+        _NGX_CI,
+        '          [ -n "$nginx" ] || { echo "::error::frontend/Dockerfile claims no '
+        'nginx version"; exit 1; }\n',
+        "",
+        _NGX_SBOM + "test_every_check_runs_on_the_real_sboms",
+    ),
+    _ngx(
+        9,
+        "the Dockerfile claims a version its pinned digest does not ship",
+        _NGX_DOCKERFILE,
+        "ARG PINNED_NGINX_VERSION=1.31.10",
+        "ARG PINNED_NGINX_VERSION=1.31.9",
+        _NGX_TESTS + "test_the_dockerfile_claims_the_version_its_pinned_digest_ships",
+    ),
+    _ngx(
+        10,
+        "the build stage takes Dependabot's Node 26, which the owner declined",
+        _NGX_DOCKERFILE,
+        "FROM node:24-alpine@",
+        "FROM node:26-alpine@",
+        _NGX_TESTS + "test_node_is_24_21_0_in_the_image_and_in_every_setup_node",
+    ),
+    _ngx(
+        11,
+        "the dependency scan's Node drifts from the image's",
+        ".github/workflows/dependency-audit.yml",
+        "          node-version: '24.21.0'",
+        "          node-version: '26.13.1'",
+        _NGX_TESTS + "test_node_is_24_21_0_in_the_image_and_in_every_setup_node",
+    ),
+]
+
+
 MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_7_6,
     *STAGE_7_7,
@@ -11890,4 +12002,5 @@ MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_WALKTHROUGH,
     *STAGE_POST_MERGE,
     *STAGE_UI_POLISH,
+    *STAGE_NGINX_PIN,
 )
