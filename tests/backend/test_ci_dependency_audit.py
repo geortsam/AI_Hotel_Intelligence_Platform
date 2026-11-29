@@ -301,7 +301,9 @@ def test_the_real_locks_no_longer_pin_the_vulnerable_versions() -> None:
         for entry in audit.parse_lock((ROOT / lock).read_text(encoding="utf-8"))
     }
     assert versions["pyjwt"] == "2.15.1"
-    assert versions["certifi"] == "2026.10.23"
+    # A2 moved certifi to 2026.10.23 for GHSA-6q48-6c7w-9gw2 (fixed in 2026.10.18); the
+    # python-backend update's later cutoff (2026-11-29) took 2026.11.20.
+    assert versions["certifi"] == "2026.11.20"
 
 
 # --- the wrapper's decisions ----------------------------------------------------------------------
