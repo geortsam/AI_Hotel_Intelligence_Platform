@@ -104,24 +104,18 @@ class ReviewRepository:
         """
         if not booking_ids:
             return {}
-        rows = (
-            self._session.execute(
-                select(Booking.id, Booking.public_id).where(Booking.id.in_(booking_ids))
-            )
-            .tuples()
-            .all()
-        )
+        rows = self._session.execute(
+            select(Booking.id, Booking.public_id).where(Booking.id.in_(booking_ids))
+        ).all()
         return dict(rows)
 
     def guest_public_ids_for(self, guest_ids: list[int]) -> dict[int, uuid.UUID]:
         """Map internal guest id -> public_id, for rendering a page of reviews."""
         if not guest_ids:
             return {}
-        rows = (
-            self._session.execute(select(Guest.id, Guest.public_id).where(Guest.id.in_(guest_ids)))
-            .tuples()
-            .all()
-        )
+        rows = self._session.execute(
+            select(Guest.id, Guest.public_id).where(Guest.id.in_(guest_ids))
+        ).all()
         return dict(rows)
 
     @staticmethod

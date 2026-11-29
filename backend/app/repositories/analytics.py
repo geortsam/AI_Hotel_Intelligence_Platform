@@ -161,18 +161,14 @@ class AnalyticsRepository:
         business timezone *zone* -- the same instants ``daily_hotel_metrics.bookings_created``
         is defined over. Grouping happens in the database so no row set crosses the boundary.
         """
-        rows = (
-            self._session.execute(
-                select(Booking.status, func.count())
-                .where(
-                    Booking.hotel_id == hotel_id,
-                    _within_local_days(Booking.booked_at, date_from, date_to, zone),
-                )
-                .group_by(Booking.status)
+        rows = self._session.execute(
+            select(Booking.status, func.count())
+            .where(
+                Booking.hotel_id == hotel_id,
+                _within_local_days(Booking.booked_at, date_from, date_to, zone),
             )
-            .tuples()
-            .all()
-        )
+            .group_by(Booking.status)
+        ).all()
         return dict(rows)
 
     def booking_counts_by_stay_overlap(
@@ -191,19 +187,15 @@ class AnalyticsRepository:
         constraint uses: a booking arriving on ``date_to`` overlaps, one departing on
         ``date_from`` does not.
         """
-        rows = (
-            self._session.execute(
-                select(Booking.status, func.count())
-                .where(
-                    Booking.hotel_id == hotel_id,
-                    Booking.check_in_date <= date_to,
-                    Booking.check_out_date > date_from,
-                )
-                .group_by(Booking.status)
+        rows = self._session.execute(
+            select(Booking.status, func.count())
+            .where(
+                Booking.hotel_id == hotel_id,
+                Booking.check_in_date <= date_to,
+                Booking.check_out_date > date_from,
             )
-            .tuples()
-            .all()
-        )
+            .group_by(Booking.status)
+        ).all()
         return dict(rows)
 
     def arrival_count(self, hotel_id: int, date_from: dt.date, date_to: dt.date) -> int:
@@ -342,17 +334,13 @@ class AnalyticsRepository:
     ) -> dict[dt.date, OccupancyCounts]:
         """The same counts at day granularity, keyed by ``stay_date``."""
         complimentary = func.count().filter(BookingRoomNight.is_complimentary.is_(True))
-        rows = (
-            self._session.execute(
-                select(BookingRoomNight.stay_date, func.count(), complimentary)
-                .select_from(BookingRoomNight)
-                .join(BookingRoom, BookingRoom.id == BookingRoomNight.booking_room_id)
-                .where(*self._night_filters(hotel_id, date_from, date_to))
-                .group_by(BookingRoomNight.stay_date)
-            )
-            .tuples()
-            .all()
-        )
+        rows = self._session.execute(
+            select(BookingRoomNight.stay_date, func.count(), complimentary)
+            .select_from(BookingRoomNight)
+            .join(BookingRoom, BookingRoom.id == BookingRoomNight.booking_room_id)
+            .where(*self._night_filters(hotel_id, date_from, date_to))
+            .group_by(BookingRoomNight.stay_date)
+        ).all()
         return {
             day: OccupancyCounts(
                 occupied=int(total or 0),
@@ -377,19 +365,15 @@ class AnalyticsRepository:
         free night would otherwise drag the average rate down.
         """
         sold = func.count().filter(BookingRoomNight.is_complimentary.is_(False))
-        rows = (
-            self._session.execute(
-                select(Booking.currency, func.coalesce(func.sum(BookingRoomNight.rate), 0), sold)
-                .select_from(BookingRoomNight)
-                .join(BookingRoom, BookingRoom.id == BookingRoomNight.booking_room_id)
-                .join(Booking, Booking.id == BookingRoom.booking_id)
-                .where(*self._night_filters(hotel_id, date_from, date_to))
-                .group_by(Booking.currency)
-                .order_by(Booking.currency)
-            )
-            .tuples()
-            .all()
-        )
+        rows = self._session.execute(
+            select(Booking.currency, func.coalesce(func.sum(BookingRoomNight.rate), 0), sold)
+            .select_from(BookingRoomNight)
+            .join(BookingRoom, BookingRoom.id == BookingRoomNight.booking_room_id)
+            .join(Booking, Booking.id == BookingRoom.booking_id)
+            .where(*self._night_filters(hotel_id, date_from, date_to))
+            .group_by(Booking.currency)
+            .order_by(Booking.currency)
+        ).all()
         return [
             RoomRevenueRow(currency=c, room_revenue=amount or ZERO, room_nights_sold=int(n or 0))
             for c, amount, n in rows
@@ -400,24 +384,20 @@ class AnalyticsRepository:
     ) -> dict[dt.date, list[RoomRevenueRow]]:
         """The same, at day granularity, keyed by ``stay_date``."""
         sold = func.count().filter(BookingRoomNight.is_complimentary.is_(False))
-        rows = (
-            self._session.execute(
-                select(
-                    BookingRoomNight.stay_date,
-                    Booking.currency,
-                    func.coalesce(func.sum(BookingRoomNight.rate), 0),
-                    sold,
-                )
-                .select_from(BookingRoomNight)
-                .join(BookingRoom, BookingRoom.id == BookingRoomNight.booking_room_id)
-                .join(Booking, Booking.id == BookingRoom.booking_id)
-                .where(*self._night_filters(hotel_id, date_from, date_to))
-                .group_by(BookingRoomNight.stay_date, Booking.currency)
-                .order_by(BookingRoomNight.stay_date, Booking.currency)
+        rows = self._session.execute(
+            select(
+                BookingRoomNight.stay_date,
+                Booking.currency,
+                func.coalesce(func.sum(BookingRoomNight.rate), 0),
+                sold,
             )
-            .tuples()
-            .all()
-        )
+            .select_from(BookingRoomNight)
+            .join(BookingRoom, BookingRoom.id == BookingRoomNight.booking_room_id)
+            .join(Booking, Booking.id == BookingRoom.booking_id)
+            .where(*self._night_filters(hotel_id, date_from, date_to))
+            .group_by(BookingRoomNight.stay_date, Booking.currency)
+            .order_by(BookingRoomNight.stay_date, Booking.currency)
+        ).all()
         by_day: dict[dt.date, list[RoomRevenueRow]] = {}
         for day, currency, amount, n in rows:
             by_day.setdefault(day, []).append(
@@ -437,120 +417,100 @@ class AnalyticsRepository:
         That flag exists precisely so this split is data-driven rather than a hard-coded
         category-name comparison.
         """
-        rows = (
-            self._session.execute(
-                select(Revenue.currency, func.coalesce(func.sum(Revenue.amount), 0))
-                .select_from(Revenue)
-                .join(RevenueCategory, RevenueCategory.id == Revenue.category_id)
-                .where(
-                    Revenue.hotel_id == hotel_id,
-                    Revenue.revenue_date >= date_from,
-                    Revenue.revenue_date <= date_to,
-                    RevenueCategory.is_room_revenue.is_(is_room_revenue),
-                )
-                .group_by(Revenue.currency)
-                .order_by(Revenue.currency)
+        rows = self._session.execute(
+            select(Revenue.currency, func.coalesce(func.sum(Revenue.amount), 0))
+            .select_from(Revenue)
+            .join(RevenueCategory, RevenueCategory.id == Revenue.category_id)
+            .where(
+                Revenue.hotel_id == hotel_id,
+                Revenue.revenue_date >= date_from,
+                Revenue.revenue_date <= date_to,
+                RevenueCategory.is_room_revenue.is_(is_room_revenue),
             )
-            .tuples()
-            .all()
-        )
+            .group_by(Revenue.currency)
+            .order_by(Revenue.currency)
+        ).all()
         return [CurrencyAmount(currency=c, amount=amount or ZERO) for c, amount in rows]
 
     def ledger_revenue_by_day(
         self, hotel_id: int, date_from: dt.date, date_to: dt.date, *, is_room_revenue: bool
     ) -> dict[dt.date, list[CurrencyAmount]]:
-        rows = (
-            self._session.execute(
-                select(
-                    Revenue.revenue_date,
-                    Revenue.currency,
-                    func.coalesce(func.sum(Revenue.amount), 0),
-                )
-                .select_from(Revenue)
-                .join(RevenueCategory, RevenueCategory.id == Revenue.category_id)
-                .where(
-                    Revenue.hotel_id == hotel_id,
-                    Revenue.revenue_date >= date_from,
-                    Revenue.revenue_date <= date_to,
-                    RevenueCategory.is_room_revenue.is_(is_room_revenue),
-                )
-                .group_by(Revenue.revenue_date, Revenue.currency)
-                .order_by(Revenue.revenue_date, Revenue.currency)
+        rows = self._session.execute(
+            select(
+                Revenue.revenue_date,
+                Revenue.currency,
+                func.coalesce(func.sum(Revenue.amount), 0),
             )
-            .tuples()
-            .all()
-        )
+            .select_from(Revenue)
+            .join(RevenueCategory, RevenueCategory.id == Revenue.category_id)
+            .where(
+                Revenue.hotel_id == hotel_id,
+                Revenue.revenue_date >= date_from,
+                Revenue.revenue_date <= date_to,
+                RevenueCategory.is_room_revenue.is_(is_room_revenue),
+            )
+            .group_by(Revenue.revenue_date, Revenue.currency)
+            .order_by(Revenue.revenue_date, Revenue.currency)
+        ).all()
         return self._group_money_by_day(rows)
 
     def expenses_by_currency(
         self, hotel_id: int, date_from: dt.date, date_to: dt.date
     ) -> list[CurrencyAmount]:
-        rows = (
-            self._session.execute(
-                select(Expense.currency, func.coalesce(func.sum(Expense.amount), 0))
-                .where(
-                    Expense.hotel_id == hotel_id,
-                    Expense.expense_date >= date_from,
-                    Expense.expense_date <= date_to,
-                )
-                .group_by(Expense.currency)
-                .order_by(Expense.currency)
+        rows = self._session.execute(
+            select(Expense.currency, func.coalesce(func.sum(Expense.amount), 0))
+            .where(
+                Expense.hotel_id == hotel_id,
+                Expense.expense_date >= date_from,
+                Expense.expense_date <= date_to,
             )
-            .tuples()
-            .all()
-        )
+            .group_by(Expense.currency)
+            .order_by(Expense.currency)
+        ).all()
         return [CurrencyAmount(currency=c, amount=amount or ZERO) for c, amount in rows]
 
     def expenses_by_day(
         self, hotel_id: int, date_from: dt.date, date_to: dt.date
     ) -> dict[dt.date, list[CurrencyAmount]]:
-        rows = (
-            self._session.execute(
-                select(
-                    Expense.expense_date,
-                    Expense.currency,
-                    func.coalesce(func.sum(Expense.amount), 0),
-                )
-                .where(
-                    Expense.hotel_id == hotel_id,
-                    Expense.expense_date >= date_from,
-                    Expense.expense_date <= date_to,
-                )
-                .group_by(Expense.expense_date, Expense.currency)
-                .order_by(Expense.expense_date, Expense.currency)
+        rows = self._session.execute(
+            select(
+                Expense.expense_date,
+                Expense.currency,
+                func.coalesce(func.sum(Expense.amount), 0),
             )
-            .tuples()
-            .all()
-        )
+            .where(
+                Expense.hotel_id == hotel_id,
+                Expense.expense_date >= date_from,
+                Expense.expense_date <= date_to,
+            )
+            .group_by(Expense.expense_date, Expense.currency)
+            .order_by(Expense.expense_date, Expense.currency)
+        ).all()
         return self._group_money_by_day(rows)
 
     def revenue_by_category(
         self, hotel_id: int, date_from: dt.date, date_to: dt.date
     ) -> list[CategoryAmount]:
         """Grouped by category code AND currency, ordered for a deterministic response."""
-        rows = (
-            self._session.execute(
-                select(
-                    RevenueCategory.code,
-                    RevenueCategory.is_room_revenue,
-                    Revenue.currency,
-                    func.coalesce(func.sum(Revenue.amount), 0),
-                    func.coalesce(func.sum(Revenue.tax_amount), 0),
-                    func.count(),
-                )
-                .select_from(Revenue)
-                .join(RevenueCategory, RevenueCategory.id == Revenue.category_id)
-                .where(
-                    Revenue.hotel_id == hotel_id,
-                    Revenue.revenue_date >= date_from,
-                    Revenue.revenue_date <= date_to,
-                )
-                .group_by(RevenueCategory.code, RevenueCategory.is_room_revenue, Revenue.currency)
-                .order_by(RevenueCategory.code, Revenue.currency)
+        rows = self._session.execute(
+            select(
+                RevenueCategory.code,
+                RevenueCategory.is_room_revenue,
+                Revenue.currency,
+                func.coalesce(func.sum(Revenue.amount), 0),
+                func.coalesce(func.sum(Revenue.tax_amount), 0),
+                func.count(),
             )
-            .tuples()
-            .all()
-        )
+            .select_from(Revenue)
+            .join(RevenueCategory, RevenueCategory.id == Revenue.category_id)
+            .where(
+                Revenue.hotel_id == hotel_id,
+                Revenue.revenue_date >= date_from,
+                Revenue.revenue_date <= date_to,
+            )
+            .group_by(RevenueCategory.code, RevenueCategory.is_room_revenue, Revenue.currency)
+            .order_by(RevenueCategory.code, Revenue.currency)
+        ).all()
         return [
             CategoryAmount(
                 code=code,
@@ -566,29 +526,25 @@ class AnalyticsRepository:
     def expenses_by_category(
         self, hotel_id: int, date_from: dt.date, date_to: dt.date
     ) -> list[CategoryAmount]:
-        rows = (
-            self._session.execute(
-                select(
-                    ExpenseCategory.code,
-                    ExpenseCategory.is_fixed_cost,
-                    Expense.currency,
-                    func.coalesce(func.sum(Expense.amount), 0),
-                    func.coalesce(func.sum(Expense.tax_amount), 0),
-                    func.count(),
-                )
-                .select_from(Expense)
-                .join(ExpenseCategory, ExpenseCategory.id == Expense.category_id)
-                .where(
-                    Expense.hotel_id == hotel_id,
-                    Expense.expense_date >= date_from,
-                    Expense.expense_date <= date_to,
-                )
-                .group_by(ExpenseCategory.code, ExpenseCategory.is_fixed_cost, Expense.currency)
-                .order_by(ExpenseCategory.code, Expense.currency)
+        rows = self._session.execute(
+            select(
+                ExpenseCategory.code,
+                ExpenseCategory.is_fixed_cost,
+                Expense.currency,
+                func.coalesce(func.sum(Expense.amount), 0),
+                func.coalesce(func.sum(Expense.tax_amount), 0),
+                func.count(),
             )
-            .tuples()
-            .all()
-        )
+            .select_from(Expense)
+            .join(ExpenseCategory, ExpenseCategory.id == Expense.category_id)
+            .where(
+                Expense.hotel_id == hotel_id,
+                Expense.expense_date >= date_from,
+                Expense.expense_date <= date_to,
+            )
+            .group_by(ExpenseCategory.code, ExpenseCategory.is_fixed_cost, Expense.currency)
+            .order_by(ExpenseCategory.code, Expense.currency)
+        ).all()
         return [
             CategoryAmount(
                 code=code,
@@ -637,31 +593,23 @@ class AnalyticsRepository:
             (Review.rating_normalized <= decimal.Decimal("0.8"), 4),
             else_=5,
         )
-        rows = (
-            self._session.execute(
-                select(bucket.label("bucket"), func.count())
-                .where(*self._review_filters(hotel_id, date_from, date_to))
-                .group_by(bucket)
-            )
-            .tuples()
-            .all()
-        )
+        rows = self._session.execute(
+            select(bucket.label("bucket"), func.count())
+            .where(*self._review_filters(hotel_id, date_from, date_to))
+            .group_by(bucket)
+        ).all()
         return {int(b): int(n) for b, n in rows}
 
     def reviews_by_source(
         self, hotel_id: int, date_from: dt.date, date_to: dt.date
     ) -> list[SourceStats]:
         published = func.count().filter(Review.is_published.is_(True))
-        rows = (
-            self._session.execute(
-                select(Review.source, func.count(), published, func.avg(Review.rating_normalized))
-                .where(*self._review_filters(hotel_id, date_from, date_to))
-                .group_by(Review.source)
-                .order_by(Review.source)
-            )
-            .tuples()
-            .all()
-        )
+        rows = self._session.execute(
+            select(Review.source, func.count(), published, func.avg(Review.rating_normalized))
+            .where(*self._review_filters(hotel_id, date_from, date_to))
+            .group_by(Review.source)
+            .order_by(Review.source)
+        ).all()
         return [
             SourceStats(
                 source=source,
@@ -699,16 +647,12 @@ class AnalyticsRepository:
         )
 
     def _count_by_day(self, day_column: Any, model: Any, *filters: Any) -> dict[dt.date, int]:
-        rows = (
-            self._session.execute(
-                select(day_column, func.count())
-                .select_from(model)
-                .where(and_(*filters))
-                .group_by(day_column)
-            )
-            .tuples()
-            .all()
-        )
+        rows = self._session.execute(
+            select(day_column, func.count())
+            .select_from(model)
+            .where(and_(*filters))
+            .group_by(day_column)
+        ).all()
         return {day: int(n or 0) for day, n in rows}
 
     @staticmethod

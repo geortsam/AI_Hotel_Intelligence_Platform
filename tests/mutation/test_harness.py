@@ -458,6 +458,7 @@ RECORDED_PER_STAGE = {
     "UI-P": 30,
     "NGX": 11,
     "PYD": 3,
+    "SA21": 2,
 }
 
 

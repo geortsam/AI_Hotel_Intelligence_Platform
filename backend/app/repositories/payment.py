@@ -174,13 +174,9 @@ class PaymentRepository:
         """
         if not payment_ids:
             return {}
-        rows = (
-            self._session.execute(
-                select(Payment.id, Payment.public_id).where(Payment.id.in_(payment_ids))
-            )
-            .tuples()
-            .all()
-        )
+        rows = self._session.execute(
+            select(Payment.id, Payment.public_id).where(Payment.id.in_(payment_ids))
+        ).all()
         return dict(rows)
 
 

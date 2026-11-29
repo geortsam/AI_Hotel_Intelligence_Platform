@@ -405,17 +405,13 @@ class BookingRepository:
         """
         if not room_ids:
             return {}
-        rows = (
-            self._session.execute(
-                select(Room.id, Room.room_number, Room.is_active, RoomType.is_active)
-                .join(RoomType, RoomType.id == Room.room_type_id)
-                .where(Room.id.in_(list(room_ids)))
-                .order_by(Room.id)
-                .with_for_update(read=True)
-            )
-            .tuples()
-            .all()
-        )
+        rows = self._session.execute(
+            select(Room.id, Room.room_number, Room.is_active, RoomType.is_active)
+            .join(RoomType, RoomType.id == Room.room_type_id)
+            .where(Room.id.in_(list(room_ids)))
+            .order_by(Room.id)
+            .with_for_update(read=True)
+        ).all()
         return {
             room_id: (number, active, type_active) for room_id, number, active, type_active in rows
         }
@@ -429,18 +425,15 @@ class BookingRepository:
             return {}
         from app.models.room import RoomType
 
-        # .tuples() types the rows as (int, str); .all() materialises them. Without .all()
+        # The rows are typed as (int, str) -- SQLAlchemy 2.1's Row is a typed tuple, so the
+        # deprecated tuples() call is not needed -- and .all() materialises them. Without .all()
         # the result is still a lazy Result, and dict() would try to read it as a mapping --
         # which type-checks cleanly and fails only at runtime.
-        rows = (
-            self._session.execute(
-                select(Room.id, RoomType.code)
-                .join(RoomType, RoomType.id == Room.room_type_id)
-                .where(Room.id.in_(room_ids))
-            )
-            .tuples()
-            .all()
-        )
+        rows = self._session.execute(
+            select(Room.id, RoomType.code)
+            .join(RoomType, RoomType.id == Room.room_type_id)
+            .where(Room.id.in_(room_ids))
+        ).all()
         return dict(rows)
 
 
