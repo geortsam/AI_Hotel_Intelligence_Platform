@@ -169,11 +169,18 @@ def test_every_check_runs_on_the_real_sboms() -> None:
     assert f'check same {out}backend-a.cdx.json" {out}backend-b.cdx.json"' in validate
     assert f'check same {out}frontend-a.cdx.json" {out}frontend-b.cdx.json"' in validate
     assert 'check clean "$out"/*.cdx.json' in validate
-    # The nginx version is the one the image is asserted to ship, a step earlier.
-    nginx = re.search(r'check frontend "\$out/frontend-a\.cdx\.json" ([0-9.]+)', validate)
-    assert nginx
-    pins = steps()["Verify the images ship the versions the pins claim"]
-    assert f'[ "$got" = "{nginx.group(1)}" ]' in pins
+    # The nginx version is the one the image is asserted to ship a step earlier: both read the
+    # same claim from frontend/Dockerfile, assigned before use so a refusal stops the step.
+    derive = "python3 scripts/dockerfile_pins.py nginx-version frontend/Dockerfile"
+    assert f'nginx="$({derive})"' in validate
+    assert '[ -n "$nginx" ] || {' in validate
+    assert validate.index(f'nginx="$({derive})"') < validate.index(
+        'check frontend "$out/frontend-a.cdx.json" "$nginx"'
+    )
+    pins = code("Verify the images ship the versions the pins claim")
+    assert f'expected="$({derive})"' in pins
+    assert '[ -n "$expected" ] || {' in pins
+    assert pins.index(f'expected="$({derive})"') < pins.index('[ "$got" = "$expected" ] || {')
 
 
 def test_one_validated_sbom_per_image_is_uploaded_and_a_missing_one_fails() -> None:

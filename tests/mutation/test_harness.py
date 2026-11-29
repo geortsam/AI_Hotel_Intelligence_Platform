@@ -456,6 +456,7 @@ RECORDED_PER_STAGE = {
     "DW": 20,
     "PM": 10,
     "UI-P": 30,
+    "NGX": 11,
 }
 
 
