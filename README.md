@@ -11,7 +11,7 @@ and readable.
 
 [![CI](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.14.7-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.141.1-009688?logo=fastapi&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165.0-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18.6-4169E1?logo=postgresql&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)

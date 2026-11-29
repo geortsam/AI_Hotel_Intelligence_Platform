@@ -340,7 +340,11 @@ def test_markers_are_read_for_the_image_not_for_this_machine() -> None:
     markers = {name: marker for name, _, marker in sbom_check.lock_entries(LOCK.read_text("utf-8"))}
     assert not sbom_check.image_installs(markers["tzdata"])
     assert sbom_check.image_installs(markers["uvloop"])
-    assert sbom_check.image_installs(markers["greenlet"])
+    assert sbom_check.image_installs(markers["psycopg-binary"])
+    # greenlet carried the lock's platform_machine marker until SQLAlchemy 2.1 stopped requiring
+    # it (2026-11-29); the image's machine is still checked, on markers of that shape.
+    assert sbom_check.image_installs("platform_machine == 'x86_64' or platform_machine == 'amd64'")
+    assert not sbom_check.image_installs("platform_machine == 'aarch64'")
     assert [(n, v) for n, v, _ in sbom_check.lock_entries(LOCK.read_text("utf-8"))] == [
         (e.name, e.version) for e in dependency_audit.parse_lock(LOCK.read_text("utf-8"))
     ]
