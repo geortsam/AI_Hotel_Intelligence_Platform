@@ -108,6 +108,22 @@ def test_updates_are_weekly_grouped_and_limited(updates: list[dict[str, Any]]) -
         assert 1 <= int(entry["open-pull-requests-limit"]) <= 5, entry
 
 
+def test_node_majors_are_ignored_for_the_frontend_image_and_nothing_else_is(
+    updates: list[dict[str, Any]],
+) -> None:
+    """The owner kept Node 24 (2026-11-29); a closed grouped PR alone would be proposed again."""
+    ignored = {
+        (entry["package-ecosystem"], entry["directory"]): entry["ignore"]
+        for entry in updates
+        if "ignore" in entry
+    }
+    assert ignored == {
+        ("docker", "/frontend"): [
+            {"dependency-name": "node", "update-types": ["version-update:semver-major"]}
+        ]
+    }
+
+
 def test_it_targets_the_default_branch(updates: list[dict[str, Any]]) -> None:
     """A `target-branch` would aim updates at a branch other than the one CI protects."""
     assert all("target-branch" not in entry for entry in updates)
