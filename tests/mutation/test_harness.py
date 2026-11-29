@@ -455,6 +455,7 @@ RECORDED_PER_STAGE = {
     "A9-fix": 16,
     "DW": 20,
     "PM": 10,
+    "UI-P": 30,
 }
 
 

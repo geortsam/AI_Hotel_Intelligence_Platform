@@ -11516,6 +11516,314 @@ STAGE_POST_MERGE = [
 ]
 
 
+# --- UI-P (2026-11-29): the UI polish pass P1-P5 (PR #8, 11511c0), each behaviour held ---------
+#
+# P1-P5 merged with 9 Vitest tests and no mutation stage. Every mutation below undoes one
+# behaviour that commit introduced; the killers are the tests written for that behaviour, in
+# the polish pass or with this stage. Stylesheet rules are held by their source
+# (`src/styles/polish-pass.node.test.ts`), as the A9 fix's are: jsdom has no layout and no
+# media queries, and the CI responsive audit holds their effect in a real browser.
+
+_UIP = "frontend/src/"
+_UIP_DECIMAL = _UIP + "lib/decimal.ts"
+_UIP_DECIMAL_TESTS = "src/lib/groupDecimalDigits.test.ts::"
+_UIP_TABLE = _UIP + "features/analytics/BreakdownTable.tsx"
+_UIP_TABLE_TESTS = "src/features/analytics/BreakdownTable.test.tsx::"
+_UIP_WIDTH = _UIP + "lib/useElementWidth.ts"
+_UIP_CHART_TESTS = "src/lib/useElementWidth.test.tsx::"
+_UIP_TREND = _UIP + "features/dashboard/TrendChart.tsx"
+_UIP_FORECAST = _UIP + "features/intelligence/ForecastChart.tsx"
+_UIP_DASHBOARD = _UIP + "pages/DashboardPage.tsx"
+_UIP_DASHBOARD_TESTS = "src/features/dashboard/dashboard.test.tsx::"
+_UIP_INTELLIGENCE = _UIP + "pages/IntelligencePage.tsx"
+_UIP_INTELLIGENCE_TESTS = "src/features/intelligence/intelligence.test.tsx::"
+_UIP_STYLES = "src/styles/polish-pass.node.test.ts::"
+#: The polish-pass test titles use the typographic apostrophe, as the copilot screen's do.
+_Q = TYPOGRAPHIC_APOSTROPHE
+
+
+def _uip(number: int, breaks: str, path: str, old: str, new: str, killer: str) -> Mutation:
+    """One P1-P5 behaviour is undone; the Vitest test written for it must fail."""
+    return Mutation(
+        f"UI-P-M{number}", "UI-P", breaks, one(path, old, new), (killer,), runner=Runner.VITEST
+    )
+
+
+STAGE_UI_POLISH = [
+    # P4: amounts grouped in thousands, as strings, never through a float.
+    _uip(
+        1,
+        "a separator goes before every digit that has three after it, not only at thousands",
+        _UIP_DECIMAL,
+        "whole.replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',')",
+        "whole.replace(/\\B(?=(\\d{3})+)/g, ',')",
+        _UIP_DECIMAL_TESTS + "groups the whole part in thousands and keeps the fraction exactly",
+    ),
+    _uip(
+        2,
+        "a correcting line loses its minus sign once grouped",
+        _UIP_DECIMAL,
+        "  return `${sign}${whole",
+        "  return `${whole",
+        _UIP_DECIMAL_TESTS + "keeps the sign of a correcting line",
+    ),
+    _uip(
+        3,
+        "grouping cuts the fraction to two places",
+        _UIP_DECIMAL,
+        "${fraction}`\n}",
+        "${fraction.slice(0, 3)}`\n}",
+        _UIP_DECIMAL_TESTS + "never rounds or pads: every decimal place the server sent survives",
+    ),
+    _uip(
+        4,
+        "the whole part goes through Number() on its way to the separators",
+        _UIP_DECIMAL,
+        "const [, sign = '', whole = '', fraction = ''] = match",
+        "const [, sign = '', , fraction = ''] = match\n  const whole = String(Number(match[2]))",
+        _UIP_DECIMAL_TESTS + "keeps digits a float would lose",
+    ),
+    _uip(
+        5,
+        "a string that is not a plain decimal is grouped by guesswork instead of shown as sent",
+        _UIP_DECIMAL,
+        "const PLAIN_DECIMAL = /^(-?)(\\d+)(\\.\\d+)?$/",
+        "const PLAIN_DECIMAL = /(-?)(\\d+)(\\.\\d+)?/",
+        _UIP_DECIMAL_TESTS + "returns anything that is not a plain decimal unchanged",
+    ),
+    _uip(
+        6,
+        "a breakdown amount is printed ungrouped again",
+        _UIP_TABLE,
+        "{row.currency} {groupDecimalDigits(row.amount)}",
+        "{row.currency} {row.amount}",
+        _UIP_TABLE_TESTS + "keeps every column and every figure, the tag beside its code",
+    ),
+    _uip(
+        7,
+        "the tax column is left ungrouped while the amount is grouped",
+        _UIP_TABLE,
+        "{groupDecimalDigits(row.tax_amount)}",
+        "{row.tax_amount}",
+        _UIP_TABLE_TESTS
+        + "groups the tax column in thousands as well as the amount (polish pass P4)",
+    ),
+    # P1: the charts draw at their measured width, at 1:1, and resize without replaying.
+    _uip(
+        8,
+        "the measurement is discarded, so every chart draws at 720 units and scales its labels",
+        _UIP_WIDTH,
+        "const next = Math.round(element.clientWidth)",
+        "const next = 0",
+        _UIP_CHART_TESTS
+        + "uses the measured width, so one unit is one pixel and the labels keep their size",
+    ),
+    _uip(
+        9,
+        "the chart is measured once and never again after its box resizes",
+        _UIP_WIDTH,
+        "const observer = new ResizeObserver(measure)",
+        "const observer = new ResizeObserver(() => {})",
+        _UIP_CHART_TESTS + "follows a resize of its box, not only the first measurement",
+    ),
+    _uip(
+        10,
+        "the trend chart draws narrower than the stylesheet minimum",
+        _UIP_TREND,
+        "const WIDTH = Math.max(MIN_WIDTH, measuredWidth ?? FALLBACK_WIDTH)",
+        "const WIDTH = measuredWidth ?? FALLBACK_WIDTH",
+        _UIP_CHART_TESTS
+        + "never draws narrower than the stylesheet minimum, below which the card scrolls",
+    ),
+    _uip(
+        11,
+        "a narrow trend chart still crowds six date labels onto its axis",
+        _UIP_TREND,
+        "const maxDateLabels = Math.max(2, Math.min(6, "
+        "Math.floor(PLOT_WIDTH / PX_PER_DATE_LABEL)))",
+        "const maxDateLabels = 6",
+        _UIP_CHART_TESTS
+        + "spaces the date labels by the plot width: fewer in a narrow box, at most six apart",
+    ),
+    _uip(
+        12,
+        "the line is keyed by its geometry again, so a resize remounts it and replays the draw-in",
+        _UIP_TREND,
+        "<path key={`${series}#${index}`} className={styles.line}",
+        "<path key={segment} className={styles.line}",
+        _UIP_CHART_TESTS
+        + "keeps the drawn line mounted through a resize, so its draw-in does not replay",
+    ),
+    _uip(
+        13,
+        "the area is keyed by its geometry again, so every resize remounts it",
+        _UIP_TREND,
+        "<path key={`${series}#${index}`} className={styles.area}",
+        "<path key={area} className={styles.area}",
+        _UIP_CHART_TESTS + "keeps the shaded area mounted through a resize as well",
+    ),
+    _uip(
+        14,
+        "the forecast chart's box is never measured",
+        _UIP_FORECAST,
+        "<div className={styles.wrapper} ref={wrapperRef}>",
+        "<div className={styles.wrapper}>",
+        _UIP_CHART_TESTS
+        + "draws the forecast chart at the measured width too, and never below the minimum",
+    ),
+    _uip(
+        15,
+        "the forecast chart draws narrower than the stylesheet minimum",
+        _UIP_FORECAST,
+        "const WIDTH = Math.max(MIN_WIDTH, measuredWidth ?? FALLBACK_WIDTH)",
+        "const WIDTH = measuredWidth ?? FALLBACK_WIDTH",
+        _UIP_CHART_TESTS
+        + "draws the forecast chart at the measured width too, and never below the minimum",
+    ),
+    # P1: the Reviews layout no longer clips the channel table; the rating stays top-right.
+    _uip(
+        16,
+        "the review panels go back to the auto-fit grid that clipped the channel table",
+        _UIP + "features/reviews/ReviewSummary.module.css",
+        "  grid-template-columns: minmax(0, 1fr);\n  gap: var(--space-4);",
+        "  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));\n  gap: var(--space-4);",
+        _UIP_STYLES
+        + "puts the review panels side by side only from 1280px, one per row below it (P1)",
+    ),
+    _uip(
+        17,
+        "the review panels share a row from 1024px, where the channel table does not fit its half",
+        _UIP + "features/reviews/ReviewSummary.module.css",
+        "@media (min-width: 1280px) {\n  .panels {",
+        "@media (min-width: 1024px) {\n  .panels {",
+        _UIP_STYLES
+        + "puts the review panels side by side only from 1280px, one per row below it (P1)",
+    ),
+    _uip(
+        18,
+        "a review card's header wraps again, dropping the rating onto a line of its own",
+        _UIP + "features/reviews/ReviewCard.module.css",
+        "  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  align-items: start;\n",
+        "  display: flex;\n  flex-wrap: wrap;\n  align-items: flex-start;\n"
+        "  justify-content: space-between;\n",
+        _UIP_STYLES
+        + f"keeps a review card{_Q}s rating top-right in a header that cannot wrap (P1)",
+    ),
+    # P2: titles, measure and heading sizes.
+    _uip(
+        19,
+        "the header's area title shows below 640px again, truncated to a few letters",
+        _UIP + "components/layout/Header.module.css",
+        "  .title {\n    display: none;\n  }",
+        "  .title {\n    display: block;\n  }",
+        _UIP_STYLES + f"hides the header{_Q}s area title below 640px, where it truncated (P2)",
+    ),
+    _uip(
+        20,
+        "a page description runs the full width of the page again",
+        _UIP + "components/ui/SectionHeader.module.css",
+        "  max-width: 75ch;\n",
+        "",
+        _UIP_STYLES + "caps a page description at a readable 75ch (P2)",
+    ),
+    _uip(
+        21,
+        "the dashboard's section titles go back a step smaller than every other page's",
+        _UIP + "pages/DashboardPage.module.css",
+        "  font-size: var(--text-xl);\n  font-weight: var(--weight-semibold);",
+        "  font-size: var(--text-lg);\n  font-weight: var(--weight-semibold);",
+        _UIP_STYLES + f"sets the dashboard{_Q}s section titles at SectionHeader{_Q}s size (P2)",
+    ),
+    # P3: loading and empty states, and the booking search.
+    _uip(
+        22,
+        "an empty date input's prompt is drawn in the text colour, so it looks filled in",
+        _UIP + "components/ui/Form.module.css",
+        ".input[type='date'][value='']::-webkit-datetime-edit {\n"
+        "  color: var(--color-text-subtle);",
+        ".input[type='date'][value='']::-webkit-datetime-edit {\n  color: var(--color-text);",
+        _UIP_STYLES + f"draws an empty date input{_Q}s prompt in the placeholder colour (P3)",
+    ),
+    _uip(
+        23,
+        "the browser's own clear button returns beside the bar's Clear",
+        _UIP + "features/bookings/BookingFilters.module.css",
+        ".input::-webkit-search-cancel-button {\n  appearance: none;",
+        ".input::-webkit-search-cancel-button {\n  appearance: auto;",
+        _UIP_STYLES + f"removes the browser{_Q}s own clear button from the booking search (P3)",
+    ),
+    _uip(
+        24,
+        "the loading sentence is no longer announced as a status",
+        _UIP_DASHBOARD,
+        '<p className={styles.srOnly} role="status">',
+        "<p className={styles.srOnly}>",
+        _UIP_DASHBOARD_TESTS
+        + "shows the two trend charts as skeletons and announces the wait as a status "
+        "(polish pass P3)",
+    ),
+    _uip(
+        25,
+        "the dashboard loads with no chart skeletons under its skeleton tiles",
+        _UIP_DASHBOARD,
+        "{['occupancy', 'revenue'].map((chart) => (",
+        "{[].map((chart) => (",
+        _UIP_DASHBOARD_TESTS
+        + "shows the two trend charts as skeletons and announces the wait as a status "
+        "(polish pass P3)",
+    ),
+    # P4/P5: names set in the interface face.
+    _uip(
+        26,
+        "category codes go back to monospace",
+        _UIP + "features/analytics/BreakdownTable.module.css",
+        ".code {\n  font-family: var(--font-sans);",
+        ".code {\n  font-family: var(--font-mono, monospace);",
+        _UIP_STYLES + "sets category codes in the interface face, not monospace (P4)",
+    ),
+    _uip(
+        27,
+        "insight metric names go back to monospace",
+        _UIP + "features/intelligence/InsightList.module.css",
+        "  text-transform: uppercase;\n  color: var(--color-text-muted);\n"
+        "  font-family: var(--font-sans);",
+        "  text-transform: uppercase;\n  color: var(--color-text-muted);\n"
+        "  font-family: var(--font-mono);",
+        _UIP_STYLES + "sets insight metric names as field labels in the interface face (P5)",
+    ),
+    # P5: the method caption and its disclosure.
+    _uip(
+        28,
+        "the caption shows the bare model name, no longer saying it is the method",
+        _UIP_INTELLIGENCE,
+        "        Method: <span className={styles.modelName}>",
+        "        <span className={styles.modelName}>",
+        _UIP_INTELLIGENCE_TESTS
+        + "names the method on one caption line, its explanation behind a disclosure "
+        "(polish pass P5)",
+    ),
+    _uip(
+        29,
+        "the disclosure loses its 'How this is computed' summary",
+        _UIP_INTELLIGENCE,
+        "        <summary className={styles.methodSummary}>How this is computed</summary>\n",
+        "",
+        _UIP_INTELLIGENCE_TESTS
+        + "names the method on one caption line, its explanation behind a disclosure "
+        "(polish pass P5)",
+    ),
+    _uip(
+        30,
+        "the methodology the server sent is dropped from the page",
+        _UIP_INTELLIGENCE,
+        "<p className={styles.methodText}>{detail}</p>",
+        "<p className={styles.methodText}>{null}</p>",
+        _UIP_INTELLIGENCE_TESTS
+        + f"keeps every word of the server{_Q}s methodology, inside the disclosure",
+    ),
+]
+
+
 MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_7_6,
     *STAGE_7_7,
@@ -11581,4 +11889,5 @@ MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_A9_FIX,
     *STAGE_WALKTHROUGH,
     *STAGE_POST_MERGE,
+    *STAGE_UI_POLISH,
 )
