@@ -11935,6 +11935,45 @@ STAGE_NGINX_PIN = [
     ),
 ]
 
+# --- PYD (2026-11-29): the python-backend update, and Node 24 kept ----------------------------
+#
+# The owner kept Node 24 when Dependabot proposed 26 (PRs #3 and #11). Closing a grouped pull
+# request does not stop the next one, so `.github/dependabot.yml` ignores Node majors for the
+# frontend image. Each mutation weakens or widens that rule; the config test must fail.
+
+_PYD_CONFIG = ".github/dependabot.yml"
+_PYD_KILLER = (
+    "tests/backend/test_dependabot_config.py::"
+    "test_node_majors_are_ignored_for_the_frontend_image_and_nothing_else_is"
+)
+_PYD_RULE = (
+    "    ignore:\n"
+    "      - dependency-name: node\n"
+    '        update-types: ["version-update:semver-major"]\n'
+)
+
+
+def _pyd(number: int, breaks: str, old: str, new: str) -> Mutation:
+    """The Node-major ignore rule is removed, narrowed or widened; a pytest test must fail."""
+    return Mutation(f"PYD-M{number}", "PYD", breaks, one(_PYD_CONFIG, old, new), (_PYD_KILLER,))
+
+
+STAGE_PYTHON_BACKEND_UPDATE = [
+    _pyd(1, "the rule is gone, so Dependabot proposes Node 26 again", _PYD_RULE, ""),
+    _pyd(
+        2,
+        "only minor updates are ignored, so the Node major still arrives",
+        '"version-update:semver-major"',
+        '"version-update:semver-minor"',
+    ),
+    _pyd(
+        3,
+        "every frontend image's major is ignored, nginx's included",
+        "      - dependency-name: node\n",
+        '      - dependency-name: "*"\n',
+    ),
+]
+
 
 MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_7_6,
@@ -12003,4 +12042,5 @@ MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_POST_MERGE,
     *STAGE_UI_POLISH,
     *STAGE_NGINX_PIN,
+    *STAGE_PYTHON_BACKEND_UPDATE,
 )

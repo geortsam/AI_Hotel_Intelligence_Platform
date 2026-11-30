@@ -318,7 +318,7 @@ class AuditRepository:
         return [(event, user) for event, user in rows]
 
     @staticmethod
-    def _filtered[StatementT: Select[Any]](
+    def _filtered[StatementT: Select[*tuple[Any, ...]]](
         statement: StatementT,
         scope: ColumnElement[bool],
         *,

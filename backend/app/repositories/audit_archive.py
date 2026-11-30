@@ -190,7 +190,7 @@ class AuditArchiveRepository:
 
     # --- internals ------------------------------------------------------------------------
 
-    def _count(self, statement: Select[tuple[int]]) -> int:
+    def _count(self, statement: Select[int]) -> int:
         return int(self._session.scalar(statement) or 0)
 
     @staticmethod

@@ -143,14 +143,29 @@ version that generated the current files; install it anywhere, e.g. `pip install
 a separate environment). Runtime first, because the dev lock is constrained by it:
 
 ```bash
-uv pip compile backend/requirements.txt --universal --python-version 3.14 --generate-hashes --exclude-newer 2026-10-10T22:22:00Z -o backend/requirements-lock.txt
-uv pip compile backend/requirements-dev.txt ml/requirements-ml.txt --constraint backend/requirements-lock.txt --universal --python-version 3.14 --generate-hashes --exclude-newer 2026-10-10T22:22:00Z --exclude-newer-package certifi=2026-11-10T00:00:00Z -o backend/requirements-dev-lock.txt
+uv pip compile backend/requirements.txt --universal --python-version 3.14 --generate-hashes --exclude-newer 2026-11-28T14:00:00Z -o backend/requirements-lock.txt
+uv pip compile backend/requirements-dev.txt ml/requirements-ml.txt --constraint backend/requirements-lock.txt --universal --python-version 3.14 --generate-hashes --exclude-newer 2026-11-28T14:00:00Z -o backend/requirements-dev-lock.txt
 ```
 
 `--exclude-newer` is what makes regeneration reproducible: it ignores anything published after
-that instant. The current locks use the moment of CI run 38091107832's install, so they pinned
-exactly the 55 packages that run resolved — nothing was upgraded by locking. Move the timestamp
-forward only when deliberately taking newer transitive releases, and review the lock diff.
+that instant. Move the timestamp forward only when deliberately taking newer transitive
+releases, add `--upgrade` for that one regeneration (uv otherwise keeps the versions already in
+the output file), and review the lock diff.
+
+The R0.4 locks used the moment of CI run 38091107832's install, so they pinned exactly the 55
+packages that run resolved — nothing was upgraded by locking. The cutoff moved once since, on
+2026-11-29, to take Dependabot's python-backend update (its PR #6). Dependabot had bumped the
+pins but rewritten the locks itself, and pip refused them in `--require-hashes` mode: FastAPI
+0.165 requires `opentelemetry-api`, which its locks did not list. Regenerated with the commands
+above (plus `--upgrade`), at 2026-11-28T14:00:00Z, just before Dependabot resolved its update,
+the locks hold the same versions as its 33 locked bumps. They differ from it in exactly two
+packages, both consequences of the new pins: `opentelemetry-api` 1.45.2 arrives, and `greenlet`
+leaves, because SQLAlchemy 2.1 no longer requires it. Each lock keeps its size (40 and 57
+entries). The certifi exception below is folded into the later global cutoff. The 34th bump,
+`anthropic` 0.125.0 → 2.14.0 in the unlocked `backend/requirements-llm.txt`, was not taken:
+2.x replaces `httpx` with `httpx2` and refuses an `httpx` client, so every test in
+`tests/backend/test_anthropic_sdk_compat.py` fails under it. Moving the provider SDK is a
+migration of its own.
 
 **A2 (dependency vulnerability scanning).** CI's "Dependency vulnerability scan" job audits both
 locks with pip-audit on every run (see `scripts/dependency_audit.py`). Its first measurement
@@ -159,8 +174,9 @@ found two packages to move, each moved alone:
   existing cutoff. It had 15 advisories: 1 critical, 6 high, 8 moderate.
 - `certifi` 2026.7.22 → 2026.10.23 (dev lock only, via httpx), for the critical
   GHSA-6q48-6c7w-9gw2 (fixed in 2026.10.18). It was published after the cutoff, so the dev
-  lock's command carries one per-package exception, `--exclude-newer-package certifi=…`, rather
-  than moving the global timestamp and with it every other package.
+  lock's command carried one per-package exception, `--exclude-newer-package certifi=…`, rather
+  than moving the global timestamp and with it every other package. The 2026-11-29 cutoff is
+  later than the exception, so the command no longer needs it.
 
 The scanner has a lock of its own, `scripts/dependency_audit_lock.txt` (28 packages, generated
 from `scripts/dependency_audit_requirements.txt`). It is installed only into the scan job's own

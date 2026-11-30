@@ -57,6 +57,13 @@ updates:
     groups:
       frontend-images:
         patterns: ["*"]
+    # The build stage stays on Node 24 (24.21.0, the version every actions/setup-node also
+    # installs): the owner declined Node 26 on 2026-11-29, when Dependabot proposed it (PRs #3
+    # and #11). Closing a grouped pull request does not stop the next one, so the major is
+    # ignored here; patch and minor updates within 24 still arrive.
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
     directory: /
