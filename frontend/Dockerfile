@@ -28,7 +28,7 @@ ARG PINNED_NGINX_VERSION=1.31.10
 # `node:24-alpine` even though both carry Node 24.21.0 -- the alias tags are rebuilt on
 # different Alpine bases. That is precisely why the digest, and not a tag that looks precise,
 # is what pins this. See docs/deployment/reproducibility.md.
-FROM node:24-alpine@sha256:50c8e8ca1d27439048670df5883f32d57cf81cff6233222c893fd0d9884cbd81 AS build
+FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
 
 WORKDIR /app
 
