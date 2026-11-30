@@ -42,19 +42,15 @@ class PricingRepository:
         if not room_ids:
             return {}
 
-        rows = (
-            self._session.execute(
-                select(Room.id, RoomType.code, RoomType.base_price, RoomType.currency)
-                .join(RoomType, RoomType.id == Room.room_type_id)
-                .where(
-                    Room.hotel_id == hotel_id,
-                    RoomType.hotel_id == hotel_id,
-                    Room.id.in_(room_ids),
-                )
+        rows = self._session.execute(
+            select(Room.id, RoomType.code, RoomType.base_price, RoomType.currency)
+            .join(RoomType, RoomType.id == Room.room_type_id)
+            .where(
+                Room.hotel_id == hotel_id,
+                RoomType.hotel_id == hotel_id,
+                Room.id.in_(room_ids),
             )
-            .tuples()
-            .all()
-        )
+        ).all()
         return {
             room_id: (code, base_price, currency) for room_id, code, base_price, currency in rows
         }

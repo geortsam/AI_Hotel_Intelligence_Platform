@@ -364,17 +364,20 @@ def test_the_read_and_the_accuracy_read_are_separate_methods() -> None:
     assert "scorable_predictions" in methods
     assert "stored_predictions_page" in methods
 
+    def collapses(call: str) -> bool:
+        # DISTINCT ON in either spelling: ``Select.distinct(<expr>)``, which SQLAlchemy 2.1
+        # deprecates, or the ``postgresql.distinct_on(...)`` extension that replaced it.
+        return call.endswith(".distinct") or call.split(".")[-1] == "distinct_on"
+
     read_method = methods["stored_predictions_page"]
     calls = {ast.unparse(node.func) for node in ast.walk(read_method) if isinstance(node, ast.Call)}
-    assert not [call for call in calls if call.endswith(".distinct")], (
-        "the read path must not collapse rows"
-    )
+    assert not [call for call in calls if collapses(call)], "the read path must not collapse rows"
 
     scoring = methods["scorable_predictions"]
     scoring_calls = {
         ast.unparse(node.func) for node in ast.walk(scoring) if isinstance(node, ast.Call)
     }
-    assert [call for call in scoring_calls if call.endswith(".distinct")], (
+    assert [call for call in scoring_calls if collapses(call)], (
         "the accuracy path still collapses, which is what makes the two different"
     )
 

@@ -28,7 +28,7 @@ import datetime as dt
 from typing import Any
 
 from sqlalchemy import and_, func, select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.orm import Session
 
 from app.ml.accuracy import ScoredCandidate
@@ -137,10 +137,12 @@ class MlPredictionRepository:
                     DemandPrediction.target_date <= date_to,
                 )
             )
-            .distinct(
-                DemandPrediction.target_date,
-                DemandPrediction.forecast_horizon_days,
-                DemandPrediction.model_version,
+            .ext(
+                distinct_on(
+                    DemandPrediction.target_date,
+                    DemandPrediction.forecast_horizon_days,
+                    DemandPrediction.model_version,
+                )
             )
             .order_by(
                 DemandPrediction.target_date,

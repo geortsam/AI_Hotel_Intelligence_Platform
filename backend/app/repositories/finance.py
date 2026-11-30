@@ -261,28 +261,20 @@ class RevenueRepository:
         """Map internal category id -> code, for rendering a page in one extra query."""
         if not category_ids:
             return {}
-        rows = (
-            self._session.execute(
-                select(RevenueCategory.id, RevenueCategory.code).where(
-                    RevenueCategory.id.in_(category_ids)
-                )
+        rows = self._session.execute(
+            select(RevenueCategory.id, RevenueCategory.code).where(
+                RevenueCategory.id.in_(category_ids)
             )
-            .tuples()
-            .all()
-        )
+        ).all()
         return dict(rows)
 
     def booking_public_ids_for(self, booking_ids: list[int]) -> dict[int, Any]:
         """Map internal booking id -> public_id, for the rows that carry one."""
         if not booking_ids:
             return {}
-        rows = (
-            self._session.execute(
-                select(Booking.id, Booking.public_id).where(Booking.id.in_(booking_ids))
-            )
-            .tuples()
-            .all()
-        )
+        rows = self._session.execute(
+            select(Booking.id, Booking.public_id).where(Booking.id.in_(booking_ids))
+        ).all()
         return dict(rows)
 
     @staticmethod
@@ -372,15 +364,11 @@ class ExpenseRepository:
         """Map internal category id -> code, for rendering a page in one extra query."""
         if not category_ids:
             return {}
-        rows = (
-            self._session.execute(
-                select(ExpenseCategory.id, ExpenseCategory.code).where(
-                    ExpenseCategory.id.in_(category_ids)
-                )
+        rows = self._session.execute(
+            select(ExpenseCategory.id, ExpenseCategory.code).where(
+                ExpenseCategory.id.in_(category_ids)
             )
-            .tuples()
-            .all()
-        )
+        ).all()
         return dict(rows)
 
     @staticmethod

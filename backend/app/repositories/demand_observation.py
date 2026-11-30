@@ -27,15 +27,11 @@ class DemandObservationRepository:
 
     def periods(self, hotel_id: int) -> list[tuple[dt.date, dt.date]]:
         """Every declared span of one hotel, as ``(observed_from, observed_to)``, ascending."""
-        rows = (
-            self._session.execute(
-                select(DemandObservationPeriod.observed_from, DemandObservationPeriod.observed_to)
-                .where(DemandObservationPeriod.hotel_id == hotel_id)
-                .order_by(DemandObservationPeriod.observed_from)
-            )
-            .tuples()
-            .all()
-        )
+        rows = self._session.execute(
+            select(DemandObservationPeriod.observed_from, DemandObservationPeriod.observed_to)
+            .where(DemandObservationPeriod.hotel_id == hotel_id)
+            .order_by(DemandObservationPeriod.observed_from)
+        ).all()
         return [(observed_from, observed_to) for observed_from, observed_to in rows]
 
     def add(self, hotel_id: int, observed_from: dt.date, observed_to: dt.date) -> None:
