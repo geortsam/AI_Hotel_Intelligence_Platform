@@ -1,0 +1,16 @@
+/*
+ * The horizon choice reuses the period selector's segmented-control styles. One difference:
+ * below 600px those become a 2 x 2 grid for four periods, and three horizons belong in ONE row
+ * of three equal cells. The wrapper's descendant selector outranks the shared single-class rule
+ * whatever order the two stylesheets load in -- and no `composes` is used, so this module is
+ * reached by exactly one path (see the UI pass's image-reproducibility note).
+ */
+@media (max-width: 599px) {
+  .selector fieldset > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.selector {
+  margin-bottom: var(--space-3);
+}

@@ -412,6 +412,11 @@ This step writes to the demo database.
       hotels has not been established.
   - For both demo hotels the estimate also shows **Above this hotel's capacity**. On 2026-11-27
     the model predicted about 128 room nights for a hotel with 15 or 10 rooms.
+  - A **Forecast horizon** choice of **7 days**, **14 days** and **28 days** above the estimate
+    (R2.4). 7 is selected. Choosing 14 or 28 asks that horizon's own model, `demand_h14_v1` or
+    `demand_h28_v1`, about the same day; the model line and the caption change with it, and the
+    caption adds that the model also read the room nights already booked by its cutoff. Each
+    choice writes one more prediction row.
 - **Demonstrates:**
   - Period reporting with no arithmetic in the browser.
   - The one screen that asks the trained model anything (`GET …/ml/demand-forecast`), each answer

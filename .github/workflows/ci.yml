@@ -968,13 +968,20 @@ jobs:
 
             echo "--- the training code that must NOT be here ---"
             for entry in build_demand_dataset build_demand_artifact evaluate_demand_model \
-                         validate_demand_model build_production_artifact; do
+                         validate_demand_model build_production_artifact \
+                         build_production_horizon_artifact; do
               if [ -e "/app/ml/pipelines/$entry.py" ]; then
                 echo "::error::the image ships the $entry pipeline"
                 exit 1
               fi
             done
-            echo "  OK   none of the five pipeline entry points ships"
+            # R2.4: the horizon models are fitted by ml/horizons.py in the disposable stage; the
+            # image probes them through ml.artifact and must not carry the fitting code.
+            if [ -e /app/ml/horizons.py ]; then
+              echo "::error::the image ships ml/horizons.py"
+              exit 1
+            fi
+            echo "  OK   none of the six pipeline entry points ships, nor ml/horizons.py"
 
             echo "--- the training data that must NOT be here ---"
             for path in /app/ml/data /app/ml/notebooks /app/ml/manifests /app/tests; do
@@ -992,16 +999,23 @@ jobs:
             fi
             echo "  OK   no dataset, no notebook, no manifest, no test directory"
 
-            echo "--- the artifact ---"
-            test -f /app/ml/models/demand_baseline_v1/model.pkl
-            test -f /app/ml/models/demand_baseline_v1/artifact.json
-            test -r /app/ml/models/demand_baseline_v1/model.pkl
-            ls -l /app/ml/models/demand_baseline_v1/
-            if [ -w /app/ml/models/demand_baseline_v1/model.pkl ]; then
-              echo "::error::the runtime user can rewrite the model it serves"
+            echo "--- the artifacts: one per served horizon (7, 14, 28 days; R2.4) ---"
+            for model in demand_baseline_v1 demand_h14_v1 demand_h28_v1; do
+              test -f "/app/ml/models/$model/model.pkl"
+              test -f "/app/ml/models/$model/artifact.json"
+              test -r "/app/ml/models/$model/model.pkl"
+              ls -l "/app/ml/models/$model/"
+              if [ -w "/app/ml/models/$model/model.pkl" ]; then
+                echo "::error::the runtime user can rewrite $model"
+                exit 1
+              fi
+            done
+            models=$(find /app/ml/models -name model.pkl | wc -l)
+            if [ "$models" -ne 3 ]; then
+              echo "::error::expected 3 model payloads, found $models"
               exit 1
             fi
-            echo "  OK   the artifact is present and not writable by $(id -un)"
+            echo "  OK   the three artifacts are present and not writable by $(id -un)"
           '
 
       - name: Verify the shipped artifact is the approved model
@@ -1054,6 +1068,26 @@ jobs:
           assert artifact.canonical_model_digest == APPROVED_DIGEST
           assert list(probe_predictions(artifact.estimator)) == metadata["artifact"]["probe_predictions"]
           print("  OK   the estimator computes what the metadata says it computes")
+
+          # R2.4: the 14- and 28-day models, through the server's OWN loader -- every identity
+          # check and the probe on each model's own column grid -- against pinned digests.
+          from app.ml import artifact_store
+          from app.ml.serving import APPROVED_MODELS
+          HORIZON_DIGESTS = {
+              14: "37296b0aa1c1a79bf3bb275c8e6f6103240d4588775510a9bdf0300c9cb115cc",
+              28: "2c716f3386207a8cfc4edc881bf3d6c244a3b6e8fb8bc32b4924963f3b1c2782",
+          }
+          assert sorted(APPROVED_MODELS) == [7, 14, 28]
+          for days, digest in HORIZON_DIGESTS.items():
+              model = APPROVED_MODELS[days]
+              served = artifact_store.approved_model(model)
+              assert served.artifact.canonical_model_digest == digest
+              assert served.artifact.forecast_horizon_days == days
+              shipped = json.loads(
+                  (pathlib.Path("/app/ml/models") / model.model_version / "artifact.json").read_text()
+              )
+              assert shipped["claims"] == {key: False for key in shipped["claims"]}
+              print(f"  OK   {model.model_version} ({days} days) is the approved model: {digest[:12]}")
           '
 
       - name: Verify the image carries no secret and no surprise
@@ -2878,10 +2912,13 @@ jobs:
           done
 
           # Migration 0016: a date is observed only inside a declared span, so the operator
-          # command declares the three weeks the lags read -- the nights between the bookings
-          # become observed zeros. The empty hotel in check 7 declares nothing: unknown, so 422.
-          # Past dates on purpose: a span must end before the hotel's today.
-          dc exec -T api python -m app.jobs.demand_observation declare             --hotel "$hotel" --from 2026-08-03 --to 2026-08-24
+          # command declares the weeks the models read -- the nights between the bookings become
+          # observed zeros. From 2026-07-07 since R2.4: the 28-day model's rolling windows end
+          # at its cutoff (2026-08-03) and reach 27 days further back. The 7-day model still
+          # reads only its three lag days, so its number is unchanged. The empty hotel in
+          # check 7 declares nothing: unknown, so 422. Past dates on purpose: a span must end
+          # before the hotel's today.
+          dc exec -T api python -m app.jobs.demand_observation declare             --hotel "$hotel" --from 2026-07-07 --to 2026-08-24
 
           echo
           echo "--- 1. an authenticated member gets a real prediction ---"
@@ -2989,9 +3026,9 @@ jobs:
           PY
 
           echo
-          echo "--- 8. a horizon this model does not forecast is 422 ---"
-          code="$(api -o /dev/null -w '%{http_code}' -H "$auth" "$url&horizon_days=14")"
-          echo "  horizon_days=14 -> $code"
+          echo "--- 8. a horizon no model forecasts at is 422 ---"
+          code="$(api -o /dev/null -w '%{http_code}' -H "$auth" "$url&horizon_days=10")"
+          echo "  horizon_days=10 -> $code"
           [ "$code" = "422" ] || { echo "::error::expected 422, got $code"; exit 1; }
 
           echo
@@ -3088,6 +3125,28 @@ jobs:
           cmp -s "$RUNNER_TEMP/ml-read-404.json" "$RUNNER_TEMP/ml-read-403.json" || {
             echo "::error::a non-member and an unknown hotel are distinguishable"; exit 1; }
           echo "  OK   indistinguishable, as on the serving route"
+
+          # Last, so the one-row-per-target checks above still see only the 7-day row.
+          echo
+          echo "--- 12. the 14- and 28-day models (R2.4), through nginx and TLS ---"
+          for horizon in 14 28; do
+            code="$(api -o "$RUNNER_TEMP/ml-pred-$horizon.json" -w '%{http_code}' -H "$auth" \
+              "$url&horizon_days=$horizon")"
+            echo "  horizon_days=$horizon -> $code"
+            [ "$code" = "200" ] || { echo "::error::expected 200, got $code"; cat "$RUNNER_TEMP/ml-pred-$horizon.json"; exit 1; }
+            python3 - "$RUNNER_TEMP/ml-pred-$horizon.json" "$horizon" <<'PY'
+          import datetime as dt, json, sys
+          body = json.load(open(sys.argv[1]))
+          horizon = int(sys.argv[2])
+          assert body["forecast_horizon_days"] == horizon, body
+          assert body["model"]["model_version"] == f"demand_h{horizon}_v1", body
+          assert body["model"]["production_ready"] is False, body
+          assert body["cutoff_date"] == str(dt.date(2026, 8, 31) - dt.timedelta(days=horizon)), body
+          assert "on_books_room_nights_at_cutoff" in body["features_used"], body
+          assert isinstance(body["predicted_room_nights"], float), body
+          print("  OK  ", body["model"]["model_version"], "->", body["predicted_room_nights"])
+          PY
+          done
 
       - name: Prove the served number is the approved model's own output
         run: |

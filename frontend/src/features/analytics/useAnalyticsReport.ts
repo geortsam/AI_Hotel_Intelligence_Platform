@@ -74,11 +74,16 @@ export interface AnalyticsReportState {
   readonly error: ApiError | null
   /** Null until a hotel is known, mirroring `useDashboardData`. */
   readonly range: AnalyticsRange | null
+  /**
+   * The day the forecast is for: tomorrow in the hotel's own calendar. Exposed so the 14- and
+   * 28-day forecasts (R2.4) ask about the same day the 7-day one did. Null with no hotel.
+   */
+  readonly targetDate: string | null
   readonly retry: () => void
 }
 
 /** Reads the reason out of an `ApiError` without inventing one. */
-function describeRefusal(error: unknown): ForecastOutcome {
+export function describeRefusal(error: unknown): ForecastOutcome {
   if (error instanceof ApiError) {
     return { kind: 'unavailable', code: error.code, detail: error.message }
   }
@@ -178,5 +183,12 @@ export function useAnalyticsReport(hotel: Hotel | null, period: PeriodId): Analy
     }
   }, [hotelPublicId, range, targetDate, attempt])
 
-  return { status, data, error, range: hotelPublicId ? range : null, retry }
+  return {
+    status,
+    data,
+    error,
+    range: hotelPublicId ? range : null,
+    targetDate: hotelPublicId ? targetDate : null,
+    retry,
+  }
 }

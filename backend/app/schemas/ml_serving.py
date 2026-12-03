@@ -27,15 +27,30 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.ml.serving import APPROVED_MODEL
+from app.ml.serving import APPROVED_MODEL, SERVED_HORIZONS
 
-#: The horizon the served artifact forecasts at. A request may state this value and no other.
+#: The default horizon: the 7-day model's, served since Stage 6.6. A request that names no
+#: horizon is a 7-day request, as it always was.
 SERVED_HORIZON_DAYS = APPROVED_MODEL.forecast_horizon_days
 
-#: Bound on the horizon a request may name at all. Anything inside the bound but different from
-#: :data:`SERVED_HORIZON_DAYS` is refused by the service with a message that says what is served;
-#: anything outside it never reaches the service. Two layers, because "14 is not the horizon this
-#: model forecasts at" and "0 is not a horizon" are different mistakes.
+#: Every horizon a request may name (R2.4): 7, 14 and 28 days, one approved model each.
+SERVED_HORIZONS_DAYS: tuple[int, ...] = SERVED_HORIZONS
+
+#: "7, 14 or 28" -- the served horizons as a phrase, for refusals and the OpenAPI text.
+SERVED_HORIZONS_TEXT = (
+    ", ".join(str(days) for days in SERVED_HORIZONS_DAYS[:-1]) + f" or {SERVED_HORIZONS_DAYS[-1]}"
+)
+
+#: The one refusal every horizon check issues, so the forecast and the accuracy paths cannot
+#: describe the served horizons in two different ways.
+UNSERVED_HORIZON_MESSAGE = (
+    f"Demand is forecast {SERVED_HORIZONS_TEXT} days ahead; horizon_days must be one of these."
+)
+
+#: Bound on the horizon a request may name at all. Anything inside the bound but not in
+#: :data:`SERVED_HORIZONS_DAYS` is refused by the service with a message that says what is
+#: served; anything outside it never reaches the service. Two layers, because "10 is not a
+#: horizon any model forecasts at" and "0 is not a horizon" are different mistakes.
 MAX_REQUESTED_HORIZON_DAYS = 90
 
 
@@ -107,7 +122,10 @@ class DemandPredictionResponse(BaseModel):
 
 __all__ = [
     "MAX_REQUESTED_HORIZON_DAYS",
+    "SERVED_HORIZONS_DAYS",
+    "SERVED_HORIZONS_TEXT",
     "SERVED_HORIZON_DAYS",
+    "UNSERVED_HORIZON_MESSAGE",
     "DemandModelMetadata",
     "DemandPredictionResponse",
 ]

@@ -80,8 +80,10 @@ from ml.evaluation import RollingOriginPolicy
 from ml.loading import ProcessedDataset, ProcessedRow
 from ml.manifests import serialise
 from ml.models import (
+    CALENDAR_FEATURES,
     MODEL_NAME,
     MODEL_VERSION,
+    OFFLINE_UNAVAILABLE_FEATURES,
     EstimatorConfig,
     LearnedModel,
     design_matrix,
@@ -311,6 +313,59 @@ def probe_matrix(rows: int = PROBE_ROWS) -> tuple[tuple[float, ...], ...]:
 def probe_predictions(estimator: Any, rows: int = PROBE_ROWS) -> tuple[str, ...]:
     """The model's answers on the probe grid, formatted to a fixed number of decimals."""
     raw = estimator.predict([list(values) for values in probe_matrix(rows)])
+    return tuple(f"{float(value):.{PROBE_DIGITS}f}" for value in raw)
+
+
+#: The calendar columns of the probe grid, by the formulas :func:`probe_matrix` uses.
+_PROBE_CALENDAR: Mapping[str, Any] = {
+    "day_of_week": lambda i: i % 7,
+    "day_of_month": lambda i: i % 28 + 1,
+    "month": lambda i: i % 12 + 1,
+    "week_of_year": lambda i: i % 52 + 1,
+    "day_of_year": lambda i: (i * 5) % 365 + 1,
+    "is_weekend": lambda i: 1 if i % 7 >= 5 else 0,
+}
+
+
+def column_probe_matrix(
+    feature_columns: Sequence[str], rows: int = PROBE_ROWS
+) -> tuple[tuple[float, ...], ...]:
+    """The same synthetic grid over any model's own columns, in that model's column order.
+
+    Stage 7.14 generalised :func:`probe_matrix` to the horizon models, whose columns differ: a
+    calendar column follows the formula above, and the ``k``-th demand-valued column (counting
+    in column order from zero) is ``100 + (index * (3 + 2k)) % 90``. That rule reproduces
+    :func:`probe_matrix` exactly on ``demand_baseline_v1``'s nine columns, which is why the two
+    are one definition rather than two.
+
+    It lives here rather than in ``ml/horizons.py`` because the serving path needs it at
+    runtime, to probe a horizon model it has just loaded, and ``ml/horizons.py`` is outside the
+    production image on purpose.
+    """
+    if rows < 1:
+        raise ArtifactError(f"probe grid needs at least one row, got {rows}")
+    unknown = [name for name in feature_columns if name in OFFLINE_UNAVAILABLE_FEATURES]
+    if unknown:
+        raise ArtifactError(f"{unknown} can never be a model input")
+    grid: list[tuple[float, ...]] = []
+    for index in range(rows):
+        values: list[float] = []
+        demand_position = 0
+        for name in feature_columns:
+            if name in CALENDAR_FEATURES:
+                values.append(float(_PROBE_CALENDAR[name](index)))
+            else:
+                values.append(float(100 + (index * (3 + 2 * demand_position)) % 90))
+                demand_position += 1
+        grid.append(tuple(values))
+    return tuple(grid)
+
+
+def column_probe_predictions(
+    estimator: Any, feature_columns: Sequence[str], rows: int = PROBE_ROWS
+) -> tuple[str, ...]:
+    """The model's answers on its own column grid, formatted as :func:`probe_predictions` does."""
+    raw = estimator.predict([list(values) for values in column_probe_matrix(feature_columns, rows)])
     return tuple(f"{float(value):.{PROBE_DIGITS}f}" for value in raw)
 
 

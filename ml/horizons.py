@@ -70,6 +70,7 @@ from ml.artifact import (
     TRAINING_ROW_ORDER,
     assert_all_finite,
     assert_no_held_out_row,
+    column_probe_matrix,
     serialise_model,
     training_rows,
 )
@@ -84,7 +85,6 @@ from ml.loading import ProcessedDataset
 from ml.manifests import build_evaluation_manifest, content_checksum, serialise
 from ml.metrics import METRIC_DEFINITIONS
 from ml.models import (
-    CALENDAR_FEATURES,
     LEARNED_METHOD,
     OFFLINE_UNAVAILABLE_FEATURES,
     EstimatorConfig,
@@ -869,29 +869,12 @@ def probe_matrix(
     """
     if rows < 1:
         raise HorizonError(f"probe grid needs at least one row, got {rows}")
-    calendar = {
-        "day_of_week": lambda i: i % 7,
-        "day_of_month": lambda i: i % 28 + 1,
-        "month": lambda i: i % 12 + 1,
-        "week_of_year": lambda i: i % 52 + 1,
-        "day_of_year": lambda i: (i * 5) % 365 + 1,
-        "is_weekend": lambda i: 1 if i % 7 >= 5 else 0,
-    }
     unknown = [name for name in feature_columns if name in OFFLINE_UNAVAILABLE_FEATURES]
     if unknown:
         raise HorizonError(f"{unknown} can never be a model input")
-    grid: list[tuple[float, ...]] = []
-    for index in range(rows):
-        values: list[float] = []
-        demand_position = 0
-        for name in feature_columns:
-            if name in CALENDAR_FEATURES:
-                values.append(float(calendar[name](index)))
-            else:
-                values.append(float(100 + (index * (3 + 2 * demand_position)) % 90))
-                demand_position += 1
-        grid.append(tuple(values))
-    return tuple(grid)
+    # One definition, shared with the serving path (R2.4), which probes a loaded horizon model
+    # inside the production image, where this module does not ship.
+    return column_probe_matrix(feature_columns, rows)
 
 
 def probe_predictions(artifact: HorizonArtifact) -> tuple[str, ...]:

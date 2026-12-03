@@ -103,13 +103,14 @@ from app.ml.artifact_store import ServedModel, approved_model, predict_room_nigh
 from app.ml.dataset import ObservationPeriod, observed_demand
 from app.ml.serving import (
     APPROVED_MODEL,
-    METHODOLOGY,
     MODEL_STATUS,
     ApprovedModel,
     ArtifactRejectedError,
     ArtifactUnavailableError,
     FeatureWindow,
     InsufficientFeatureHistoryError,
+    UnservedHorizonError,
+    approved_model_for,
     build_feature_values,
     feature_digest,
     feature_window,
@@ -119,7 +120,11 @@ from app.repositories.analytics import AnalyticsRepository
 from app.repositories.demand_observation import DemandObservationRepository
 from app.repositories.ml_demand import MlDemandRepository
 from app.repositories.ml_prediction import MlPredictionRepository
-from app.schemas.ml_serving import DemandModelMetadata, DemandPredictionResponse
+from app.schemas.ml_serving import (
+    UNSERVED_HORIZON_MESSAGE,
+    DemandModelMetadata,
+    DemandPredictionResponse,
+)
 from app.services.scope import HotelScopeResolver
 
 logger = logging.getLogger(__name__)
@@ -169,6 +174,8 @@ class DemandPredictionService:
         self._rooms = rooms
         # The declared spans: the only evidence that a date with no occupied nights was a zero.
         self._observation = observation
+        # The model the current request resolved to, for the outcome log.
+        self._model: ApprovedModel = APPROVED_MODEL
 
     def forecast_demand(
         self,
@@ -189,6 +196,7 @@ class DemandPredictionService:
         # observed, so a caller who is not a member leaves no trace on the ML path.
         hotel = self._scope.require_hotel(hotel_public_id)
 
+        self._model = APPROVED_MODEL
         started = time.perf_counter()
         outcome = INFERENCE_FAILED
         try:
@@ -212,14 +220,13 @@ class DemandPredictionService:
         self, hotel: Hotel, target_date: dt.date, horizon_days: int
     ) -> DemandPredictionResponse:
         """Validate, acquire, score, record, commit. The order is the guarantee."""
-        model = APPROVED_MODEL
-        if horizon_days != model.forecast_horizon_days:
-            raise ValidationError(
-                f"This model forecasts {model.forecast_horizon_days} days ahead. "
-                f"horizon_days must be {model.forecast_horizon_days}."
-            )
+        try:
+            model = approved_model_for(horizon_days)
+        except UnservedHorizonError:
+            raise ValidationError(UNSERVED_HORIZON_MESSAGE) from None
+        self._model = model
 
-        served = self._require_model()
+        served = self._require_model(model)
         window = feature_window(target_date, model=model)
 
         # One grouped query, for one hotel, bounded at the cutoff. Not one per lag: three
@@ -231,8 +238,20 @@ class DemandPredictionService:
         periods = [ObservationPeriod(a, b) for a, b in self._observation.periods(hotel.id)]
         demand = observed_demand(recorded, periods, window.date_from, window.date_to)
 
+        # The horizon models also read the room nights already booked for the target date at
+        # THEIR cutoff -- the repository's leakage-critical query, which counts a night only if
+        # its booking was created before the cutoff instant and not cancelled by then. One date,
+        # one hotel. An empty result is a real zero: nothing was booked yet.
+        on_books: int | None = None
+        if model.uses_on_books:
+            on_books = self._repository.on_books_room_nights_by_date(
+                hotel.id, target_date, target_date, model.forecast_horizon_days
+            ).get(target_date, 0)
+
         try:
-            features = build_feature_values(demand, target_date, model=model)
+            features = build_feature_values(
+                demand, target_date, model=model, on_books_room_nights=on_books
+            )
         except InsufficientFeatureHistoryError as error:
             raise InsufficientHistoryError from error
 
@@ -270,7 +289,7 @@ class DemandPredictionService:
                 dataset_version=model.dataset_version,
                 status=MODEL_STATUS,
                 production_ready=False,
-                methodology=METHODOLOGY,
+                methodology=model.methodology,
             ),
             features_used=list(model.feature_columns),
         )
@@ -307,7 +326,7 @@ class DemandPredictionService:
                 dataset_version=model.dataset_version,
                 canonical_model_digest=model.canonical_model_digest,
                 feature_values=dict(features),
-                feature_digest=feature_digest(features),
+                feature_digest=feature_digest(features, model=model),
                 request_id=current_request_id(),
             )
             self._session.commit()
@@ -321,21 +340,24 @@ class DemandPredictionService:
         The request id is deliberately NOT passed here: ``RequestIdFilter`` already attaches it
         to every record, and setting it through ``extra`` would be a second writer of one field.
         """
+        # The model the request resolved to; the 7-day model when it named no served horizon, so
+        # a refused horizon is still logged under a real model rather than an invented one.
+        model = self._model
         logger.info(
             "demand forecast %s (model=%s, horizon=%sd) in %.1f ms",
             outcome,
-            APPROVED_MODEL.model_version,
-            APPROVED_MODEL.forecast_horizon_days,
+            model.model_version,
+            model.forecast_horizon_days,
             seconds * 1000,
             extra={
                 "outcome": outcome,
-                "model_version": APPROVED_MODEL.model_version,
-                "forecast_horizon_days": APPROVED_MODEL.forecast_horizon_days,
+                "model_version": model.model_version,
+                "forecast_horizon_days": model.forecast_horizon_days,
                 "duration_ms": round(seconds * 1000, 3),
             },
         )
 
-    def _require_model(self) -> ServedModel:
+    def _require_model(self, model: ApprovedModel) -> ServedModel:
         """The verified artifact, or one fixed sentence.
 
         Both refusals collapse into :class:`~app.core.errors.ModelUnavailableError` on purpose.
@@ -349,7 +371,7 @@ class DemandPredictionService:
         unexpected-error handler would render if this ever escaped.
         """
         try:
-            return approved_model()
+            return approved_model(model)
         except (ArtifactUnavailableError, ArtifactRejectedError):
             raise ModelUnavailableError from None
 

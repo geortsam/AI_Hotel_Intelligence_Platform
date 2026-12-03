@@ -68,7 +68,7 @@ from app.ml.accuracy import (
     scored_window,
 )
 from app.ml.accuracy_protocol import PROTOCOL, AccuracyProtocol
-from app.ml.serving import APPROVED_MODEL
+from app.ml.serving import APPROVED_MODEL, APPROVED_MODELS
 from app.repositories.ml_demand import MlDemandRepository
 from app.repositories.ml_prediction import MlPredictionRepository
 from app.schemas.ml_accuracy import (
@@ -115,25 +115,37 @@ class DemandAccuracyService:
         as_of_date: dt.date,
         window_from: dt.date,
         window_to: dt.date,
+        horizon_days: int = APPROVED_MODEL.forecast_horizon_days,
     ) -> AccuracyEvaluation:
         """Measure this hotel's served predictions for target dates in the window.
 
         *as_of_date* is required and is the only notion of "when" on this path. Predictions
         whose target date has not cleared the settlement lag by then are counted as ineligible
         rather than scored, and the count is returned so the caller can see what was left out.
+
+        One horizon at a time (R2.4). Each served horizon has its own model, so its predictions
+        are scored against that model's approved digest and nothing else; a prediction made at
+        another horizon is not a candidate here at all -- it is not an "out of scope" prediction
+        of this model, it is a different question. The default is the 7-day model, as before.
         """
         # Authorization and tenancy first, always. Nothing below this line runs for a caller
         # who is not a member, so a non-member leaves no trace and learns nothing.
         hotel = self._scope.require_hotel(hotel_public_id)
+        model = APPROVED_MODELS[horizon_days]
 
         started = time.perf_counter()
         scored_range = scored_window(window_from, window_to, as_of_date, protocol=self._protocol)
 
-        candidates = self._predictions.scorable_predictions(hotel.id, window_from, window_to)
+        stored = self._predictions.scorable_predictions(hotel.id, window_from, window_to)
+        candidates = tuple(
+            candidate
+            for candidate in stored
+            if candidate.forecast_horizon_days == model.forecast_horizon_days
+        )
         split = partition(
             candidates,
             as_of_date=as_of_date,
-            approved_digest=APPROVED_MODEL.canonical_model_digest,
+            approved_digest=model.canonical_model_digest,
             protocol=self._protocol,
         )
 
@@ -164,7 +176,7 @@ class DemandAccuracyService:
             settled=unsettled == 0,
             by_model_version=by_model_version,
         )
-        self._observe(evaluation, time.perf_counter() - started)
+        self._observe(evaluation, model.model_version, time.perf_counter() - started)
         return evaluation
 
     def _by_model_version(
@@ -204,7 +216,7 @@ class DemandAccuracyService:
             scored_feature_digests=scoring.feature_digests,
         )
 
-    def _observe(self, evaluation: AccuracyEvaluation, seconds: float) -> None:
+    def _observe(self, evaluation: AccuracyEvaluation, model_version: str, seconds: float) -> None:
         """One event per evaluation run. Five fields, and nothing a hotel owns.
 
         No metric value, no prediction value, no feature value, no realised demand, no hotel
@@ -227,12 +239,12 @@ class DemandAccuracyService:
         logger.info(
             "demand accuracy %s (model=%s) over %s prediction(s) in %.1f ms",
             outcome,
-            APPROVED_MODEL.model_version,
+            model_version,
             scored,
             seconds * 1000,
             extra={
                 "outcome": outcome,
-                "model_version": APPROVED_MODEL.model_version,
+                "model_version": model_version,
                 "predictions_scored": scored,
                 "predictions_skipped": skipped,
                 "duration_ms": round(seconds * 1000, 3),

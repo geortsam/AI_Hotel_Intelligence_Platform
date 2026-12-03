@@ -338,7 +338,8 @@ def test_a_non_member_writes_nothing(engine: Engine, session: Session, hotel: Ho
 
 
 def test_an_invalid_horizon_writes_nothing(api: TestClient, session: Session, hotel: Hotel) -> None:
-    assert api.get(url(hotel), params=params(horizon_days=14)).status_code == 422
+    # 10: no model forecasts at it. (14 and 28 are served since R2.4.)
+    assert api.get(url(hotel), params=params(horizon_days=10)).status_code == 422
     assert count(session) == 0
 
 

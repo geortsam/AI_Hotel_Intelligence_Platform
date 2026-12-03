@@ -156,6 +156,11 @@ class DemandDistributionService:
         The read is Stage 6.9's, unchanged: one prediction per ``(target_date, horizon,
         model_version)``, earliest ``generated_at``, lowest ``id`` breaking a tie. Inheriting it
         rather than adding a second read keeps one selection rule in this codebase.
+
+        Only the 7-day model's horizon is observed. ``distribution_v1`` summarises that model's
+        own input columns, and since R2.4 the 14- and 28-day models store predictions in the same
+        table with different columns; they are a different population, not "out of scope"
+        predictions of this model, so they are not candidates here at all.
         """
         candidates = [
             ObservedPrediction(
@@ -167,6 +172,7 @@ class DemandDistributionService:
                 predicted_room_nights=row.predicted_room_nights,
             )
             for row in self._predictions.scorable_predictions(hotel_id, window_from, window_to)
+            if row.forecast_horizon_days == APPROVED_MODEL.forecast_horizon_days
         ]
         split = partition(candidates, approved_digest=APPROVED_MODEL.canonical_model_digest)
 

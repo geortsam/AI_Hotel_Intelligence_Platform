@@ -61,7 +61,7 @@ export function AnalyticsPage() {
   const [period, setPeriod] = useState<PeriodId>('last90')
   const hotelContext = useHotelContext()
   const hotel = hotelContext.selected
-  const { status, data, error, range, retry } = useAnalyticsReport(hotel, period)
+  const { status, data, error, range, targetDate, retry } = useAnalyticsReport(hotel, period)
 
   const rangeLabel = range ? describeRange(range) : null
 
@@ -294,7 +294,12 @@ export function AnalyticsPage() {
           title="Demand estimate"
           description="Produced by the trained model. Everything above is recorded; this is not."
         />
-        <DemandForecastPanel outcome={forecast} isLoading={false} />
+        <DemandForecastPanel
+          outcome={forecast}
+          isLoading={false}
+          hotelPublicId={hotel.public_id}
+          targetDate={targetDate}
+        />
       </section>
     </Shell>
   )

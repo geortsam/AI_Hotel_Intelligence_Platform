@@ -549,6 +549,104 @@ describe('the demand estimate', () => {
   })
 })
 
+/* --- the forecast horizon (R2.4) ------------------------------------------------------------- */
+
+function horizonForecast(horizon: 14 | 28) {
+  return demandForecast({
+    forecast_horizon_days: horizon,
+    cutoff_date: horizon === 14 ? '2026-08-30' : '2026-08-16',
+    predicted_room_nights: horizon === 14 ? 131.25 : 140.5,
+    model: {
+      ...demandForecast().model,
+      model_name: 'demand_horizon',
+      model_version: `demand_h${horizon}_v1`,
+    },
+    features_used: ['day_of_week', 'demand_rolling_mean_28', 'on_books_room_nights_at_cutoff'],
+  })
+}
+
+/** Answers by `horizon_days`: 7 when absent, as the API does. */
+function byHorizon(answers: Partial<Record<'7' | '14' | '28', object>>) {
+  fetchStub.on('GET', '/ml/demand-forecast', ({ url }) => {
+    const horizon = new URL(url, 'http://localhost').searchParams.get('horizon_days') ?? '7'
+    const answer = answers[horizon as '7' | '14' | '28']
+    return answer === undefined ? { status: 500, body: {} } : (answer as never)
+  })
+}
+
+describe('the forecast horizon (R2.4)', () => {
+  it('offers 7, 14 and 28 days, with 7 chosen and asked first', async () => {
+    renderPage()
+    await screen.findByText('122.9')
+
+    const group = screen.getByRole('group', { name: 'Forecast horizon' })
+    const options = within(group).getAllByRole('radio')
+    expect(options.map((option) => option.closest('label')?.textContent)).toEqual([
+      '7 days',
+      '14 days',
+      '28 days',
+    ])
+    expect(within(group).getByRole('radio', { name: '7 days' })).toBeChecked()
+    expect(requestsFor('ml/demand-forecast')).toHaveLength(1)
+  })
+
+  it('asks the 14-day model about the same day and names the model that answered', async () => {
+    byHorizon({ '7': { body: demandForecast() }, '14': { body: horizonForecast(14) } })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('122.9')
+
+    await user.click(screen.getByRole('radio', { name: '14 days' }))
+
+    expect(await screen.findByText('131.3')).toBeInTheDocument()
+    expect(screen.getByText('demand_h14_v1')).toBeInTheDocument()
+    expect(screen.getByText(/forecast 14 days ahead/i)).toBeInTheDocument()
+    expect(screen.getByText(/already booked for that day by then/i)).toBeInTheDocument()
+    const url = urlOf('ml/demand-forecast')
+    expect(url.searchParams.get('target_date')).toBe('2026-09-13')
+    expect(url.searchParams.get('horizon_days')).toBe('14')
+    // Still not production ready, still says so.
+    expect(screen.getByText(/has not been established/i)).toBeInTheDocument()
+  })
+
+  it('explains a 28-day refusal in its own terms, and 7 days needs no new request', async () => {
+    byHorizon({
+      '7': { body: demandForecast() },
+      '28': {
+        status: 422,
+        body: {
+          error: {
+            code: 'INSUFFICIENT_HISTORY',
+            message: 'Not enough recorded occupancy to forecast this date.',
+          },
+        },
+      },
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('122.9')
+
+    await user.click(screen.getByRole('radio', { name: '28 days' }))
+    expect(await screen.findByText(/the 28-day model reads occupancy/i)).toBeInTheDocument()
+    expect(screen.queryByText('0.0')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: '7 days' }))
+    expect(await screen.findByText('122.9')).toBeInTheDocument()
+    expect(requestsFor('ml/demand-forecast')).toHaveLength(2)
+  })
+
+  it('has no axe violations with a longer horizon chosen', async () => {
+    byHorizon({ '7': { body: demandForecast() }, '28': { body: horizonForecast(28) } })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('122.9')
+
+    await user.click(screen.getByRole('radio', { name: '28 days' }))
+    await screen.findByText('140.5')
+    await expectNoAxeViolations()
+  })
+})
+
 /* --- states ---------------------------------------------------------------------------------- */
 
 describe('loading, empty and failure', () => {
