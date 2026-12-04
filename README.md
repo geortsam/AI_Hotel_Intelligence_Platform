@@ -5,9 +5,12 @@
 **A property-management system and its analytics layer, in one codebase.**
 
 FastAPI over a constrained PostgreSQL schema · a React dashboard · a deterministic statistical
-intelligence layer for forecasting, anomaly detection and demand trend · and, beside it, one
-offline-fitted demand model served behind a hotel-scoped endpoint, with its predictions persisted
-and readable.
+intelligence layer for forecasting, anomaly detection and demand trend · and, beside it,
+offline-fitted demand models served behind one hotel-scoped endpoint, one approved model for each
+of the 7-, 14- and 28-day horizons, with their predictions persisted and readable.
+
+**Latest release: [`v2.0.0`](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/releases/tag/v2.0.0)**
+· V1 is tagged [`v1.0.0`](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/releases/tag/v1.0.0)
 
 [![CI](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.14.7-3776AB?logo=python&logoColor=white)
@@ -31,7 +34,7 @@ listing them instead of a sum, because the platform never converts between them.
 >
 > Eleven domains over a 29-table PostgreSQL 18.6 schema — hotels, room types, rooms, amenities,
 > guests, bookings, payments, reviews, the financial ledger, analytics and intelligence, plus the
-> stored demand predictions the served model writes and the measurements taken over them, and
+> stored demand predictions the served models write and the measurements taken over them, and
 > V2's copilot accounting records, hotel knowledge documents and copilot conversations, and the
 > declared demand observation periods —
 > reachable as **68 API paths / 104 operations**, of which **96 require authentication**.
@@ -51,12 +54,13 @@ listing them instead of a sum, because the platform never converts between them.
 > Stages 6.1–6.11 added a second one: a scikit-learn demand model fitted offline, packaged into
 > the API image, and **served** behind one authenticated hotel-scoped endpoint, with every served
 > prediction persisted and three readers over those rows, all three now reachable over HTTP.
+> R2.4 serves two more models behind the same endpoint, for the 14- and 28-day horizons.
 >
 > **Implemented is not the same as scientifically validated, and this repository never conflates
-> the two.** The served model is implemented and exercised by tests. Its production accuracy is
-> **not** established, its reliability is **not** established, its generalisation is **not**
-> established, and it is not claimed to be better than the statistical baseline or to deliver
-> business value. There is no drift detection, no threshold, no alerting and no retraining. A
+> the two.** The served models are implemented and exercised by tests. Their production accuracy
+> is **not** established, their reliability is **not** established, their generalisation is
+> **not** established, and none is claimed to be better than the statistical baseline or to
+> deliver business value. There is no drift detection, no threshold, no alerting and no retraining. A
 > passing test proves software behaviour under a declared protocol, not predictive validity —
 > [docs/ml-model-card.md](docs/ml-model-card.md) §15 carries those answers as data.
 >
@@ -445,8 +449,10 @@ one began.
 | R6.1 | The six stage-snapshot documents consolidated into maintained documents ([docs/architecture.md](docs/architecture.md), [database/README.md](database/README.md), [docs/roadmap-v2.0-execution.md](docs/roadmap-v2.0-execution.md) §5); their old paths are redirects | **done** |
 | R5 | Product reach: **decided** by the project owner, 2026-11-25 — Academic / Professional Portfolio. A scope decision, not a build: none of R5's features is built, and the pilot- and production-only items are deferred ([decision record](docs/roadmap-v2.0-execution.md#313-product-reach-r5)) | decided |
 
-What remains — the autonomous tasks and the decisions only the owner can make — is counted in
-[docs/project-completion-audit.md](docs/project-completion-audit.md).
+Nothing remains open: every tracked item is either implemented or closed by an explicit, dated
+owner decision with its reason, and a closed item is never counted as built. The count is in
+[docs/project-completion-audit.md](docs/project-completion-audit.md) §5 and
+[docs/project-closure-audit.md](docs/project-closure-audit.md) §17.
 
 **What the language-model side is, exactly.** The copilot (Stages 7.5–7.13) answers questions
 about one hotel through seven read-only tools — `get_hotel_kpis`, `get_daily_series`,
@@ -462,7 +468,8 @@ What is **not** implemented, and not claimed anywhere in this repository: vector
 embeddings (Stage 7.15 is conditional and untriggered), an agent or any autonomous multi-step
 action, a copilot tool that writes business data, review sentiment, room-image classification,
 guest recommendations (Stage 7.12's attention list is manager-facing and deterministic), drift
-*detection* (Stage 6.10 observes and decides nothing), retraining, serving more than one model,
+*detection* (Stage 6.10 observes and decides nothing), retraining, serving more than one model
+for a horizon,
 and the operational items listed under [Known limitations](#known-limitations). See
 [docs/development-roadmap.md](docs/development-roadmap.md) for the split.
 
