@@ -72,7 +72,8 @@ listing them instead of a sum, because the platform never converts between them.
 > one caller's own, retention-bound, with earlier turns shown as context and never as evidence.
 > Stage 7.12 added a deterministic attention list with no model involved; Stage 7.13 the copilot
 > screen in the front end; Stage 7.14 three **offline** demand models at 7, 14 and 28 days, each
-> measured beside its own baseline and none of them served. Retrieval quality on real documents,
+> measured beside its own baseline; and R2.4 serves the 14- and 28-day ones beside the 7-day
+> model, one approved model per horizon. Retrieval quality on real documents,
 > the copilot's answer quality with a real model, and the offline models' production accuracy are
 > **not** established, and no business value is claimed. The conditional Stage 7.15 (pgvector)
 > has not been triggered. Nothing here is a placeholder pretending to be a feature —
@@ -236,7 +237,7 @@ flowchart LR
         N["<b>nginx</b><br/>terminates TLS<br/><i>the only published service</i>"]
         S["<b>React SPA</b><br/>static bundle<br/>route-level code splitting"]
         A["<b>FastAPI</b><br/>api → services → repositories"]
-        M["<b>demand_baseline_v1</b><br/>artifact, verified before load<br/>loaded once per process"]
+        M["<b>demand models</b><br/>7, 14 and 28 days, one each<br/>verified before load, loaded once"]
         D[("<b>PostgreSQL 18.6</b><br/>29 application tables<br/>constraints carry the rules")]
     end
 
@@ -427,6 +428,7 @@ one began.
 | 7.14 | Three **offline** demand models at 7, 14 and 28 days, each measured beside its own baseline; none is served | **done** |
 | 7.15 | Vector retrieval (pgvector) — conditional, not triggered: it cannot be assessed without real hotel documents | not started — waits on decision R2.3 |
 | R0, R1 | Sharded CI, hashed Python locks, a Docker Hub mirror for the Docker jobs, Dependabot configuration (active on `main` since the merge of 2026-11-28); `HttpOnly` cookie sessions with refresh rotation and CSRF, an audited platform-administrator command, request-size limits, 429 declared on every limited route, IANA time zones | **done** (the rest waits on decisions) |
+| R2.4 | The 14- and 28-day models of Stage 7.14 served beside the 7-day model, one approved model per horizon, chosen on the Analytics screen; on-the-books held equal to the offline rule; accuracy per horizon ([docs/ml-serving.md §11](docs/ml-serving.md#11-three-horizons--r24)) | **done** |
 | R2.2, R2.2b | Frozen hold-out evaluation of the served model on the validation and test partitions it was never fitted on, and same-hotel controls for the cross-hotel experiment — both on the published hotel-booking dataset of the same two Portuguese hotels (2015–2017) it was trained on, not on the synthetic demo data; no generalisation to other hotels or production accuracy claimed — [docs/ml-frozen-holdout-evaluation.md](docs/ml-frozen-holdout-evaluation.md), [docs/ml-hotel-transfer-diagnostic.md](docs/ml-hotel-transfer-diagnostic.md) | **done** |
 | R2.7–R2.10 | Copilot evaluation: a local Ollama provider, live-evaluation scoring, and the layered retrieval evaluation (Decision F, C.1–C.7) with its pinned baseline | **done** |
 | R3.3, R4.2, R6.2 | `If-Match` on the global catalogues; an opt-in retention scheduler and audit archival; README counts computed by a test | **done** |
@@ -675,7 +677,7 @@ scanned.
 | `Frontend quality gates` | `npm ci`, the Vitest suite, both TypeScript projects, the production build |
 | `Docker runtime verification` | builds both images, **runs the real Compose stack**, and **backs it up and restores it** |
 | `Image reproducibility` | builds each image **twice with `--no-cache`** and requires every shipped file to be byte-identical; then catalogues both builds of each image with Syft 1.57.1 (checksum-verified) into a **CycloneDX 1.6 SBOM**, validates it against the schema, requires every locked backend package at its exact version and the pinned nginx, requires the two builds' SBOMs to list the same components, rejects any host path or credential in them, and keeps one SBOM per image as the `sbom-<run>-<attempt>` artifact ([`scripts/sbom_check.py`](scripts/sbom_check.py)) |
-| `Mutation checks` | re-applies the 1099 deliberate breaks the V2 stage reports recorded, in a throwaway copy, and requires each to fail its named tests (`python -m tests.mutation`; see [tests/README.md](tests/README.md#mutation-checks)) |
+| `Mutation checks` | re-applies the 1114 deliberate breaks the V2 stage reports recorded, in a throwaway copy, and requires each to fail its named tests (`python -m tests.mutation`; see [tests/README.md](tests/README.md#mutation-checks)) |
 | `Responsive audit` | builds and starts the Compose stack, seeds it with the synthetic demo data, and runs UI-10's **51 checks** (17 routes at 375, 768 and 1440px: no sideways scroll, no escaping element, exactly one `h1`) in the pinned Playwright image's Chromium; any failing check fails the run and is named. Five **table checks** fail it too: the Analytics breakdown tables at 375, 768, 1024, 1280 and 1440px must fit their cards from 768px, and on a phone may scroll only in a focusable region that the keyboard scrolls to the last column ([`frontend/e2e/`](frontend/e2e/)) |
 
 | Workflow | Job | What it runs |
@@ -900,10 +902,14 @@ no authorization: the server offers the model only the tools the caller's role p
 **Offline multi-horizon models (Stage 7.14).** Three further model versions — `demand_h7_v1`,
 `demand_h14_v1`, `demand_h28_v1` — each fitted on a dataset rebuilt at its own horizon and
 measured under the frozen `multi_horizon_v1` protocol beside a same-weekday baseline. They are
-**offline research candidates**: nothing serves them, `demand_baseline_v1` remains the only served
-model, their forecasts are uncapped, and their on-the-books feature is an offline approximation.
+**offline research candidates**, and since R2.4 two of them are served: `demand_h14_v1` and
+`demand_h28_v1` answer 14- and 28-day requests, while `demand_baseline_v1` keeps the 7-day
+horizon (`demand_h7_v1` is not served: it was measured on a different dataset and is not
+comparable with it). Their forecasts are uncapped, with capacity reported beside them as for the
+7-day model, and their on-the-books feature is held equal to the production query by a test.
 No production accuracy, generalisation or business value is claimed. See
-[docs/ml-multi-horizon.md](docs/ml-multi-horizon.md).
+[docs/ml-multi-horizon.md](docs/ml-multi-horizon.md) and
+[docs/ml-serving.md §11](docs/ml-serving.md#11-three-horizons--r24).
 
 **Frozen hold-out evaluation of the served model (R2.2).** `demand_baseline_v1`, unrefitted and
 identified by its canonical digest before and after, scored on the validation and test months it
@@ -925,7 +931,7 @@ record in `ml/models/<model_version>/` — which is where Stage 6.3 wrote the fi
 | Module | Input | Output |
 |---|---|---|
 | **Drift detection** | Stored predictions and features | A statistic, a threshold and an alert. Stage 6.10 observes distributions and deliberately decides nothing |
-| **Retraining and model promotion** | A drift or accuracy signal | Retraining, and a decision to promote a new version to serving. Stage 7.14 did create three more model versions, but **offline** — none is served, none replaced `demand_baseline_v1`, and nothing selects between versions |
+| **Retraining and model promotion** | A drift or accuracy signal | Retraining, and a decision to promote a new version to serving. Stage 7.14 created three more model versions offline; R2.4 serves two of them, each at its own horizon. None replaced `demand_baseline_v1`, and nothing selects between versions at a horizon |
 | **Review sentiment** | Review text | Polarity plus an aspect breakdown (cleanliness, staff, location, value) and token-level explanations |
 | **Room-image classification** | Room photographs | Room type and feature tags for automatic media organisation |
 | **Guest recommendations** | User and hotel history | Ranked hotel suggestions for guests, evaluated against a popularity baseline. Not Stage 7.12, which built manager-facing findings over one hotel's data; this needs guest accounts and cross-hotel data the platform does not have |

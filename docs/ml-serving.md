@@ -9,6 +9,10 @@ re-selected or re-measured it.
 > candidate. It has no established production accuracy, it was fitted on two hotels from a
 > published dataset whose daily demand runs to the hundreds, and it carries no hotel identity
 > and no capacity normalisation. The response says all of this in its own payload.
+>
+> **Since R2.4 three models are served, one per horizon** — this one at 7 days, and Stage
+> 7.14's `demand_h14_v1` and `demand_h28_v1` at 14 and 28. Sections 1–10 describe the 7-day
+> model as Stage 6.6 built it; **§11** describes what R2.4 added and what it did not change.
 
 ---
 
@@ -77,7 +81,7 @@ Authorization: Bearer <token>
 |---|---|---|---|---|
 | `hotel_public_id` | path | UUID | yes | The hotel's public identifier. Internal keys are never accepted or returned. |
 | `target_date` | query | date | yes | The day whose occupied room nights are forecast. No default: a today-relative one would make two identical requests differ by the day they were sent. |
-| `horizon_days` | query | int, 1–90 | no, defaults to 7 | Validated against the served model. Any value but 7 is a 422. |
+| `horizon_days` | query | int, 1–90 | no, defaults to 7 | Selects the model: 7, 14 or 28 days since R2.4 (§11). Any other value is a 422. |
 
 **Nothing else is accepted, and nothing else would be honoured.** There is no parameter for an
 artifact path, a filename, a model version, a feature version, a dataset, an estimator class, a
@@ -85,9 +89,11 @@ feature column or a training flag. The server owns every one of those. An unknow
 parameter is ignored by FastAPI, and a test asserts that ignoring it changes the response by
 nothing at all.
 
-`horizon_days` exists so that a caller who believes they are asking for a 14-day forecast is
-told otherwise rather than silently handed a 7-day one. It is a declaration to be checked, not
-a choice to be obeyed.
+`horizon_days` existed, in Stage 6.6, so that a caller who believed they were asking for a
+14-day forecast was told otherwise rather than silently handed a 7-day one. Since R2.4 it is a
+choice among the served horizons — 7, 14 or 28, one approved model each (§11) — and the same
+rule holds for everything else: a horizon no model forecasts at is refused, never answered by
+the nearest model.
 
 ### Response `200`
 
@@ -470,6 +476,111 @@ every prediction it serves, through migration `0010_demand_predictions`. Its req
 response and its status codes are unchanged.)* No change to
 `backend/requirements.txt`, `backend/requirements-dev.txt`, `backend/Dockerfile`,
 `.dockerignore`, `docker-compose.yml` or the frontend.
+
+---
+
+## 11. Three horizons — R2.4
+
+**Decided by the project owner on 2026-12-01** as the one roadmap row of the final pass to be
+built: "serve the 7/14/28-day models" ([roadmap-v2.0-execution.md](roadmap-v2.0-execution.md)
+§2, R2.4). Nothing was retrained, re-tuned or re-selected: the 14- and 28-day models are exactly
+the artifacts [Stage 7.14](ml-multi-horizon.md) fitted and recorded, and the 7-day model is
+unchanged.
+
+### What is served
+
+| Horizon | Model | Inputs | Canonical digest |
+|---|---|---|---|
+| 7 days (the default) | `demand_baseline_v1` | 6 calendar features, demand lags 7/14/28 | `436bf6b3…` |
+| 14 days | `demand_h14_v1` | 6 calendar features, lags 14/28, rolling means 7/14/28, on-the-books | `37296b0a…` |
+| 28 days | `demand_h28_v1` | 6 calendar features, lag 28, rolling means 7/14/28, on-the-books | `2c716f33…` |
+
+`horizon_days` now **selects** a model instead of being a declaration the server checks: 7, 14
+or 28, and any other value is a `422` with one message for every path. A request still names
+nothing else: the model, its version, its columns and its location all follow from
+`APPROVED_MODELS` in `backend/app/ml/serving.py`, reviewed code, and no request parameter
+reaches them. The response names the model that answered.
+
+**Why the 7-day horizon keeps `demand_baseline_v1`** rather than Stage 7.14's `demand_h7_v1`:
+the two were measured on different datasets, and Stage 7.14 records that they "are not
+comparable". Replacing one with the other would be selecting a method, and nothing has the
+evidence for that selection.
+
+### What each horizon model reads
+
+* **Rolling means** over whole windows ending at the model's cutoff, all-or-nothing: a day
+  of a window outside every declared observation span makes the request `422
+  INSUFFICIENT_HISTORY`, exactly as a missing lag does. The 28-day model therefore reads back
+  55 days before the target, the 14-day model 41.
+* **On-the-books** — the room nights already booked for the target date at the model's own
+  cutoff, from `MlDemandRepository.on_books_room_nights_by_date` at that horizon. A night counts
+  if its booking was created before the cutoff instant and not cancelled by then. Zero is a
+  real value.
+
+Serving and training build the vector with the same Stage 6.1 primitives, and a test holds the
+served vector equal to the training contract's own row (`build_row`) for both models.
+
+### On-the-books: offline and production agree, and where they differ
+
+Stage 7.14 fitted these models on an **offline** reconstruction of on-the-books (whole days, from
+lead times) and recorded that a model fitted on it "is not one that could be served against
+production data unchanged". R2.4 serves them against the **production** reconstruction, so the
+two definitions are now held against each other by a PostgreSQL test,
+`test_the_production_on_the_books_count_is_the_offline_rule`. It checks every boundary the offline
+audit's own rule (`ml/pipelines/audit_horizon_on_books.recount`) defines, at both ends of the day,
+for both models:
+- a booking entered any time on the cutoff day counts, and one entered the next day does not;
+- a cancellation any time on or before the cutoff day takes the night off the books, and one
+  the next day does not.
+
+At day resolution they count the same nights. What remains different is stated rather than
+tested away:
+
+* **The day boundary.** Production cuts at a **UTC** midnight; the offline source counted the
+  hotel's **local** days (two Portuguese hotels, UTC+0/+1). A booking made in the hour around
+  midnight can fall on different sides of the cutoff in the two.
+* **Status.** Both counts are status-agnostic — an upper bound on confirmed demand — because
+  neither source records a booking's status history.
+
+### Capacity
+
+Stage 7.14 required any future serving of these models to declare a capacity rule. **The rule
+is the 7-day model's, unchanged:** the response reports `available_room_nights` and sets
+`exceeds_capacity` when the prediction is strictly greater, and the prediction itself is never
+altered. Uncapped forecasts are the models' contract, and capping in the server would make the
+stored prediction disagree with the model's output.
+
+### Accuracy, drift and the copilot
+
+* **Accuracy** is measured one horizon at a time: `GET …/ml/forecast-accuracy` takes the same
+  `horizon_days` (default 7), and only that horizon's predictions are candidates, scored against
+  that horizon's approved digest. The response's `by_model_version` names the model.
+* **Drift** (`…/ml/prediction-distribution`) observes the **7-day model only**. Its reference is
+  that model's own input columns; the 14- and 28-day rows are a different population and are
+  not candidates (not "out of scope" predictions of the 7-day model either).
+* **The copilot's demand tool** still asks the 7-day model. Its payloads are part of frozen
+  evaluation material, and widening the tool is not part of R2.4.
+
+### The image
+
+The disposable `artifact-builder` stage refits both horizon models from their committed
+horizon-matched datasets with `ml/pipelines/build_production_horizon_artifact.py` and refuses the
+build unless twenty values match the committed Stage 7.14 record, the canonical digest among
+them. `ml/horizons.py` stays in that stage. The runtime image probes a loaded horizon model
+through `ml.artifact.column_probe_predictions`, the same grid definition, moved where the image
+can use it. CI's Docker job checks all three artifacts by digest, loads the two new ones through
+the server's own loader, and asks the running stack for a 14- and a 28-day forecast through nginx
+and TLS.
+
+### What this does not change
+
+Every claim stays `false`: production readiness, production accuracy, cross-hotel
+generalisation, business value, uncertainty. The Stage 7.14 offline results describe two
+Portuguese hotels in 2015–2017 and nothing else (why no other public dataset could test them is
+the R2.4 feasibility record, `docs/ml-public-dataset-feasibility.md`, reached from the
+documentation index).
+No migration, no new dependency, no change to the 7-day model, its stored predictions or its
+drift reference.
 
 ---
 

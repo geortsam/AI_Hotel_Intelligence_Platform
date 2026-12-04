@@ -12009,6 +12009,206 @@ STAGE_SQLALCHEMY_21 = [
 ]
 
 
+# --- R2.4: the 7-, 14- and 28-day models served, one per horizon ---------------------------------
+#
+# Each mutation takes back one guarantee the stage made, and a test of the stage must notice:
+# the table of served models, the feature window, the inputs a horizon model needs, the store's
+# per-model claims and probe checks, the on-the-books read at the model's OWN cutoff, accuracy
+# and drift seeing only their own horizon, the image builder's claims check, and the screen.
+
+_R24_SERVING = "backend/app/ml/serving.py"
+_R24_STORE = "backend/app/ml/artifact_store.py"
+_R24_SERVICE = "backend/app/services/ml_serving.py"
+_R24_UNIT = "tests/backend/test_multi_horizon_serving.py::"
+_R24_API = "tests/integration/test_multi_horizon_serving_api.py::"
+
+STAGE_R24 = [
+    Mutation(
+        "R2.4-M1",
+        "R2.4",
+        "the 28-day model is dropped from the table of served models",
+        one(
+            _R24_SERVING,
+            "        for model in (APPROVED_MODEL, APPROVED_MODEL_H14, APPROVED_MODEL_H28)\n",
+            "        for model in (APPROVED_MODEL, APPROVED_MODEL_H14)\n",
+        ),
+        (f"{_R24_UNIT}test_exactly_three_horizons_are_served_one_model_each",),
+    ),
+    Mutation(
+        "R2.4-M2",
+        "R2.4",
+        "the feature window ignores the rolling windows and stops at the longest lag",
+        one(
+            _R24_SERVING,
+            "        reach.extend(self.forecast_horizon_days + window - 1"
+            " for window in self.rolling_windows)\n",
+            "",
+        ),
+        (f"{_R24_UNIT}test_the_window_reaches_the_longest_input_and_ends_at_the_cutoff",),
+    ),
+    Mutation(
+        "R2.4-M3",
+        "R2.4",
+        "a gap in a rolling window is no longer insufficient history",
+        one(
+            _R24_SERVING,
+            "    missing = sorted(name for name, value in {**lags, **rolling}.items()"
+            " if value is None)\n",
+            "    missing = sorted(name for name, value in {**lags}.items() if value is None)\n",
+        ),
+        (f"{_R24_UNIT}test_a_gap_in_a_rolling_window_is_insufficient_history",),
+    ),
+    Mutation(
+        "R2.4-M4",
+        "R2.4",
+        "a missing on-the-books count is silently taken as zero",
+        (
+            Edit(
+                _R24_SERVING,
+                "        if on_books_room_nights is None or on_books_room_nights < 0:\n",
+                "        if False:\n",
+            ),
+            Edit(
+                _R24_SERVING,
+                '        available["on_books_room_nights_at_cutoff"] = on_books_room_nights\n',
+                '        available["on_books_room_nights_at_cutoff"] = on_books_room_nights or 0\n',
+            ),
+        ),
+        (f"{_R24_UNIT}test_on_the_books_is_required_and_zero_is_a_value",),
+    ),
+    Mutation(
+        "R2.4-M5",
+        "R2.4",
+        "a horizon model is probed on the 7-day model's nine-column grid",
+        one(
+            _R24_STORE,
+            "    if model.probe_grid == PROBE_GRID_MODEL_COLUMNS:\n",
+            "    if False:\n",
+        ),
+        (f"{_R24_UNIT}test_each_horizon_model_loads_once_and_predicts",),
+    ),
+    Mutation(
+        "R2.4-M6",
+        "R2.4",
+        "the store checks one claim instead of the model's whole claims block",
+        one(
+            _R24_STORE,
+            "        {key: claims.get(key) for key in model.expected_claims}"
+            " == dict(model.expected_claims),\n",
+            '        {key: claims.get(key) for key in ("serving_enabled",)}'
+            ' == {"serving_enabled": False},\n',
+        ),
+        (f"{_R24_UNIT}test_a_horizon_artifact_with_an_edited_claim_is_refused",),
+    ),
+    Mutation(
+        "R2.4-M7",
+        "R2.4",
+        "on-the-books is read at the 7-day cutoff whatever the model's horizon",
+        one(
+            _R24_SERVICE,
+            "                hotel.id, target_date, target_date, model.forecast_horizon_days\n",
+            "                hotel.id, target_date, target_date, 7\n",
+        ),
+        (f"{_R24_API}test_a_horizon_request_is_served_by_that_horizons_model",),
+        needs_database=True,
+    ),
+    Mutation(
+        "R2.4-M8",
+        "R2.4",
+        "the service always resolves the 7-day model, whatever horizon was asked",
+        one(
+            _R24_SERVICE,
+            "            model = approved_model_for(horizon_days)\n",
+            "            model = approved_model_for(7)\n",
+        ),
+        ("tests/backend/test_ml_serving.py::test_the_service_never_hands_the_store_a_path",),
+    ),
+    Mutation(
+        "R2.4-M9",
+        "R2.4",
+        "accuracy scores every horizon's predictions against one model",
+        one(
+            "backend/app/services/ml_accuracy.py",
+            "            if candidate.forecast_horizon_days == model.forecast_horizon_days\n",
+            "            if True\n",
+        ),
+        (f"{_R24_UNIT}test_accuracy_scores_only_the_requested_horizons_predictions",),
+    ),
+    Mutation(
+        "R2.4-M10",
+        "R2.4",
+        "drift counts the 14- and 28-day predictions as out-of-scope 7-day ones",
+        one(
+            "backend/app/services/ml_drift.py",
+            "            if row.forecast_horizon_days == APPROVED_MODEL.forecast_horizon_days\n",
+            "            if True\n",
+        ),
+        (f"{_R24_UNIT}test_drift_observes_only_the_7_day_models_predictions",),
+    ),
+    Mutation(
+        "R2.4-M11",
+        "R2.4",
+        "the accuracy path passes an unserved horizon through",
+        one(
+            "backend/app/services/ml_performance.py",
+            "        if horizon_days not in SERVED_HORIZONS_DAYS:\n",
+            "        if False:\n",
+        ),
+        (f"{_R24_UNIT}test_the_accuracy_path_refuses_an_unserved_horizon_and_passes_a_served_one",),
+    ),
+    Mutation(
+        "R2.4-M12",
+        "R2.4",
+        "the image builder stops comparing the horizon model's claims",
+        one(
+            "ml/pipelines/build_production_horizon_artifact.py",
+            '    checks.equal("claims", dict(CLAIMS), dict(claims))\n',
+            "",
+        ),
+        (f"{_R24_UNIT}test_the_production_builder_refuses_a_record_it_does_not_reproduce[claims]",),
+    ),
+    Mutation(
+        "R2.4-M13",
+        "R2.4",
+        "the 7-day request names a horizon again",
+        one(
+            "frontend/src/services/ml/mlService.ts",
+            "        ...(horizonDays === undefined ? {} : { horizon_days: horizonDays }),\n",
+            "        horizon_days: horizonDays ?? 7,\n",
+        ),
+        (f"{ANALYTICS_TESTS}::asks the model for one explicit day and does not send a horizon",),
+        runner=Runner.VITEST,
+    ),
+    Mutation(
+        "R2.4-M14",
+        "R2.4",
+        "the panel shows the 7-day answer whatever horizon is chosen",
+        one(
+            "frontend/src/features/analytics/DemandForecastPanel.tsx",
+            "  const shown = horizon === 7 ? { outcome, isLoading } : longer\n",
+            "  const shown = { outcome, isLoading }\n",
+        ),
+        (
+            f"{ANALYTICS_TESTS}::"
+            "asks the 14-day model about the same day and names the model that answered",
+        ),
+        runner=Runner.VITEST,
+    ),
+    Mutation(
+        "R2.4-M15",
+        "R2.4",
+        "the screen stops offering the 28-day model",
+        one(
+            "frontend/src/types/ml.ts",
+            "export const SERVED_HORIZONS = [7, 14, 28] as const\n",
+            "export const SERVED_HORIZONS = [7, 14] as const\n",
+        ),
+        (f"{ANALYTICS_TESTS}::offers 7, 14 and 28 days, with 7 chosen and asked first",),
+        runner=Runner.VITEST,
+    ),
+]
+
+
 MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_7_6,
     *STAGE_7_7,
@@ -12078,4 +12278,5 @@ MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_NGINX_PIN,
     *STAGE_PYTHON_BACKEND_UPDATE,
     *STAGE_SQLALCHEMY_21,
+    *STAGE_R24,
 )

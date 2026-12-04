@@ -1,14 +1,25 @@
 import { AlertTriangle, Info } from 'lucide-react'
+import { useState } from 'react'
 
 import { formatCount } from '@/lib/format'
+import type { ServedHorizon } from '@/types/ml'
 
+import { HorizonSelector } from './HorizonSelector'
 import type { ForecastOutcome } from './useAnalyticsReport'
+import { useHorizonForecast } from './useHorizonForecast'
 import styles from './DemandForecastPanel.module.css'
 
 export interface DemandForecastPanelProps {
-  /** Null while the request is in flight. */
+  /** The 7-day model's answer, from the report. Null while the request is in flight. */
   readonly outcome: ForecastOutcome | null
   readonly isLoading: boolean
+  /**
+   * The hotel and the day the report asked about. With both, the panel offers the 14- and
+   * 28-day models too (R2.4) and asks them about the same day; without, it shows the 7-day
+   * answer alone.
+   */
+  readonly hotelPublicId?: string | null
+  readonly targetDate?: string | null
 }
 
 /**
@@ -55,38 +66,75 @@ export interface DemandForecastPanelProps {
  * this panel reads that verdict rather than comparing the numbers itself. The number is still
  * shown, exactly as the model produced it — but it is labelled as the model's output, not as
  * occupied room nights, and a note says why it cannot be read as one.
+ *
+ * ## Three horizons, three models (R2.4)
+ *
+ * The reader chooses how far ahead the estimate is made: 7, 14 or 28 days. The day stays the
+ * same; what changes is how early the forecast is taken, and so which model answers -- one
+ * approved model per horizon on the server. The 14- and 28-day models also read the room nights
+ * already booked for that day by their cutoff. Every rule above holds for all three, and the
+ * panel names the model that answered rather than the horizon that was asked for.
  */
-export function DemandForecastPanel({ outcome, isLoading }: DemandForecastPanelProps) {
-  if (isLoading || outcome === null) {
+export function DemandForecastPanel({
+  outcome,
+  isLoading,
+  hotelPublicId = null,
+  targetDate = null,
+}: DemandForecastPanelProps) {
+  const [horizon, setHorizon] = useState<ServedHorizon>(7)
+  const longer = useHorizonForecast(hotelPublicId, targetDate, horizon)
+  const shown = horizon === 7 ? { outcome, isLoading } : longer
+  const canChoose = hotelPublicId !== null && targetDate !== null
+  const pending = shown.isLoading || shown.outcome === null
+
+  return (
+    <div className={styles.panel} aria-busy={pending ? 'true' : undefined}>
+      {canChoose ? <HorizonSelector value={horizon} onChange={setHorizon} /> : null}
+      <Estimate outcome={pending ? null : shown.outcome} horizon={horizon} />
+    </div>
+  )
+}
+
+function Estimate({
+  outcome,
+  horizon,
+}: {
+  readonly outcome: ForecastOutcome | null
+  readonly horizon: ServedHorizon
+}) {
+  if (outcome === null) {
     return (
-      <div className={styles.panel} aria-busy="true">
+      <>
         <p className={styles.eyebrow}>Modelled estimate</p>
         <p className={styles.pending}>Asking the model…</p>
-      </div>
+      </>
     )
   }
 
   if (outcome.kind === 'unavailable') {
     return (
-      <div className={styles.panel}>
+      <>
         <p className={styles.eyebrow}>Modelled estimate</p>
         <p className={styles.unavailableTitle}>No estimate for tomorrow</p>
         <p className={styles.unavailableDetail}>{outcome.detail}</p>
         <p className={styles.note}>
-          {outcome.code === 'INSUFFICIENT_HISTORY'
-            ? 'The model reads occupancy from three earlier dates, and only from dates whose complete booking record has been declared. Where one of them has not, it declines rather than guessing.'
-            : 'The model did not answer. Nothing is estimated in its place.'}
+          {outcome.code !== 'INSUFFICIENT_HISTORY'
+            ? 'The model did not answer. Nothing is estimated in its place.'
+            : horizon === 7
+              ? 'The model reads occupancy from three earlier dates, and only from dates whose complete booking record has been declared. Where one of them has not, it declines rather than guessing.'
+              : `The ${horizon}-day model reads occupancy across the four weeks before its cutoff, and only from dates whose complete booking record has been declared. Where one of them has not, it declines rather than guessing.`}
         </p>
-      </div>
+      </>
     )
   }
 
   const { prediction } = outcome
   const { model } = prediction
   const overCapacity = prediction.exceeds_capacity === true
+  const readsOnTheBooks = prediction.features_used.includes('on_books_room_nights_at_cutoff')
 
   return (
-    <div className={styles.panel}>
+    <>
       <p className={styles.eyebrow}>Modelled estimate — not a recorded figure</p>
 
       <p className={styles.targetDate}>
@@ -118,7 +166,9 @@ export function DemandForecastPanel({ outcome, isLoading }: DemandForecastPanelP
 
       <p className={styles.caption}>
         Forecast {prediction.forecast_horizon_days} days ahead, using demand recorded up to{' '}
-        {formatDay(prediction.cutoff_date)}. Nothing booked after that influenced it.
+        {formatDay(prediction.cutoff_date)}
+        {readsOnTheBooks ? ' and the room nights already booked for that day by then' : ''}.
+        Nothing booked after that influenced it.
       </p>
 
       <dl className={styles.provenance}>
@@ -148,7 +198,7 @@ export function DemandForecastPanel({ outcome, isLoading }: DemandForecastPanelP
             : 'This model is not production ready and its accuracy against real hotels has not been established. Treat the number as an estimate to weigh, not a figure to plan against.'}
         </span>
       </p>
-    </div>
+    </>
   )
 }
 

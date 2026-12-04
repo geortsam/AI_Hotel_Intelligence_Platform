@@ -78,4 +78,21 @@ def rewrite(location: ArtifactLocation, directory: Path, **changes: object) -> A
     return ArtifactLocation(payload=location.payload, metadata=edited)
 
 
-__all__ = ["BUILT_AT", "build_artifact", "rewrite"]
+def build_horizon_artifact(directory: Path, horizon_days: int) -> ArtifactLocation:
+    """Fit a served horizon model (R2.4) exactly as the production image does, into *directory*.
+
+    Through ``ml.pipelines.build_production_horizon_artifact.build`` -- the disposable Docker
+    stage's own entry point -- so the pair a test serves is the pair the image would ship, held
+    against the committed Stage 7.14 record before it is written.
+    """
+    import contextlib
+    import io
+
+    from ml.pipelines.build_production_horizon_artifact import build
+
+    with contextlib.redirect_stdout(io.StringIO()):
+        build(horizon_days, directory)
+    return ArtifactLocation(payload=directory / "model.pkl", metadata=directory / "artifact.json")
+
+
+__all__ = ["BUILT_AT", "build_artifact", "build_horizon_artifact", "rewrite"]

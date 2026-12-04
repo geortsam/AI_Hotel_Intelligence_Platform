@@ -224,6 +224,7 @@ class RecordingAccuracy:
         as_of_date: dt.date,
         window_from: dt.date,
         window_to: dt.date,
+        horizon_days: int = 7,
     ) -> AccuracyEvaluation:
         self.calls.append(
             {
@@ -231,6 +232,7 @@ class RecordingAccuracy:
                 "as_of_date": as_of_date,
                 "window_from": window_from,
                 "window_to": window_to,
+                "horizon_days": horizon_days,
             }
         )
         return self._result
@@ -293,6 +295,7 @@ def test_the_accuracy_call_is_passed_through_unaltered() -> None:
             "as_of_date": AS_OF,
             "window_from": WINDOW_FROM,
             "window_to": WINDOW_TO,
+            "horizon_days": 7,
         }
     ]
 
@@ -775,7 +778,10 @@ def test_both_routes_are_registered_as_reads() -> None:
 @pytest.mark.parametrize(
     ("path", "expected"),
     [
-        (ACCURACY_PATH, {"hotel_public_id", "as_of_date", "window_from", "window_to"}),
+        (
+            ACCURACY_PATH,
+            {"hotel_public_id", "as_of_date", "window_from", "window_to", "horizon_days"},
+        ),
         (
             DISTRIBUTION_PATH,
             {"hotel_public_id", "window_from", "window_to", "baseline_from", "baseline_to"},
@@ -807,7 +813,8 @@ def test_the_hotel_is_addressed_by_a_public_uuid_in_the_path(path: str) -> None:
 @pytest.mark.parametrize(
     ("path", "required", "optional"),
     [
-        (ACCURACY_PATH, {"as_of_date", "window_from", "window_to"}, set()),
+        # `horizon_days` is optional but not today-relative: it defaults to the fixed 7.
+        (ACCURACY_PATH, {"as_of_date", "window_from", "window_to"}, {"horizon_days"}),
         (
             DISTRIBUTION_PATH,
             {"window_from", "window_to"},

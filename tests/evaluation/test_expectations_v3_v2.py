@@ -91,15 +91,17 @@ ARTIFACT_DIGESTS = {
 #: (`retrieval-eval-46218211571-1`, `c13a72a`) after the frontend nginx checks in ci.yml began
 #: reading the version from frontend/Dockerfile, and from CI run 46271441228
 #: (`retrieval-eval-46271441228-1`, `689fd0a`) after the python-backend update regenerated both
-#: Python locks, each time with the measured sections unchanged. Both
+#: Python locks, and from CI run 47242363551 (`retrieval-eval-47242363551-1`, `73592cc`) after
+#: R2.4's Docker checks of the 14- and 28-day models changed ci.yml, each time with the measured
+#: sections unchanged. Both
 #: files are absent until pinned, then present together with exactly these bytes (`-text`, so not
 #: LF-normalised); a re-pin updates them here.
 PINNED_RETRIEVAL_V2 = {
     "retrieval_report_v2.json": (
-        "5ad4b1d860a6724df6c87f67e6ac7d55555cbb770ff6f3b182f0867e4cc33690"
+        "4dd507b48fe2e3eeacc13e501ff18701ff8effe2ef57bdc886c9958293335a7a"
     ),
     "retrieval_report_v2.environment.json": (
-        "fb48078f45fb5e69d940d78205d2983f32688e2fd40314a341f9e7de1e6ce8f8"
+        "299acc45cf8678487b311469a8860b5b3a42e4ef9758a99ad27b3c5efd1567b0"
     ),
 }
 

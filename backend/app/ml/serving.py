@@ -1,4 +1,10 @@
-"""The serving contract for ``demand_baseline_v1``: what may be served, and from what.
+"""The serving contract for the demand models: what may be served, and from what.
+
+Since R2.4 three models are served, one per horizon: ``demand_baseline_v1`` at 7 days (as since
+Stage 6.6) and Stage 7.14's ``demand_h14_v1`` and ``demand_h28_v1`` at 14 and 28 days. They are
+listed in :data:`APPROVED_MODELS`; the sections below describe the 7-day model, and the horizon
+models follow the same rules with the inputs their own artifacts declare (rolling means and the
+room nights on the books at the cutoff -- see :func:`build_feature_values`).
 
 **Offline training and online inference are different activities and this module belongs to
 the second one.** Training happens in ``ml/``, once, on a committed dataset, and produces a
@@ -60,7 +66,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
-from app.ml.dataset import calendar_features, cutoff_date_for, lag_features, prediction_cutoff
+from app.ml.dataset import (
+    calendar_features,
+    cutoff_date_for,
+    lag_features,
+    prediction_cutoff,
+    rolling_mean_features,
+)
 
 # --- the one approved model ---------------------------------------------------------------
 
@@ -91,9 +103,54 @@ class InferenceFailedError(ServingError):
     """The verified model was asked for a prediction and did not produce a usable one."""
 
 
+class UnservedHorizonError(ServingError):
+    """No approved model forecasts at the horizon a request named."""
+
+
+#: The claims block the approved 7-day artifact must carry, exactly.
+#:
+#: All four are ``false`` and all four must stay ``false``. This model is an offline research
+#: candidate: Stage 6.4 accepted it against a predeclared offline policy and established
+#: neither production accuracy nor cross-hotel generalisation, and Stage 6.5 recorded that in
+#: the artifact. Serving it does not change any of that, and an artifact that claimed otherwise
+#: would be an artifact somebody had edited -- which is why this is checked rather than ignored.
+#:
+#: ``serving_enabled`` is the subtle one. It stays ``false`` because the ARTIFACT grants no
+#: serving approval; the approval lives here, in the server, as :data:`APPROVED_MODEL`. Keeping
+#: the flag false means the offline loader's refusal of a self-authorising artifact remains in
+#: force unchanged, and the one thing that can authorise serving is code review of this file.
+EXPECTED_CLAIMS: Mapping[str, bool] = MappingProxyType(
+    {
+        "production_ready": False,
+        "production_accuracy_established": False,
+        "cross_hotel_generalisation_established": False,
+        "serving_enabled": False,
+    }
+)
+
+#: The claims block a Stage 7.14 horizon artifact must carry, exactly: the four above, plus the
+#: two that protocol added. Being served (R2.4) changes none of them.
+HORIZON_CLAIMS: Mapping[str, bool] = MappingProxyType(
+    {
+        "production_ready": False,
+        "production_accuracy_established": False,
+        "cross_hotel_generalisation_established": False,
+        "business_value_established": False,
+        "serving_enabled": False,
+        "uncertainty_quantified": False,
+    }
+)
+
+#: The probe grid an artifact's canonical digest was computed on. ``artifact_v1`` is Stage
+#: 6.5's fixed nine-column grid; ``model_columns`` is Stage 7.14's same rule over the model's
+#: own columns (``ml.artifact.column_probe_matrix``).
+PROBE_GRID_ARTIFACT_V1 = "artifact_v1"
+PROBE_GRID_MODEL_COLUMNS = "model_columns"
+
+
 @dataclass(frozen=True, slots=True)
 class ApprovedModel:
-    """The identity of the only artifact this server will load.
+    """The identity of an artifact this server will load.
 
     Pinned as data rather than read from whatever file is on disk. That inversion is the point:
     the artifact declares what it is, and this says what it must be, so a swapped, rebuilt or
@@ -119,35 +176,33 @@ class ApprovedModel:
     forecast_horizon_days: int
     feature_columns: tuple[str, ...]
     lag_days: tuple[int, ...]
+    #: Windows of ``demand_rolling_mean_<w>``, each ending at the cutoff. Empty for the 7-day
+    #: model, which has no rolling means.
+    rolling_windows: tuple[int, ...] = ()
+    #: Whether ``on_books_room_nights_at_cutoff`` is one of the inputs.
+    uses_on_books: bool = False
+    #: The claims block the artifact must carry, exactly.
+    expected_claims: Mapping[str, bool] = EXPECTED_CLAIMS
+    #: Which probe grid the canonical digest, and so the probe check, was computed on.
+    probe_grid: str = PROBE_GRID_ARTIFACT_V1
+    #: One line describing the arithmetic, carried in every response so a prediction explains
+    #: itself without a second lookup.
+    methodology: str = ""
 
     @property
     def lookback_days(self) -> int:
-        """How far back feature acquisition must reach. The longest lag, and nothing more."""
-        return max(self.lag_days)
+        """How far back feature acquisition must reach, and nothing more.
+
+        The longest lag reaches ``target - lag``; the longest rolling window, which ends at the
+        cutoff ``target - horizon``, reaches ``target - horizon - (window - 1)``.
+        """
+        reach = [*self.lag_days]
+        reach.extend(self.forecast_horizon_days + window - 1 for window in self.rolling_windows)
+        return max(reach)
 
 
-#: The claims block the approved artifact must carry, exactly.
-#:
-#: All four are ``false`` and all four must stay ``false``. This model is an offline research
-#: candidate: Stage 6.4 accepted it against a predeclared offline policy and established
-#: neither production accuracy nor cross-hotel generalisation, and Stage 6.5 recorded that in
-#: the artifact. Serving it does not change any of that, and an artifact that claimed otherwise
-#: would be an artifact somebody had edited -- which is why this is checked rather than ignored.
-#:
-#: ``serving_enabled`` is the subtle one. It stays ``false`` because the ARTIFACT grants no
-#: serving approval; the approval lives here, in the server, as :data:`APPROVED_MODEL`. Keeping
-#: the flag false means the offline loader's refusal of a self-authorising artifact remains in
-#: force unchanged, and the one thing that can authorise serving is code review of this file.
-EXPECTED_CLAIMS: Mapping[str, bool] = MappingProxyType(
-    {
-        "production_ready": False,
-        "production_accuracy_established": False,
-        "cross_hotel_generalisation_established": False,
-        "serving_enabled": False,
-    }
-)
-
-#: The single model this server serves. Every field is checked against the loaded artifact.
+#: The 7-day model, served since Stage 6.6 and unchanged by R2.4. Every field is checked against
+#: the loaded artifact.
 APPROVED_MODEL = ApprovedModel(
     model_name="demand_baseline",
     model_version="demand_baseline_v1",
@@ -170,7 +225,103 @@ APPROVED_MODEL = ApprovedModel(
         "demand_lag_28",
     ),
     lag_days=(7, 14, 28),
+    methodology=(
+        "Gradient-boosted regression trees (HistGradientBoostingRegressor) fitted offline on the "
+        "Stage 6.2 demand dataset, forecasting occupied room nights seven days ahead from six "
+        "calendar features and three realised-demand lags."
+    ),
 )
+
+_HORIZON_CALENDAR = (
+    "day_of_week",
+    "day_of_month",
+    "month",
+    "week_of_year",
+    "day_of_year",
+    "is_weekend",
+)
+_HORIZON_ROLLING = (
+    "demand_rolling_mean_7",
+    "demand_rolling_mean_14",
+    "demand_rolling_mean_28",
+    "on_books_room_nights_at_cutoff",
+)
+
+#: The 14-day model of Stage 7.14's horizon family, served since R2.4. Its identity is the one
+#: ``ml/models/demand_h14_v1/artifact.json`` records; every field is checked on load.
+APPROVED_MODEL_H14 = ApprovedModel(
+    model_name="demand_horizon",
+    model_version="demand_h14_v1",
+    feature_version="v1",
+    dataset_version="v1",
+    dataset_sha256="56f9dfcce9d0ed685d7d24174f22a76efa180d71da8d3eb4604deea352e80fef",
+    canonical_model_digest="37296b0aa1c1a79bf3bb275c8e6f6103240d4588775510a9bdf0300c9cb115cc",
+    schema_version="artifact_v1",
+    artifact_format="pickle",
+    forecast_horizon_days=14,
+    feature_columns=(*_HORIZON_CALENDAR, "demand_lag_14", "demand_lag_28", *_HORIZON_ROLLING),
+    lag_days=(14, 28),
+    rolling_windows=(7, 14, 28),
+    uses_on_books=True,
+    expected_claims=HORIZON_CLAIMS,
+    probe_grid=PROBE_GRID_MODEL_COLUMNS,
+    methodology=(
+        "Gradient-boosted regression trees (HistGradientBoostingRegressor) fitted offline on the "
+        "Stage 7.14 horizon-matched dataset, forecasting occupied room nights fourteen days "
+        "ahead from six calendar features, two demand lags, three rolling means and the room "
+        "nights already on the books at the cutoff."
+    ),
+)
+
+#: The 28-day model of the same family, served since R2.4.
+APPROVED_MODEL_H28 = ApprovedModel(
+    model_name="demand_horizon",
+    model_version="demand_h28_v1",
+    feature_version="v1",
+    dataset_version="v1",
+    dataset_sha256="61c51f4fe068bc3d52292cff659a1d32b88ab7794317b010f745364a1a139e11",
+    canonical_model_digest="2c716f3386207a8cfc4edc881bf3d6c244a3b6e8fb8bc32b4924963f3b1c2782",
+    schema_version="artifact_v1",
+    artifact_format="pickle",
+    forecast_horizon_days=28,
+    feature_columns=(*_HORIZON_CALENDAR, "demand_lag_28", *_HORIZON_ROLLING),
+    lag_days=(28,),
+    rolling_windows=(7, 14, 28),
+    uses_on_books=True,
+    expected_claims=HORIZON_CLAIMS,
+    probe_grid=PROBE_GRID_MODEL_COLUMNS,
+    methodology=(
+        "Gradient-boosted regression trees (HistGradientBoostingRegressor) fitted offline on the "
+        "Stage 7.14 horizon-matched dataset, forecasting occupied room nights twenty-eight days "
+        "ahead from six calendar features, one demand lag, three rolling means and the room "
+        "nights already on the books at the cutoff."
+    ),
+)
+
+#: Every model this server serves, by the horizon it forecasts at (R2.4). A request names a
+#: horizon and nothing else; the model, and everything about it, follows from this table.
+#:
+#: The 7-day horizon keeps ``demand_baseline_v1`` rather than Stage 7.14's ``demand_h7_v1``. The
+#: two were measured on different datasets and Stage 7.14 records that they are not comparable,
+#: so replacing one with the other would be a method selection nothing here has evidence for.
+APPROVED_MODELS: Mapping[int, ApprovedModel] = MappingProxyType(
+    {
+        model.forecast_horizon_days: model
+        for model in (APPROVED_MODEL, APPROVED_MODEL_H14, APPROVED_MODEL_H28)
+    }
+)
+
+#: The horizons a request may name, ascending.
+SERVED_HORIZONS: tuple[int, ...] = tuple(sorted(APPROVED_MODELS))
+
+
+def approved_model_for(horizon_days: int) -> ApprovedModel:
+    """The model that forecasts at *horizon_days*, or :class:`UnservedHorizonError`."""
+    model = APPROVED_MODELS.get(horizon_days)
+    if model is None:
+        raise UnservedHorizonError(f"no approved model forecasts {horizon_days} days ahead")
+    return model
+
 
 #: Decimal places a feature value is formatted to before it is hashed (Stage 6.8).
 #:
@@ -180,13 +331,8 @@ APPROVED_MODEL = ApprovedModel(
 #: is far finer than any difference that could mean something.
 FEATURE_DIGITS = 6
 
-#: A one-line description of what produced the number, carried in every response so a
-#: prediction explains itself without a second lookup.
-METHODOLOGY = (
-    "Gradient-boosted regression trees (HistGradientBoostingRegressor) fitted offline on the "
-    "Stage 6.2 demand dataset, forecasting occupied room nights seven days ahead from six "
-    "calendar features and three realised-demand lags."
-)
+#: The 7-day model's one-line description. Each model carries its own as ``methodology``.
+METHODOLOGY = APPROVED_MODEL.methodology
 
 #: What the model is, stated in the response so nobody has to infer it from a version string.
 MODEL_STATUS = "offline_research_candidate"
@@ -238,6 +384,7 @@ def build_feature_values(
     target_date: dt.date,
     *,
     model: ApprovedModel = APPROVED_MODEL,
+    on_books_room_nights: int | None = None,
 ) -> dict[str, float]:
     """The exact feature vector this artifact consumes, in the exact order it consumes it.
 
@@ -257,20 +404,39 @@ def build_feature_values(
     reach 7, 14 and 28 days back, so a hotel whose demand is not observed on those days cannot
     be scored by this model, and saying so is more useful than a number computed from a
     filled-in zero.
+
+    The horizon models (R2.4) add two kinds of input, assembled the same way:
+
+    * **rolling means** from :func:`~app.ml.dataset.rolling_mean_features`, each over a whole
+      window ending at the cutoff and ``None`` if any day of it is unobserved -- so a gap is
+      :class:`InsufficientFeatureHistoryError`, exactly as a missing lag is;
+    * **on-the-books room nights** at the cutoff, *on_books_room_nights*, which the caller
+      reads with :meth:`~app.repositories.ml_demand.MlDemandRepository.on_books_room_nights_by_date`
+      at this model's horizon. Zero is a real count (nothing was booked yet), so it is a value;
+      ``None`` means the caller did not supply it, which is a programming error, not history.
     """
     calendar = calendar_features(target_date)
     lags = lag_features(
         demand_by_date, target_date, model.forecast_horizon_days, list(model.lag_days)
     )
+    rolling = rolling_mean_features(
+        demand_by_date, target_date, model.forecast_horizon_days, list(model.rolling_windows)
+    )
 
-    missing = sorted(name for name, value in lags.items() if value is None)
+    missing = sorted(name for name, value in {**lags, **rolling}.items() if value is None)
     if missing:
         raise InsufficientFeatureHistoryError(
-            f"{len(missing)} of {len(lags)} demand lags have no observed value at or before "
-            f"the cutoff for {target_date.isoformat()}"
+            f"{len(missing)} of {len(lags) + len(rolling)} demand inputs have no observed value "
+            f"at or before the cutoff for {target_date.isoformat()}"
         )
 
-    available: dict[str, int | None] = {**calendar, **lags}
+    available: dict[str, float | None] = {**calendar, **lags, **rolling}
+    if model.uses_on_books:
+        if on_books_room_nights is None or on_books_room_nights < 0:
+            raise ServingError(
+                f"{model.model_version} needs the room nights on the books at its cutoff"
+            )
+        available["on_books_room_nights_at_cutoff"] = on_books_room_nights
     values: dict[str, float] = {}
     for name in model.feature_columns:
         value = available.get(name)
@@ -318,10 +484,17 @@ def feature_digest(features: Mapping[str, float], *, model: ApprovedModel = APPR
 
 __all__ = [
     "APPROVED_MODEL",
+    "APPROVED_MODELS",
+    "APPROVED_MODEL_H14",
+    "APPROVED_MODEL_H28",
     "EXPECTED_CLAIMS",
     "FEATURE_DIGITS",
+    "HORIZON_CLAIMS",
     "METHODOLOGY",
     "MODEL_STATUS",
+    "PROBE_GRID_ARTIFACT_V1",
+    "PROBE_GRID_MODEL_COLUMNS",
+    "SERVED_HORIZONS",
     "ApprovedModel",
     "ArtifactRejectedError",
     "ArtifactUnavailableError",
@@ -329,6 +502,8 @@ __all__ = [
     "InferenceFailedError",
     "InsufficientFeatureHistoryError",
     "ServingError",
+    "UnservedHorizonError",
+    "approved_model_for",
     "build_feature_values",
     "feature_digest",
     "feature_window",

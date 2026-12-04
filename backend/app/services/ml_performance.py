@@ -96,6 +96,11 @@ from app.schemas.ml_performance import (
     SegmentSummaryResponse,
     WindowSummaryResponse,
 )
+from app.schemas.ml_serving import (
+    SERVED_HORIZON_DAYS,
+    SERVED_HORIZONS_DAYS,
+    UNSERVED_HORIZON_MESSAGE,
+)
 from app.services.ml_accuracy import DemandAccuracyService
 from app.services.ml_drift import DemandDistributionService
 
@@ -128,15 +133,22 @@ class ForecastPerformanceService:
         as_of_date: dt.date,
         window_from: dt.date,
         window_to: dt.date,
+        horizon_days: int = SERVED_HORIZON_DAYS,
     ) -> ForecastAccuracyResponse:
-        """Measure this hotel's served predictions, then publish the publishable part."""
+        """Measure this hotel's served predictions at one horizon, then publish the result."""
         self._require_window(window_from, window_to, label="window")
+        if horizon_days not in SERVED_HORIZONS_DAYS:
+            raise ValidationError(UNSERVED_HORIZON_MESSAGE)
         evaluation = self._accuracy.evaluate(
             hotel_public_id,
             as_of_date=as_of_date,
             window_from=window_from,
             window_to=window_to,
+            horizon_days=horizon_days,
         )
+        # The response names the scored model in `by_model_version`, and each served horizon has
+        # exactly one model, so the horizon needs no field of its own (and the copilot's frozen
+        # tool payloads keep their shape).
         return self._accuracy_response(evaluation)
 
     def _accuracy_response(self, evaluation: AccuracyEvaluation) -> ForecastAccuracyResponse:

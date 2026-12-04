@@ -12,6 +12,15 @@
  * than hiding it.
  */
 
+/**
+ * The horizons the API serves, one approved model each (R2.4): `demand_baseline_v1` at 7 days,
+ * `demand_h14_v1` and `demand_h28_v1` at 14 and 28. The server is the authority -- any other
+ * value is a `422` -- and this list only decides which choices the screen offers.
+ */
+export const SERVED_HORIZONS = [7, 14, 28] as const
+
+export type ServedHorizon = (typeof SERVED_HORIZONS)[number]
+
 /** Identity and provenance of the model that produced a prediction. */
 export interface DemandModelMetadata {
   readonly model_name: string

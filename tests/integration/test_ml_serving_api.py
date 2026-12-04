@@ -674,7 +674,9 @@ def test_both_ends_of_the_declared_span_are_inclusive(
 # --- the request contract -------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("horizon", [1, 6, 8, 14, 90])
+#: Horizons NO served model forecasts at. 14 and 28 are served since R2.4, by their own models
+#: (tests/integration/test_multi_horizon_serving_api.py), so they are no longer refused.
+@pytest.mark.parametrize("horizon", [1, 6, 8, 13, 15, 27, 29, 90])
 def test_a_horizon_this_model_does_not_forecast_is_refused(
     api: TestClient, quiet: Hotel, horizon: int
 ) -> None:
@@ -794,7 +796,7 @@ def test_the_model_being_unavailable_does_not_leak_the_hotels_existence(
 
 @pytest.mark.parametrize(
     "request_params",
-    [{"target_date": str(TARGET), "horizon_days": 14}, {"target_date": "nonsense"}, {}],
+    [{"target_date": str(TARGET), "horizon_days": 10}, {"target_date": "nonsense"}, {}],
 )
 def test_no_error_body_leaks_sql_a_driver_or_a_path(
     api: TestClient, quiet: Hotel, request_params: dict[str, object]

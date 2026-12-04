@@ -178,6 +178,16 @@ RUN python -m ml.pipelines.build_production_artifact --out /artifact \
  && test -s /artifact/model.pkl \
  && test -s /artifact/artifact.json
 
+# The 14- and 28-day models (R2.4), by the same rule: each refitted from its committed
+# horizon-matched dataset and held against its committed Stage 7.14 record, twenty values each,
+# every mismatch fatal. `ml/horizons.py`, which fits them, stays in this disposable stage.
+RUN python -m ml.pipelines.build_production_horizon_artifact --horizon 14 --out /artifact-h14 \
+ && test -s /artifact-h14/model.pkl \
+ && test -s /artifact-h14/artifact.json \
+ && python -m ml.pipelines.build_production_horizon_artifact --horizon 28 --out /artifact-h28 \
+ && test -s /artifact-h28/model.pkl \
+ && test -s /artifact-h28/artifact.json
+
 
 # =================================================================================================
 # runtime -- what ships.
@@ -214,6 +224,12 @@ COPY ml/pipelines/__init__.py ml/pipelines/offline_demand.py ./ml/pipelines/
 # still no path a request can name.
 COPY --from=artifact-builder /artifact/model.pkl /artifact/artifact.json \
      ./ml/models/demand_baseline_v1/
+# The served horizon models (R2.4), each in its own <model version> directory, which is where
+# the serving path's default location resolves for it.
+COPY --from=artifact-builder /artifact-h14/model.pkl /artifact-h14/artifact.json \
+     ./ml/models/demand_h14_v1/
+COPY --from=artifact-builder /artifact-h28/model.pkl /artifact-h28/artifact.json \
+     ./ml/models/demand_h28_v1/
 
 # Run as a non-root user rather than root.
 #

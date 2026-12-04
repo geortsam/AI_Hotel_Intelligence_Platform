@@ -509,7 +509,8 @@ def test_the_event_carries_the_four_approved_fields(
 @pytest.mark.parametrize(
     ("level", "horizon", "error", "expected"),
     [
-        (40, 14, ValidationError, "invalid_request"),
+        # 10, not 14: since R2.4, 14 is a served horizon.
+        (40, 10, ValidationError, "invalid_request"),
         (None, 7, InsufficientHistoryError, "insufficient_history"),
     ],
 )

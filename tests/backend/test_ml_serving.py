@@ -724,7 +724,22 @@ def test_the_service_never_hands_the_store_a_path() -> None:
 
     assert calls, "the service does not reach the store at all -- the check is vacuous"
     for call in calls:
-        assert not call.args and not call.keywords
+        # Since R2.4 the store is told WHICH approved model: the `model` the service looked up
+        # by horizon in the server's own table. Never a path, a string or a keyword.
+        assert not call.keywords
+        assert [ast.unparse(arg) for arg in call.args] == ["model"]
+    serve = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "_serve"
+    )
+    lookups = [
+        node
+        for node in ast.walk(serve)
+        if isinstance(node, ast.Assign)
+        and [ast.unparse(target) for target in node.targets] == ["model"]
+    ]
+    assert [ast.unparse(node.value) for node in lookups] == ["approved_model_for(horizon_days)"]
 
 
 # --- the HTTP contract ----------------------------------------------------------------------------

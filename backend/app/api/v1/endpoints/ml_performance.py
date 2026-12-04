@@ -48,6 +48,11 @@ from app.schemas.ml_performance import (
     ForecastAccuracyResponse,
     PredictionDistributionResponse,
 )
+from app.schemas.ml_serving import (
+    MAX_REQUESTED_HORIZON_DAYS,
+    SERVED_HORIZON_DAYS,
+    SERVED_HORIZONS_TEXT,
+)
 from app.services.ml_performance import MAX_WINDOW_DAYS
 
 router = APIRouter(prefix="/hotels/{hotel_public_id}/ml", tags=["ml"])
@@ -73,6 +78,18 @@ WindowFrom = Annotated[
 WindowTo = Annotated[
     dt.date,
     Query(description="Latest target date to include, inclusive."),
+]
+
+AccuracyHorizon = Annotated[
+    int,
+    Query(
+        ge=1,
+        le=MAX_REQUESTED_HORIZON_DAYS,
+        description=(
+            f"Which served horizon's predictions to score: {SERVED_HORIZONS_TEXT} days, each "
+            f"its own model. Defaults to {SERVED_HORIZON_DAYS}; any other value is refused."
+        ),
+    ),
 ]
 
 BaselineFrom = Annotated[
@@ -151,6 +168,7 @@ def get_forecast_accuracy(
     as_of_date: AsOfDate,
     window_from: WindowFrom,
     window_to: WindowTo,
+    horizon_days: AccuracyHorizon = SERVED_HORIZON_DAYS,
 ) -> ForecastAccuracyResponse:
     """404 for an unknown hotel or a non-member, indistinguishably.
 
@@ -162,6 +180,7 @@ def get_forecast_accuracy(
         as_of_date=as_of_date,
         window_from=window_from,
         window_to=window_to,
+        horizon_days=horizon_days,
     )
 
 

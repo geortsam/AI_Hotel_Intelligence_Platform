@@ -1,6 +1,6 @@
 import { api } from '@/services/api/client'
 import type { Page } from '@/types/api'
-import type { DemandPredictionResponse } from '@/types/ml'
+import type { DemandPredictionResponse, ServedHorizon } from '@/types/ml'
 import type {
   ForecastAccuracyResponse,
   PredictionDistributionResponse,
@@ -32,14 +32,18 @@ import type {
  *   new property, and **not an error**: the model declines rather than guessing, which is the
  *   behaviour the serving stage was built to have.
  * * `503 MODEL_UNAVAILABLE` — no verified artifact in this runtime.
- * * `422` for an unsupported `horizon_days` — the served model forecasts one horizon.
+ * * `422` for an unsupported `horizon_days` — one model is served per horizon: 7, 14 and 28.
  *
  * This module does not translate them. `ApiError` already carries the code, and the feature
  * decides what a reader should see.
  */
 
-/** What the serving route needs. `horizon_days` is deliberately not exposed: see below. */
+/** What the serving route needs. */
 export interface DemandForecastRequest {
+  /**
+   * 14 or 28 to ask that horizon's model (R2.4). Omitted for 7, the API's default: see below.
+   */
+  readonly horizonDays?: Exclude<ServedHorizon, 7>
   /** `YYYY-MM-DD`. Required and explicit — the API has no implicit "tomorrow". */
   readonly targetDate: string
 }
@@ -78,22 +82,24 @@ export const mlService = {
   /**
    * One prediction for one day.
    *
-   * `horizon_days` is omitted rather than passed. The parameter exists on the endpoint so that
-   * a caller expecting something other than the served horizon is told so with a `422` instead
-   * of being handed a number computed for a different question; sending the value the server
-   * already uses would add a way to get that wrong and buy nothing. The response states the
-   * horizon it used, and the UI reads it from there.
+   * The 7-day request sends no `horizon_days`: 7 is the API's default, and the request stays
+   * exactly what it was before R2.4. A 14- or 28-day request names its horizon, which selects
+   * that horizon's model on the server. The response states the horizon and the model it used,
+   * and the UI reads both from there rather than from what it asked for.
    *
    * Throws `ApiError`: 404 unknown hotel or non-member, 422 insufficient history, 503 model
    * unavailable, 401 rejected token.
    */
   getDemandForecast(
     hotelPublicId: string,
-    { targetDate }: DemandForecastRequest,
+    { targetDate, horizonDays }: DemandForecastRequest,
     signal?: AbortSignal,
   ): Promise<DemandPredictionResponse> {
     return api.get<DemandPredictionResponse>(`/hotels/${hotelPublicId}/ml/demand-forecast`, {
-      query: { target_date: targetDate },
+      query: {
+        target_date: targetDate,
+        ...(horizonDays === undefined ? {} : { horizon_days: horizonDays }),
+      },
       ...(signal ? { signal } : {}),
     })
   },

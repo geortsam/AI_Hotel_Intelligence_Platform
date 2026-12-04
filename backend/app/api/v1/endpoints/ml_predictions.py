@@ -36,11 +36,14 @@ from app.schemas.ml_prediction_read import StoredDemandPredictionResponse
 from app.schemas.ml_serving import (
     MAX_REQUESTED_HORIZON_DAYS,
     SERVED_HORIZON_DAYS,
+    SERVED_HORIZONS_TEXT,
     DemandPredictionResponse,
 )
 from app.services.ml_prediction_read import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 
 router = APIRouter(prefix="/hotels/{hotel_public_id}/ml", tags=["ml"])
+
+_SERVED = SERVED_HORIZONS_TEXT
 
 HotelPath = Annotated[uuid.UUID, Path(description="Public identifier of the hotel.")]
 
@@ -61,10 +64,9 @@ HorizonDays = Annotated[
         ge=1,
         le=MAX_REQUESTED_HORIZON_DAYS,
         description=(
-            f"How far ahead the forecast is made, in whole days. The served model forecasts at "
-            f"{SERVED_HORIZON_DAYS} days and no other value is accepted; it is a parameter so "
-            "that a caller expecting a different horizon is told so rather than silently "
-            "given this one."
+            "How far ahead the forecast is made, in whole days. One approved model forecasts "
+            f"at each of {_SERVED} days, and the horizon selects it; no other value is "
+            f"accepted. Defaults to {SERVED_HORIZON_DAYS}."
         ),
     ),
 ]
@@ -80,7 +82,7 @@ RESPONSES: dict[int | str, dict[str, Any]] = {
     status.HTTP_422_UNPROCESSABLE_CONTENT: {
         "model": ErrorResponse,
         "description": (
-            f"The horizon is not {SERVED_HORIZON_DAYS} days, the target date is not a date, "
+            f"The horizon is not one of {_SERVED} days, the target date is not a date, "
             "or the hotel has too little observed demand history to compute the model's "
             "features for this date: a lag day outside the hotel's declared observation "
             "periods is unknown, and no value is invented to fill it."
