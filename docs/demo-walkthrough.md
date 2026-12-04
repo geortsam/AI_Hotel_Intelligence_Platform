@@ -646,7 +646,7 @@ See [database README: Resetting safely](../database/README.md#resetting-safely) 
   - No automated backups, certificates or alerting.
   - No zero-downtime deploys.
   - Open registration, where creating a hotel makes you its owner.
-  - Twelve owner decisions still open.
+  - Every owner decision is taken (2026-12-01); the production gaps they name stay.
 
   See [project-closure-audit.md](project-closure-audit.md) and
   [README: Known limitations](../README.md#known-limitations).

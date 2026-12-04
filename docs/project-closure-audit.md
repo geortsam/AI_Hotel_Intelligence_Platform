@@ -55,11 +55,13 @@
 
 | Metric | Value | Counts |
 |---|---|---|
+| Implemented | **59 / 71 = 83.1%** since the closure decisions (§17; **56 / 71 = 78.9%** before) | every tracked item, built and verified |
+| Resolved | **71 / 71 = 100%** (§17) | implemented, or closed by an explicit owner decision with its reason |
 | Audit completion | **56 / 71 = 78.9%** | every tracked item |
-| Strict completion | **55 / 71 = 77.5%** (54 / 71 = 76.1% at `15a29d1`; R0.4a in effect since the merge, §16) | the same, without the half-activated rows |
+| Strict completion | **58 / 71 = 81.7%** since the closure decisions (§17); **55 / 71 = 77.5%** (54 / 71 = 76.1% at `15a29d1`; R0.4a in effect since the merge, §16) before them | the same, without the half-activated rows |
 | Decision-free work | **56 / 56 = 100%** | only the items that need no decision from you |
 | v2.0 roadmap matrix | **14 / 29 = 48.3%** | only the roadmap's 29 rows |
-| Open user decisions | **11** (13 at `15a29d1`; R5 decided since, §13; R0.4a decided and activated by the merge, §16) | decision briefs §3.1–§3.12 |
+| Open user decisions | **0** since 2026-12-01 (§17); before that 11 (13 at `15a29d1`; R5 decided since, §13; R0.4a decided and activated by the merge, §16) | decision briefs §3.1–§3.12 |
 
 These measure different things and are not combined (§3). All four rows count R6.1 as done; read
 literally, each fell by that one row at `15a29d1` (§3.3). Since the merge (§12) the two readings
@@ -781,3 +783,48 @@ retrieval-pin gate until it is re-measured and re-pinned under §12.6, by design
 **Not changed:** the frozen records, the pinned report, the fingerprint and the sign-off; `ci.yml`,
 whose outdated responsive-audit comment waits for the next §12.6 re-pin; the R5 scope; and
 readiness: the platform is demo ready, not production ready.
+
+## 17. Addendum: every decision taken, R2.4 served, `v2.0.0` (2026-12-01 to 2026-12-04)
+
+**What happened.** On 2026-12-01 the project owner decided each of the eleven open briefs,
+choosing to build one row and to close the others with their reasons. Each decision is recorded
+in the register ([roadmap-v2.0-execution.md §3](roadmap-v2.0-execution.md#3-decision-briefs)). The
+sections above stay as they were written; this addendum is the current state.
+
+| Brief | Decision | Result |
+|---|---|---|
+| R0.1 release | `v2.0.0` on the commit that merges this record, with release notes | implemented by the tag |
+| R0.2 Docker Hub | keep the mirror | the `services:` pulls an accepted residual |
+| R1.2 reset, email, deactivation | not built for the portfolio target | closed; G1 stays open as a production gap |
+| R1.3b administrator API | operator command only | closed |
+| R1.4a shared limiter | one worker by design | closed |
+| R2.1 data source | the published CC BY dataset; no claim beyond it | decided; R2.2 done by it |
+| R2.3 live copilot evaluation | local Ollama only | closed; Stage 7.15 untriggered |
+| R3.1 room-status history | keep the current-inventory basis | closed |
+| R3.4 FX | transaction currency only | closed |
+| R4.1 certificates, backups | not for the portfolio target | closed; its §8 gaps stay open |
+| R4.3 alerts, publishing, signing | none | closed (R4.3a, R4.3b) |
+| **R2.4** serve 7/14/28-day models | **build** | **implemented**: PR #17 (2026-12-04) |
+
+**R2.4, built.** The 14- and 28-day models of Stage 7.14 are served beside the unchanged 7-day
+model, one approved model per horizon, chosen on the Analytics screen
+([ml-serving.md §11](ml-serving.md#11-three-horizons--r24)). A PostgreSQL test holds the
+production on-the-books count equal to the offline rule the models were fitted on; accuracy is
+measured per horizon; the image rebuilds both artifacts and holds them against their committed
+records; mutation stage R2.4 recorded 15 breaks, all killed (1114 in all). Its `ci.yml` checks
+moved a fingerprinted input, so the report was re-pinned under §12.6 for the eighth time with
+identical results.
+
+**What this changes.**
+- **Implemented: 59 / 71 = 83.1%**, from 56: R2.4 built, R2.2 done by the R2.1 decision (the
+  frozen hold-out and the hotel-transfer diagnostic already ran its protocols on that data), and
+  R0.1 by the `v2.0.0` tag. **Strict: 58 / 71 = 81.7%**, R0.2's residual still left out.
+- **Resolved: 71 / 71 = 100%**: the 59 implemented and the 12 closed by an explicit owner
+  decision with its reason. A closed row is counted as resolved, never as built.
+- **Open decisions: 0**, not 11.
+- **Readiness is unchanged:** demo ready, not production ready. The production-readiness gaps of
+  §8 stay open; closing a brief for the portfolio target does not close the gap it names.
+
+**Not changed:** the frozen records, the sign-off, the evaluation method and every model's
+`claims`, all false; the R5 scope. `ci.yml`'s outdated responsive-audit comment (§16) is still
+there: R2.4's re-pin left it alone rather than mix it in.

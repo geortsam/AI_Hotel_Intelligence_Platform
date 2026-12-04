@@ -17,7 +17,7 @@ practice is an out-of-band INSERT"*
 Since R1.3a that grant is made by `python -m app.jobs.platform_admin`
 ([`backend/app/jobs/platform_admin.py`](../../backend/app/jobs/platform_admin.py)), which runs
 inside the application and records each grant and revocation in the audit trail. It is still
-not an API: who may grant through one is an open decision (R1.3b in
+not an API, and the project owner decided on 2026-12-01 that it stays so (R1.3b in
 [`docs/roadmap-v2.0-execution.md`](../roadmap-v2.0-execution.md)), so the command is reachable
 only by whoever can run code against the database — the same trust boundary the INSERT had.
 

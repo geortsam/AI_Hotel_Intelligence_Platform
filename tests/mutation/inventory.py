@@ -10955,47 +10955,66 @@ _R5_TESTS = "tests/backend/test_decision_records.py::"
 _R5_REGISTER = "docs/roadmap-v2.0-execution.md"
 
 
-def _r5(number: int, breaks: str, path: str, old: str, new: str, *killers: str) -> Mutation:
+def _r5(
+    number: int, breaks: str, path: str, old: str, new: str, *killers: str, note: str = ""
+) -> Mutation:
     """The R5 record goes missing, another brief is marked decided, or a summary miscounts."""
     return Mutation(
-        f"R5-M{number}", "R5", breaks, one(path, old, new), tuple(_R5_TESTS + k for k in killers)
+        f"R5-M{number}",
+        "R5",
+        breaks,
+        one(path, old, new),
+        tuple(_R5_TESTS + k for k in killers),
+        note=note,
     )
 
+
+#: Why M1-M4 changed on 2026-12-04, when the owner's decisions of 2026-12-01 were recorded.
+_R5_CLOSURE_NOTE = (
+    "Re-anchored for the closure decisions of 2026-12-01: every brief now carries a decided "
+    "status, so the break and its anchor target one record or one figure that is still unique."
+)
 
 STAGE_R5 = [
     _r5(
         1,
         "R5 is recorded as proposed rather than decided",
         _R5_REGISTER,
-        "- **Status:** Decided.\n- **Decision authority:** Project owner.\n",
-        "- **Status:** Proposed.\n- **Decision authority:** Project owner.\n",
+        "- **Decision:** Academic / Professional Portfolio.\n- **Status:** Decided.\n",
+        "- **Decision:** Academic / Professional Portfolio.\n- **Status:** Proposed.\n",
         "test_r5_is_recorded_as_decided_by_the_project_owner",
         "test_r5_decides_no_other_brief",
+        note=_R5_CLOSURE_NOTE,
     ),
     _r5(
         2,
-        "R0.1 is marked decided, as if R5 had authorised a merge or a release",
+        "R0.1's decision record loses its decided status",
         _R5_REGISTER,
-        "- **Your action:** say which tag and on which commit; the tag itself is one command.\n",
-        "- **Your action:** say which tag and on which commit; the tag itself is one command.\n"
-        "- **Status:** Decided.\n",
+        "`v1.0.1` is not cut: v2.0 supersedes it.\n- **Status:** Decided.\n",
+        "`v1.0.1` is not cut: v2.0 supersedes it.\n",
         "test_r5_decides_no_other_brief",
+        note=_R5_CLOSURE_NOTE
+        + " Until then R0.1 was open, and the break marked it decided as if R5 had authorised "
+        "a release.",
     ),
     _r5(
         3,
         "a row the portfolio target defers loses its mark, as if it were deleted from scope",
         _R5_REGISTER,
-        "**decision** — §3.11; **deferred, outside the current R5 target** (§3.13) |",
-        "**decision** — §3.11 |",
+        "**decision** — §3.11; **deferred, outside the current R5 target** (§3.13) "
+        "**Closed by owner decision, 2026-12-01:**",
+        "**decision** — §3.11 **Closed by owner decision, 2026-12-01:**",
         "test_the_rows_the_decision_defers_stay_in_the_matrix_marked",
+        note=_R5_CLOSURE_NOTE,
     ),
     _r5(
         4,
         "the completion audit drops a recorded decision and counts one more open brief",
         "docs/project-completion-audit.md",
-        "## 5. Remaining user decisions — 11 open briefs, R5 and R0.4a decided",
-        "## 5. Remaining user decisions — 12 open briefs, R5 decided",
+        "## 5. Remaining user decisions — 0 open briefs, all 13 decided",
+        "## 5. Remaining user decisions — 1 open brief, 12 decided",
         "test_the_audits_count_the_open_decisions_as_the_register_does",
+        note=_R5_CLOSURE_NOTE,
     ),
 ]
 
@@ -12209,6 +12228,47 @@ STAGE_R24 = [
 ]
 
 
+# --- CL: the closure decisions of 2026-12-01 recorded, and reported honestly ----------------------
+
+_CL_TESTS = "tests/backend/test_decision_records.py::"
+
+STAGE_CLOSURE = [
+    Mutation(
+        "CL-M1",
+        "CL",
+        "the closure audit stops saying a closed row is never counted as built",
+        one(
+            "docs/project-closure-audit.md",
+            "decision with its reason. A closed row is counted as resolved, never as built.\n",
+            "decision with its reason.\n",
+        ),
+        (f"{_CL_TESTS}test_the_audits_report_implemented_and_resolved_apart",),
+    ),
+    Mutation(
+        "CL-M2",
+        "CL",
+        "a brief decided on 2026-12-01 loses the date of its decision",
+        one(
+            "docs/roadmap-v2.0-execution.md",
+            "- **Date:** 2026-12-01.\n- **Outcome:** **Closed.** Stage 7.15",
+            "- **Outcome:** **Closed.** Stage 7.15",
+        ),
+        (f"{_CL_TESTS}test_every_brief_decided_on_2026_12_01_carries_a_whole_record",),
+    ),
+    Mutation(
+        "CL-M3",
+        "CL",
+        "the README's current state drops the implemented and resolved figures",
+        one(
+            "README.md",
+            " and R2.4; every roadmap decision taken (implemented 59 / 71, resolved 71 / 71)**",
+            " and R2.4**",
+        ),
+        (f"{_CL_TESTS}test_the_audits_report_implemented_and_resolved_apart",),
+    ),
+]
+
+
 MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_7_6,
     *STAGE_7_7,
@@ -12279,4 +12339,5 @@ MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_PYTHON_BACKEND_UPDATE,
     *STAGE_SQLALCHEMY_21,
     *STAGE_R24,
+    *STAGE_CLOSURE,
 )

@@ -11,6 +11,10 @@
 > **Since 2026-11-28:** PR #1 is merged as `eb0a54b`, and Dependabot (R0.4a) is active on
 > `main`. The repository state in §2 is as audited; §5 and §8 count the decision and
 > the strict figure as they stand now.
+>
+> **Since 2026-12-01:** the project owner decided every open brief. R2.4 was built and
+> served (2026-12-04), R0.1 is released as `v2.0.0`, and the rest are closed with their
+> reasons. §1, §5, §8 and §9 report the result: **implemented 59 / 71 = 83.1%**, strict 58 / 71 = 81.7%, and **resolved 71 / 71 = 100%** (implemented, or closed by an explicit owner decision recorded with its reason).
 
 ---
 
@@ -28,9 +32,9 @@
   - ruff, the format check and mypy were clean;
   - the migration chain was checked, the image was verified at runtime, and both builds were reproducible.
 - **Latest CI:** run [45649328024](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/actions/runs/45649328024) on `03c58de` (R6.1, the literal consolidation) passed all 8 jobs, with 999 of 999 mutations killed (§4.7). The run above is the audit's own evidence and stays as recorded.
-- **Overall completion:** 78.9% of all tracked work (56 of 71 items, §8; 66.2% at the audit, 67.6% after A1, 69.0% after A6, 70.4% after A4, 71.8% after A7, 73.2% after A2, 77.5% after the A2 correction, A3, A5 and A9). For work that needs no decision from you, the figure is 100% (56 of 56).
+- **Overall completion:** since the closure decisions of 2026-12-01, **implemented 59 / 71 = 83.1%**, strict 58 / 71 = 81.7%, and **resolved 71 / 71 = 100%** (implemented, or closed by an explicit owner decision recorded with its reason) (§8.2). Before them: 78.9% of all tracked work (56 of 71 items, §8; 66.2% at the audit, 67.6% after A1, 69.0% after A6, 70.4% after A4, 71.8% after A7, 73.2% after A2, 77.5% after the A2 correction, A3, A5 and A9). For work that needs no decision from you, the figure is 100% (56 of 56).
 - **Remaining autonomous work:** none (§4; A1–A9 are all done, A2 with the trigger correction of §4.6, A8 in §4.7). What remains waits on your decisions.
-- **Remaining user decisions:** 11 open decision briefs (§5). Three of them have a do-nothing default. R0.4a, Dependabot, was decided by the project owner and activated by the merge of PR #1 (`eb0a54b`) on 2026-11-28. R5 was decided by the project owner on 2026-11-25: **Academic / Professional Portfolio** ([roadmap-v2.0-execution.md §3.13](roadmap-v2.0-execution.md#313-product-reach-r5)).
+- **Remaining user decisions:** 0 open decision briefs. All thirteen are decided; the eleven that were open were decided by the project owner on 2026-12-01 (§5). Before that, 11 were open, three of them with a do-nothing default. R0.4a, Dependabot, was decided by the project owner and activated by the merge of PR #1 (`eb0a54b`) on 2026-11-28. R5 was decided by the project owner on 2026-11-25: **Academic / Professional Portfolio** ([roadmap-v2.0-execution.md §3.13](roadmap-v2.0-execution.md#313-product-reach-r5)).
 - **Readiness:** the platform is demo ready. It is not production ready, and §7 says exactly why.
 
 ---
@@ -624,7 +628,27 @@ once. Nothing here waits on you.
 
 ---
 
-## 5. Remaining user decisions — 11 open briefs, R5 and R0.4a decided
+## 5. Remaining user decisions — 0 open briefs, all 13 decided
+
+**Decided by the project owner on 2026-12-01**, each recorded in the register with its reason ([roadmap-v2.0-execution.md §3](roadmap-v2.0-execution.md#3-decision-briefs)):
+
+| Brief | Decision | Result |
+|---|---|---|
+| §3.1 R0.1 | `v2.0.0`, tagged on the commit that merges the closure record | implemented by the tag |
+| §3.2 R0.2 | keep the mirror; the `services:` pulls an accepted residual | stays class 2; closed |
+| §3.4 R1.2 | not built for the portfolio target | closed; the gap stays disclosed |
+| §3.5 R1.3b | operator command only | closed |
+| §3.6 R1.4a | one worker; the per-process limiter | closed |
+| §3.7 R2.1 | the published CC BY dataset is the evaluation source | decided; R2.2 done by it |
+| §3.8 R2.3 | local Ollama only; Stage 7.15 untriggered | closed |
+| §3.9 R3.1 | keep the current-inventory occupancy basis | closed |
+| §3.10 R3.4 | transaction currency only | closed |
+| §3.11 R4.1 | not for the portfolio target | closed |
+| §3.12 R4.3 | no alert destination, no publishing or signing | closed (R4.3a, R4.3b) |
+| R2.4 (unblocked by R2.1) | serve the 7/14/28-day models | **implemented** (2026-12-04, [ml-serving.md §11](ml-serving.md#11-three-horizons--r24)) |
+
+The briefs as they stood before those decisions, kept as they were written:
+
 
 The briefs are in [roadmap-v2.0-execution.md §3](roadmap-v2.0-execution.md#3-decision-briefs).
 None can be inferred safely, because each one commits you to something outside the repository:
@@ -765,6 +789,7 @@ implemented and its CI is green.
 
 - **Within the decided scope** (the 15 rows removed that wait on a decision or are out of scope — 14 and R5 since its decision): 56 of 56 = **100%**. Nothing decision-free is left, under either reading of R6.1.
 - **R5 decided (2026-11-25).** The decision moves R5 from waiting to out of scope and leaves every figure above unchanged: R5 was never counted as done, and the denominator stays 71. Open decisions fall from 13 to 12.
+- **Since the closure decisions (2026-12-01; R2.4 built 2026-12-04):** implemented **59 of 71 = 83.1%** (R2.4 built; R2.2 done by the R2.1 decision; R0.1 by the `v2.0.0` tag), strict 58 of 71 = 81.7% (R0.2's residual still not counted as done), and **resolved 71 of 71 = 100%**: the 59 implemented and the 12 closed by an explicit owner decision (R1.2, R1.3b, R1.4a, R2.1, R2.3, R3.1, R3.2, R3.4, R4.1, R4.3a, R4.3b, R5). The v2.0 matrix: 17 / 29 implemented, 29 / 29 resolved. A closed row is not counted as built anywhere.
 - **Strict** (R0.2 not counted as done): 55 of 71 = 77.5% since 2026-11-28, when the merge of PR #1 put R0.4a into effect. Before it, R0.4a was not counted either: 54 of 71 = 76.1%.
 - **With R6.1 read literally** (the stage snapshots merged into current-state documents): the same figures, since the merge was done on 2026-11-25 (§4.7, last part). Before it, the literal reading gave 55 of 71 = 77.5%, 55 of 56 = 98.2%, strict 53 of 71 = 74.6%, and the v2.0 matrix 13 of 29 = 44.8%.
 - A3 and A5 are the local halves of R4.3b and R4.3a. They count as audit findings; the two roadmap rows stay decision-blocked, because signing and alert destinations still need §3.12.
@@ -781,4 +806,4 @@ implemented and its CI is green.
 5. ~~**A2**~~ — done (§4.5), re-pinned on its own as its stage prompt asked; its trigger corrected in §4.6.
 6. ~~**Re-pin batch: A2 correction + A3 + A5 + A9**~~ — done (§4.6), re-pinned once under §12.6.
 7. ~~**A8 / R6.1**~~ — done (§4.7), last, so the facts moved only once; the literal merge of the snapshots followed (§4.7, last part).
-8. Then whatever your answers to §5 unlock. The first steps toward production are §3.4 (R1.2) and §3.11 (R4.1).
+8. ~~Then whatever your answers to §5 unlock~~ — done: the owner's decisions of 2026-12-01 unlocked R2.4, built and served (2026-12-04), and closed the rest; R0.1 is the `v2.0.0` release. The first steps toward production would still be §3.4 (R1.2) and §3.11 (R4.1), reopened if the target changes.
