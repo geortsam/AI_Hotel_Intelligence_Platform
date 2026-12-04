@@ -576,7 +576,9 @@ and TLS.
 
 Every claim stays `false`: production readiness, production accuracy, cross-hotel
 generalisation, business value, uncertainty. The Stage 7.14 offline results describe two
-Portuguese hotels in 2015–2017 and nothing else ([ml-public-dataset-feasibility.md](ml-public-dataset-feasibility.md)).
+Portuguese hotels in 2015–2017 and nothing else (why no other public dataset could test them is
+the R2.4 feasibility record, `docs/ml-public-dataset-feasibility.md`, reached from the
+documentation index).
 No migration, no new dependency, no change to the 7-day model, its stored predictions or its
 drift reference.
 

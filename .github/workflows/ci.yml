@@ -1069,8 +1069,9 @@ jobs:
           assert list(probe_predictions(artifact.estimator)) == metadata["artifact"]["probe_predictions"]
           print("  OK   the estimator computes what the metadata says it computes")
 
-          # R2.4: the 14- and 28-day models, through the server's OWN loader -- every identity
-          # check and the probe on each model's own column grid -- against pinned digests.
+          # R2.4: the 14- and 28-day models, through the serving loader itself -- every identity
+          # check, and the probe on the grid of each model columns -- against pinned digests.
+          # (No apostrophe anywhere in this program: it is one single-quoted shell argument.)
           from app.ml import artifact_store
           from app.ml.serving import APPROVED_MODELS
           HORIZON_DIGESTS = {
