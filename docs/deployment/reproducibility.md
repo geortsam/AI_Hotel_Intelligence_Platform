@@ -113,6 +113,40 @@ PR #3, checked against the registry first.
 | CI's Python packages | `backend/requirements-dev-lock.txt`, installed with `--require-hashes` (R0.4) | **Yes** |
 | pip / setuptools | whatever the pinned base image ships | Yes, via the base digest |
 
+### Frontend package updates
+
+**How they are made:** with Node 24.21.0 and npm 11.19.0 (the versions `frontend/README.md`
+names). Use `npm install <package>@<version>` for each update, `--save-exact` for the exactly
+pinned `axe-core`. The lockfile stays at `lockfileVersion` 3. Then compare every changed lock entry
+with the previous lockfile.
+
+**Dependabot's frontend PR #5 (2026-12-01).** It bundled 17 updates. Only the minor and patch
+updates that change nothing else were taken:
+
+| Package | From | To | Kind |
+|---|---|---|---|
+| `lucide-react` | 1.43.0 | 1.82.0 | minor (the version #5 proposed, not the newest) |
+| `react-router-dom` | 7.18.3 | 7.18.7 | patch (with `react-router` 7.18.7 and `set-cookie-parser` 2.7.3 underneath) |
+| `@testing-library/user-event` | 14.6.7 | 14.6.13 | patch |
+| `@types/node` | 26.5.0 | 26.6.11 | minor |
+| `axe-core` | 4.14.0 | 4.14.1 | patch, still pinned exactly |
+
+Every changed lock entry is a minor or patch move. All of these packages accept React 18 and
+Vite 6.
+
+**Not taken:**
+- **Major upgrades,** each left for its own stage: React and React DOM 19 (with `@types/react` and
+  `@types/react-dom` 19), TypeScript 7, Vite 8, `@vitejs/plugin-react` 6, jsdom 31 and
+  `@testing-library/jest-dom` 8.
+- **`vitest` and `@vitest/coverage-v8` 5.0.5 → 5.1.2:** a minor update, but it cannot be separated
+  from a major. `coverage-v8` 5.1.2 pins `@vitest/istanbul-lib-coverage` and
+  `@vitest/istanbul-lib-report` at 2.1.1, up from 1.0.2, and the two `vitest` packages must move
+  together. Coverage is not configured or run in CI, so nothing would test that major.
+- **`playwright-core` 1.65.0 → 1.65.1:** the responsive audit runs it against the browser image
+  `mcr.microsoft.com/playwright:v1.65.0-noble`, pinned by digest in `.github/workflows/ci.yml`, and
+  a test requires the two versions to match. Moving it means changing `ci.yml`, a fingerprinted
+  retrieval input, which forces a §12.6 re-pin. It belongs with the next approved `ci.yml` change.
+
 ### The transitive gap — closed in R0.4
 
 Until R0.4, `requirements.txt` pinned only the direct dependencies, and pip resolved what *they*
