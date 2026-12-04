@@ -11443,9 +11443,11 @@ _PM_STATE = "tests/backend/test_post_merge_state.py::"
 _PM_RECORDS = "tests/backend/test_decision_records.py::"
 
 
-def _pm(number: int, breaks: str, path: str, old: str, new: str, killer: str) -> Mutation:
+def _pm(
+    number: int, breaks: str, path: str, old: str, new: str, killer: str, *, note: str = ""
+) -> Mutation:
     """A document calls Dependabot inert or PR #1 open again, or rewrites a recorded figure."""
-    return Mutation(f"PM-M{number}", "PM", breaks, one(path, old, new), (killer,))
+    return Mutation(f"PM-M{number}", "PM", breaks, one(path, old, new), (killer,), note=note)
 
 
 STAGE_POST_MERGE = [
@@ -11517,12 +11519,16 @@ STAGE_POST_MERGE = [
     ),
     _pm(
         9,
-        "R0.1 is marked decided, as if the merge had chosen a tag",
+        "R0.1's merge record says the merge itself chose a tag",
         "docs/roadmap-v2.0-execution.md",
         "  implied: which tag, and on which commit, is still this brief's open choice.\n",
-        "  implied: which tag, and on which commit, is still this brief's open choice.\n"
-        "- **Status:** Decided.\n",
+        "  implied: the merge itself chose the tag `v2.0.0`.\n",
         _PM_RECORDS + "test_r5_decides_no_other_brief",
+        note=(
+            "Re-anchored for the closure decisions of 2026-12-01: R0.1 now carries its own decided "
+            "status, so adding one no longer breaks anything; the break instead rewrites the "
+            "merge's bullet to say the merge chose the tag."
+        ),
     ),
     _pm(
         10,
