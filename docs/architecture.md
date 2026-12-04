@@ -619,7 +619,7 @@ drag ADR down; `complimentary_room_nights` is reported rather than silently drop
 inherits the currency of its booking (`booking_room_nights` carries none — approved decision
 18), so one hotel can hold EUR, USD, JPY and GBP rows in one range. **Every monetary figure in
 every response is a list of per-currency buckets, never a scalar.** There is no FX rate anywhere
-in the codebase (approved decision 14; R3.4 is an open decision), the hotel's own currency is
+in the codebase (approved decision 14; R3.4 closed on it by the owner, 2026-12-01), the hotel's own currency is
 never assumed, and `is_multi_currency` flags the case so a consumer must decide rather than be
 handed a misleading headline number. `net_operating_result` is computed **within** each
 currency: a currency present on one side only still appears, with the missing side counted as
@@ -678,8 +678,8 @@ response says so in the payload — `available_room_nights_basis: "current_activ
 rather than only in this document. `rooms.status` is deliberately excluded from the denominator:
 applying today's housekeeping state to a past date would be wrong. `daily_hotel_metrics` takes
 the same view — its `occupancy_rate` divides by `available_rooms` and tracks
-`out_of_order_rooms` as a separate figure. Room-status history is roadmap R3.1, an open decision
-(decision 6). Room-type performance was considered at Stage 3B.10 and not built: it is cleanly
+`out_of_order_rooms` as a separate figure. Room-status history is roadmap R3.1, closed by the owner on 2026-12-01
+(decision 6 not taken up). Room-type performance was considered at Stage 3B.10 and not built: it is cleanly
 derivable (`nights → booking_rooms → rooms → room_types`, all many-to-one) but adds a fourth
 join level with no consumer.
 
@@ -1232,12 +1232,12 @@ order. The left column is what they were then; the right column is their state n
 
 | Requirement at Stage 3B.12 | Where it stands |
 |---|---|
-| **Authentication and authorization — the largest blocker.** None existed: every endpoint was open, and tenant isolation rested entirely on knowing a hotel's `public_id`. The isolation *mechanism* was sound, so authorization was to slot in above it — bind a principal to a set of hotel ids and check it before the hotel is resolved | Done in V1: Argon2id passwords, access tokens, four hotel roles with membership-checked tenant isolation, and platform administration; the browser's cookie session in R1.1 (§7.1). Password reset, email and deactivation are not built — R1.2, an open decision |
+| **Authentication and authorization — the largest blocker.** None existed: every endpoint was open, and tenant isolation rested entirely on knowing a hotel's `public_id`. The isolation *mechanism* was sound, so authorization was to slot in above it — bind a principal to a set of hotel ids and check it before the hotel is resolved | Done in V1: Argon2id passwords, access tokens, four hotel roles with membership-checked tenant isolation, and platform administration; the browser's cookie session in R1.1 (§7.1). Password reset, email and deactivation are not built — R1.2, closed by the owner on 2026-12-01 for the portfolio target |
 | Email format validation on guests | Done by Issue H7, as a deliberate contract tightening: a malformed guest email is a 422 (it was stored as written), every address is stored lower case, and migration `0020_guest_email_rules` adds `ck_guests_email_format` and makes the per-hotel key case-insensitive. Its upgrade refuses, naming hotels and guest ids but never an address, if existing rows would break either rule; it repairs nothing |
 | The three composite `SET NULL` corrections | Done by migration `0018_composite_set_null_columns` (Issue H3); see [the database README](../database/README.md#4-relationships-and-cardinality) |
 | Optimistic concurrency | Done by an optional `If-Match` on `updated_at`: the hotel, guest, room type, room and booking PATCHes (Issue H6) and the three global catalogues (R3.3) — §2.3 |
 | A `daily_hotel_metrics` population job | Reserved, not approved (Issue H9). The table exists and stays empty; analytics computes on demand and the ML dataset pipeline reads its own approved sources, so nothing depends on it. Forecast evaluation relies on the accuracy protocol's settlement lag and on committed, versioned training datasets, not on snapshots. What a job would have to decide first is in [the database README](../database/README.md#unresolved-before-any-population-job-issue-h9) |
-| Rate limiting and request size limits — then only `page_size` (100) and the analytics range (366 days) were capped | Login is rate-limited per client address, the copilot and knowledge routes have their own limits and budgets, and every limited route declares 429 (R1.4c); request bodies are capped at 2 MiB (R1.4b, §4). The limits are kept per process, and nothing bounds overall request volume — a shared limiter is R1.4a, an open decision |
+| Rate limiting and request size limits — then only `page_size` (100) and the analytics range (366 days) were capped | Login is rate-limited per client address, the copilot and knowledge routes have their own limits and budgets, and every limited route declares 429 (R1.4c); request bodies are capped at 2 MiB (R1.4b, §4). The limits are kept per process, and nothing bounds overall request volume — a shared limiter is R1.4a, closed by the owner on 2026-12-01 (one worker by design) |
 | Structured request logging with correlation ids — then a request could not be traced end to end | Done: a request id is assigned and bound to the logging context (§4, step 1) |
 
 ### 8.3 What is deliberately absent

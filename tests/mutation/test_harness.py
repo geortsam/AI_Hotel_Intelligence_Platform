@@ -460,6 +460,7 @@ RECORDED_PER_STAGE = {
     "PYD": 3,
     "SA21": 2,
     "R2.4": 15,
+    "CL": 3,
 }
 
 

@@ -99,7 +99,7 @@ def test_the_revocation_locks_every_grant_before_counting() -> None:
 
 
 def test_no_route_grants_or_revokes() -> None:
-    """Who may grant through the API is an open decision (R1.3b); the command adds no route."""
+    """No API grants or revokes (R1.3b, decided 2026-12-01); the command adds no route."""
     paths = [
         getattr(route, "path", "") for route in create_app(Settings(environment="test")).routes
     ]

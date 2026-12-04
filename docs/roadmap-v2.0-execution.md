@@ -36,31 +36,31 @@ policy, Ext = external service, Rel = release.
 
 | Task | State before this pass | Local? | Touches | Depends on | Verification | Outcome |
 |---|---|---|---|---|---|---|
-| **R0.1** cut `v1.0.1` | proposed (R0.1 audit `fae39f3`), never cut | no: publishing a release | Rel | your decision | tag points at a green commit | **decision** — §3.1 |
-| **R0.2** CI independent of unauthenticated Docker Hub | partly: the restore image no longer pulls from Docker Hub (`e2abcf6`) | partly | CI, F | — | all 7 jobs green through the mirror; re-pin | **done in E8** for the two jobs that pull in their steps (`docker-runtime`, `image-reproducibility`): the daemon tries `mirror.gcr.io` first and falls back to Docker Hub; digests still pinned. The `services:` containers are pulled before any step runs, so they still come from Docker Hub; authenticated pulls would need a secret — §3.2 |
+| **R0.1** cut `v1.0.1` | proposed (R0.1 audit `fae39f3`), never cut | no: publishing a release | Rel | your decision | tag points at a green commit | **decision** — §3.1 **Decided 2026-12-01:** `v2.0.0`, tagged on the commit that merges this closure record, with release notes (§3.1). |
+| **R0.2** CI independent of unauthenticated Docker Hub | partly: the restore image no longer pulls from Docker Hub (`e2abcf6`) | partly | CI, F | — | all 7 jobs green through the mirror; re-pin | **done in E8** for the two jobs that pull in their steps (`docker-runtime`, `image-reproducibility`): the daemon tries `mirror.gcr.io` first and falls back to Docker Hub; digests still pinned. The `services:` containers are pulled before any step runs, so they still come from Docker Hub; authenticated pulls would need a secret — §3.2 **Decided 2026-12-01:** keep the mirror; the `services:` containers still pull from Docker Hub, an accepted residual (§3.2). |
 | **R0.3** shard the backend CI job | **done** (`c1cdf3e`, 3 shards) | — | — | — | — | done |
 | **R0.4a** Dependabot | none | config yes; activation no | Ext (on `main`) | merging to `main` | config parses; it is inert off the default branch | **config done in E5** (`.github/dependabot.yml`: pip, npm, Docker, Compose and Actions, weekly, grouped, 3 open at most; a test checks every manifest is covered); **activated on 2026-11-28** by the merge of PR #1 (`eb0a54b`), as decided in §3.3 |
 | **R0.4b** transitive Python pinning | **done** (`53fdd0e`, hashed universal locks) | — | — | — | — | done |
 | **R1.1** `HttpOnly; Secure; SameSite` cookie session, refresh, CSRF | none; token in `sessionStorage` (architecture §7.1) | yes | Sec, F (`deps.py`) | — | backend and frontend suites, CSRF and revocation tests, mutations; re-pin | **done in E8**: `POST /auth/session`, `/session/refresh`, `/session/end`; `HttpOnly` access and refresh cookies, a CSRF token derived from the session; `auth_sessions` (migration 0023) with rotation and replay detection; a password change ends every session; the browser no longer holds a credential |
-| **R1.2** email channel, password reset, deactivation | none | no | Sec, Ext, M | who may deactivate a global `users` row; an email provider | — | **decision** — §3.4; **deferred, outside the current R5 target** (§3.13) |
+| **R1.2** email channel, password reset, deactivation | none | no | Sec, Ext, M | who may deactivate a global `users` row; an email provider | — | **decision** — §3.4; **deferred, outside the current R5 target** (§3.13) **Closed by owner decision, 2026-12-01:** not built for the portfolio target; the gap stays disclosed (§3.4). |
 | **R1.3a** platform-administrator bootstrap | out-of-band SQL | yes | Sec | — | CLI tests against the scratch database, audit row, mutations | **done in E4**: `python -m app.jobs.platform_admin grant/revoke EMAIL`, audited (`platform_admin.granted`/`.revoked`, migration `0021`); keeps the last administrator unless `--allow-none` |
-| **R1.3b** platform-administrator API | none | no | Sec | who may grant and revoke | — | **decision** — §3.5 |
-| **R1.4a** shared rate limiter (Redis or PostgreSQL) | per-process | no | Ext or M, F | the backing store; a deployment change | — | **decision** — §3.6; **deferred, outside the current R5 target** (§3.13) |
+| **R1.3b** platform-administrator API | none | no | Sec | who may grant and revoke | — | **decision** — §3.5 **Closed by owner decision, 2026-12-01:** the audited operator command stays the only way (§3.5). |
+| **R1.4a** shared rate limiter (Redis or PostgreSQL) | per-process | no | Ext or M, F | the backing store; a deployment change | — | **decision** — §3.6; **deferred, outside the current R5 target** (§3.13) **Closed by owner decision, 2026-12-01:** one API worker by design, so the per-process limiter is correct (§3.6). |
 | **R1.4b** request-size limits | **done** (`bcdabeb`) | — | — | — | — | done |
 | **R1.4c** 429 declared in OpenAPI | declared on the rate-limited routes (login, copilot, conversations, knowledge) | yes | — | — | a test that every limited route declares 429 | **done in E2**: all 11 limited routes declare it; the limited surface is pinned |
 | **R1.5** `hotels.timezone` against IANA names | any text accepted, unknown zones fall back to UTC | yes | — (schema only) | — | API tests, mutations | **done in E2** |
-| **R2.1** a real or realistic data source | none verified (R2.4 feasibility `5b754f3`) | no | — | a dataset and its licence, or a pilot hotel | — | **decision** — §3.7; **deferred, outside the current R5 target** (§3.13) |
-| **R2.2** accuracy and drift protocols on that data | blocked by R2.1 | no | — | R2.1 | — | blocked; **deferred, outside the current R5 target** (§3.13) |
-| **R2.3** live copilot evaluation, then Stage 7.15 | local Ollama pilots only; paid run excluded | no | Ext (paid) | spending; real documents | — | **decision** — §3.8; **deferred, outside the current R5 target** (§3.13) |
-| **R2.4** serve 7/14/28-day models; settle `daily_hotel_metrics` | offline only; table reserved | no | M, F | R2.2's evidence | — | blocked; **deferred, outside the current R5 target** (§3.13) |
-| **R3.1** room-status history (`room_blocks`) | open decision 6, deferred | no | M, F | the block model and its constraint | — | **decision** — §3.9; **deferred, outside the current R5 target** (§3.13) |
-| **R3.2** pending holds with expiry | decision 12: when a checkout flow exists | no | M, F | a checkout flow (R5) | — | blocked; **deferred, outside the current R5 target** (§3.13: no checkout flow is planned) |
+| **R2.1** a real or realistic data source | none verified (R2.4 feasibility `5b754f3`) | no | — | a dataset and its licence, or a pilot hotel | — | **decision** — §3.7; **deferred, outside the current R5 target** (§3.13) **Decided 2026-12-01:** the published CC BY dataset (Antonio, de Almeida & Nunes 2019) is the evaluation source; no claim beyond its two hotels (§3.7). |
+| **R2.2** accuracy and drift protocols on that data | blocked by R2.1 | no | — | R2.1 | — | **done by the R2.1 decision (2026-12-01)**: with the published dataset decided as the evaluation source, the protocols ran on that data in R2.2 (the frozen hold-out, [ml-frozen-holdout-evaluation.md](ml-frozen-holdout-evaluation.md)) and R2.2b (the hotel-transfer diagnostic); nothing new was measured |
+| **R2.3** live copilot evaluation, then Stage 7.15 | local Ollama pilots only; paid run excluded | no | Ext (paid) | spending; real documents | — | **decision** — §3.8; **deferred, outside the current R5 target** (§3.13) **Closed by owner decision, 2026-12-01:** local Ollama only; Stage 7.15 stays untriggered (§3.8). |
+| **R2.4** serve 7/14/28-day models; settle `daily_hotel_metrics` | offline only; table reserved | no | M, F | R2.2's evidence | — | **done in R2.4 (2026-12-04)**, as decided by the project owner on 2026-12-01: the 14- and 28-day models of Stage 7.14 served beside the unchanged 7-day model, one approved model per horizon ([ml-serving.md §11](ml-serving.md#11-three-horizons--r24)); `daily_hotel_metrics` settled as reserved, with no job (H9). The R2.2 evidence it waited on is the published dataset's (R2.1 decided) |
+| **R3.1** room-status history (`room_blocks`) | open decision 6, deferred | no | M, F | the block model and its constraint | — | **decision** — §3.9; **deferred, outside the current R5 target** (§3.13) **Closed by owner decision, 2026-12-01:** the current-inventory occupancy basis stays (§3.9). |
+| **R3.2** pending holds with expiry | decision 12: when a checkout flow exists | no | M, F | a checkout flow (R5) | — | blocked; **deferred, outside the current R5 target** (§3.13: no checkout flow is planned) **Closed by owner decision, 2026-12-01:** no checkout flow is planned (§3.13). |
 | **R3.3** `updated_at` and `If-Match` on the global catalogues | not present (H6 covers hotel-scoped resources) | yes | M, F | — | migration on CI and scratch, API tests, mutations; re-pin | **done in E7**: migration `0022_catalogue_versions` (an `updated_at` and the shared trigger on `amenities`, `revenue_categories`, `expense_categories`; no `created_at`); the three PATCHes take `If-Match` (412 `STALE_UPDATE`, lock then compare); the platform page sends the loaded version and offers a reload |
-| **R3.4** FX rates | decision 14: transaction currency only | no | M | multi-currency properties | — | **decision** — §3.10; **deferred, outside the current R5 target** (§3.13) |
-| **R4.1** ACME certificates; off-site encrypted backups, PITR | manual certificates; local backups | no | Ext | a domain, a CA account, off-site storage | — | **decision** — §3.11; **deferred, outside the current R5 target** (§3.13) |
+| **R3.4** FX rates | decision 14: transaction currency only | no | M | multi-currency properties | — | **decision** — §3.10; **deferred, outside the current R5 target** (§3.13) **Closed by owner decision, 2026-12-01:** transaction currency only (§3.10). |
+| **R4.1** ACME certificates; off-site encrypted backups, PITR | manual certificates; local backups | no | Ext | a domain, a CA account, off-site storage | — | **decision** — §3.11; **deferred, outside the current R5 target** (§3.13) **Closed by owner decision, 2026-12-01:** not for the portfolio target; CI proves TLS and backup → restore locally (§3.11). |
 | **R4.2** a scheduler for the purges and the audit archival | operator commands | yes | — | — | job tests; Compose stays valid in CI | **done in E6**, opt-in: `python -m app.jobs.scheduler` runs the audit archival (new command `app.jobs.archive_audit_events`) and the three purges every 24 hours, a failed job stopping neither the others nor the schedule; `docker-compose.scheduler.yml` adds it as a service, the base stack unchanged; runbook `docs/deployment/retention-scheduler.md` |
-| **R4.3a** metrics exporter | none | partly | F (`main.py`) | where alerts go | — | §3.12; **the local half done in A5**: an internal `GET /metrics` (Prometheus text, bounded labels, no nginx route, 404 to proxied requests); alerting still needs the decision; **deferred, outside the current R5 target** (§3.13) |
-| **R4.3b** SBOM, image signing | none | SBOM partly; signing no | CI, Ext | a signing identity and a registry | — | §3.12; **the SBOM half done in A3**: a CycloneDX 1.6 SBOM per built image in CI, validated and kept as an artifact; signing and publication still need the decision; **deferred, outside the current R5 target** (§3.13) |
+| **R4.3a** metrics exporter | none | partly | F (`main.py`) | where alerts go | — | §3.12; **the local half done in A5**: an internal `GET /metrics` (Prometheus text, bounded labels, no nginx route, 404 to proxied requests); alerting still needs the decision; **deferred, outside the current R5 target** (§3.13) **Closed by owner decision, 2026-12-01:** no alert destination; `/metrics` stays internal (§3.12). |
+| **R4.3b** SBOM, image signing | none | SBOM partly; signing no | CI, Ext | a signing identity and a registry | — | §3.12; **the SBOM half done in A3**: a CycloneDX 1.6 SBOM per built image in CI, validated and kept as an artifact; signing and publication still need the decision; **deferred, outside the current R5 target** (§3.13) **Closed by owner decision, 2026-12-01:** no registry publishing or signing; the SBOMs stay CI artifacts (§3.12). |
 | **R5** portfolio view, exports, payments, OTA import, sentiment, housekeeping | none | no | — | the audience (roadmap §5) | — | **decided 2026-11-25: Academic / Professional Portfolio** (§3.13). None of R5's features is built or required for that target; they stay listed, deferred |
 | **R6.1** consolidate the stage-snapshot documents | 36 files under `docs/` | yes | — | — | links resolve; doc tests pass | **done, literally** (2026-11-25; CI green, §4, the R6.1 row). In two parts. **A8** (`305f50c`, `b6c6c65`): [docs/README.md](README.md), one entry and one status per document; `scripts/doc_links.py`, every relative link and anchor and every document's reachability, in CI; 8 contradictions resolved and guarded. That alone met the row as an index, not as a merge — the deviation recorded in [project-completion-audit.md](project-completion-audit.md) §4.7 and [project-closure-audit.md](project-closure-audit.md) §4. **The literal merge** (2026-11-25, from `a3d996f`): the six superseded stage snapshots consolidated into three maintained documents — [architecture.md](architecture.md) (the backend at 3B.12, analytics at 3B.10, the statistical layer at 3B.11), the [database README](../database/README.md) (the Stage 2A design and the Stage 2B/2C build) and §5 of this file (the proposal) — and each old path a redirect with a section map, so the code comments and frozen records that cite them still resolve. The 15 frozen records are untouched, and no fingerprinted source changed |
 | **R6.2** README counts that cannot go stale | hand-maintained, and stale (`7984 backend tests`) | yes | — | — | a test computes each count from the code | **done in E3**: paths, operations, authenticated operations, tables, model modules (was stale: 15, really 17), migrations and head, approved values; test-suite sizes removed and forbidden |
@@ -83,6 +83,14 @@ you would have to do.
   parents are `2a14dc6` and the tested head `9102904`. No tag was made, and none is
   implied: which tag, and on which commit, is still this brief's open choice.
 
+**Decision record (2026-12-01).**
+
+- **Decision:** Tag `v2.0.0`, with GitHub release notes, on the final green `main`: the commit that merges this closure record. `v1.0.1` is not cut: v2.0 supersedes it.
+- **Status:** Decided.
+- **Decision authority:** Project owner.
+- **Date:** 2026-12-01.
+- **Outcome:** **Implemented by the tag.** `v1.0.0` stays where it is.
+
 ### 3.2 Docker Hub (R0.2)
 
 - **Choice:** a public pull-through mirror (no credentials), or authenticated Docker Hub pulls.
@@ -91,6 +99,14 @@ you would have to do.
   Authenticated pulls cover everything but need a Docker Hub account and two repository secrets.
 - **Recommended:** keep the mirror; add authenticated pulls only if a Hub outage recurs.
 - **Your action:** none, or create `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` secrets.
+
+**Decision record (2026-12-01).**
+
+- **Decision:** Keep the public mirror. No Docker Hub account and no secrets.
+- **Status:** Decided.
+- **Decision authority:** Project owner.
+- **Date:** 2026-12-01.
+- **Outcome:** R0.2 stays class 2: done for the jobs that pull in their steps; the `services:` containers' unauthenticated pulls are an accepted residual, and a recurring Hub outage would reopen it.
 
 ### 3.3 Dependabot activation (R0.4a)
 
@@ -121,6 +137,14 @@ you would have to do.
   exists). SMTP through any provider, configured by environment.
 - **Your action:** confirm the rule; provide a provider when deploying.
 
+**Decision record (2026-12-01).**
+
+- **Decision:** Not built for the portfolio target: no email provider, no reset flow, no deactivation endpoint.
+- **Status:** Decided.
+- **Decision authority:** Project owner.
+- **Date:** 2026-12-01.
+- **Outcome:** **Closed.** `is_active` is still enforced at login, refresh and session lookup, and the gap stays disclosed (closure audit G1). Production would reopen it, with the recommended rule: platform administrators deactivate, hotel owners remove membership.
+
 ### 3.5 Platform-administrator API (R1.3b)
 
 - **Choice:** may a platform administrator grant or revoke the capability for others over the
@@ -129,6 +153,14 @@ you would have to do.
   (E4) keeps it on the server.
 - **Recommended:** operator command only, as E4 builds.
 - **Your action:** none, unless you want the API.
+
+**Decision record (2026-12-01).**
+
+- **Decision:** Operator command only, as E4 built it.
+- **Status:** Decided.
+- **Decision authority:** Project owner.
+- **Date:** 2026-12-01.
+- **Outcome:** **Closed.** No API grants or revokes the capability, so a compromised administrator cannot create more.
 
 ### 3.6 Shared rate limiter (R1.4a)
 
@@ -139,6 +171,14 @@ you would have to do.
 - **Recommended:** PostgreSQL, when more than one worker is deployed.
 - **Your action:** say when the deployment will scale out.
 
+**Decision record (2026-12-01).**
+
+- **Decision:** One API worker, by design; the per-process limiter is the correct one for it.
+- **Status:** Decided.
+- **Decision authority:** Project owner.
+- **Date:** 2026-12-01.
+- **Outcome:** **Closed.** A shared limiter (PostgreSQL, as recommended) belongs to a deployment that scales out, which this target does not.
+
 ### 3.7 Data for the intelligence claims (R2.1)
 
 - **Choice:** a public dataset (licence permitting), or a pilot hotel's data under an agreement.
@@ -147,12 +187,28 @@ you would have to do.
 - **Recommended:** a pilot property, if one is available; otherwise the claims stay as stated.
 - **Your action:** provide a source and its permission.
 
+**Decision record (2026-12-01).**
+
+- **Decision:** The published, CC BY hotel-booking-demand dataset (Antonio, de Almeida & Nunes, *Data in Brief* 22, 2019; two Portuguese hotels, 2015–2017) is the evaluation source. No claim is made beyond it.
+- **Status:** Decided.
+- **Decision authority:** Project owner.
+- **Date:** 2026-12-01.
+- **Outcome:** **Decided.** R2.2 counts as done by it: the frozen hold-out and the hotel-transfer diagnostic already ran the protocols on that data. Every model's `claims` stay false, and the feasibility record's finding (no public multi-hotel alternative) stands.
+
 ### 3.8 Live copilot evaluation (R2.3)
 
 - **Choice:** a paid run of `scripts/copilot_live_eval.py`, and real hotel documents for 7.15.
 - **Consequences:** both are excluded by your evaluation constraints (local Ollama only).
 - **Recommended:** keep excluded until real documents exist; 7.15 cannot be decided without them.
 - **Your action:** approve spending and supply documents, or leave as is.
+
+**Decision record (2026-12-01).**
+
+- **Decision:** Local Ollama only. No paid live evaluation, and no real hotel documents.
+- **Status:** Decided.
+- **Decision authority:** Project owner.
+- **Date:** 2026-12-01.
+- **Outcome:** **Closed.** Stage 7.15 (pgvector) stays untriggered, because it cannot be assessed without real documents. The frozen local evaluations and their documented limits are what the target uses.
 
 ### 3.9 Room-status history (R3.1)
 
@@ -164,11 +220,27 @@ you would have to do.
 - **Recommended:** build it as its own stage once you rule on decision 6.
 - **Your action:** rule on decision 6.
 
+**Decision record (2026-12-01).**
+
+- **Decision:** Keep the current-inventory occupancy basis; no `room_blocks` table (decision 6 not taken up).
+- **Status:** Decided.
+- **Decision authority:** Project owner.
+- **Date:** 2026-12-01.
+- **Outcome:** **Closed.** Past occupancy figures do not shift, and every payload already states its basis.
+
 ### 3.10 FX (R3.4)
 
 - **Choice:** build a rate table and a which-day rule, or keep transaction currency only.
 - **Recommended:** keep (decision 14) unless a multi-currency property is a target.
 - **Your action:** none unless the audience needs it.
+
+**Decision record (2026-12-01).**
+
+- **Decision:** Transaction currency only (decision 14).
+- **Status:** Decided.
+- **Decision authority:** Project owner.
+- **Date:** 2026-12-01.
+- **Outcome:** **Closed.** Per-currency figures stay as they are.
 
 ### 3.11 Certificates and backups (R4.1)
 
@@ -176,12 +248,28 @@ you would have to do.
 - **Recommended:** at the first real deployment.
 - **Your action:** provide them then.
 
+**Decision record (2026-12-01).**
+
+- **Decision:** Not for the portfolio target: no public domain, CA account or off-site storage.
+- **Status:** Decided.
+- **Decision authority:** Project owner.
+- **Date:** 2026-12-01.
+- **Outcome:** **Closed.** CI keeps proving TLS and backup → restore locally; a real deployment would reopen it.
+
 ### 3.12 Metrics, alerts, SBOM, signing (R4.3)
 
 - **Choice:** where alerts are delivered; which registry images are published to and signed in.
 - **Consequences:** images are built and verified in CI but published nowhere, so signing has
   nothing to sign for anyone.
 - **Recommended:** decide with R4.1, at the first real deployment.
+
+**Decision record (2026-12-01).**
+
+- **Decision:** No alert destination, and no registry publishing or image signing.
+- **Status:** Decided.
+- **Decision authority:** Project owner.
+- **Date:** 2026-12-01.
+- **Outcome:** **Closed.** The local halves stay: the internal `/metrics` (A5) and validated CycloneDX SBOMs kept as CI artifacts (A3).
 
 ### 3.13 Product reach (R5)
 
@@ -281,6 +369,8 @@ presentation summary is not written.)
 | R5 decision | R5 decided by the project owner: **Academic / Professional Portfolio** (§3.13). Recorded with its scope, what it does not authorise and how it bears on the twelve open briefs; R5 and the twelve deferred rows marked in §2, none deleted. A scope decision: no implementation, no other decision taken; documentation and its tests only, no fingerprinted source | the commit that adds this row | that commit's own CI run |
 | A9 fix | the Analytics expenses-table clipping fixed (an in-scope R5 engineering item). Root cause: an unbreakable category cell (code + "Fixed cost" tag, ~175px) and a 340px grid minimum unrelated to the tables, so the table overflowed its card from 768 to 1440px (525px in 482px at 1440px on CI's data). Fix: the tag may wrap under its code; the cards share a line only when both tables fit (a wrapping flex row, no hard-coded width); on a phone the table scrolls in a focusable region named by its caption. The responsive audit's report-only probe became five gated table checks (375, 768, 1024, 1280, 1440px; fit from 768px, keyboard-scrolled below); mutation stage A9-fix, 16 recorded. Frontend and tests only, no fingerprinted source, no re-pin | the commit that adds this row | that commit's own CI run |
 | Demo walkthrough | the scripted end-to-end demo (an in-scope R5 documentation item): [demo-walkthrough.md](demo-walkthrough.md), from a fresh clone through the local or Docker stack and the synthetic demo seed, signing in, fourteen screens each with where, what, expected result and what it demonstrates, the technical evidence, and a safe reset. The local route was run end to end on 2026-11-27; the Docker route reuses CI's commands. Held to the code by `tests/backend/test_demo_walkthrough.py` and mutation stage `DW`. Documentation and tests only, no fingerprinted source, no re-pin | the commit that adds this row | that commit's own CI run |
+| R2.4 | the 14- and 28-day demand models served beside the 7-day one, one approved model per horizon; on-the-books held equal to the offline rule on PostgreSQL; accuracy per horizon; the image rebuilds and verifies both artifacts; the Analytics card offers 7, 14 and 28 days; mutation stage R2.4, 15 recorded: 1114 in all; the eighth §12.6 re-pin (`ci.yml`), results identical | `ffaed4b`, `ad466c0`, `73592cc`, `1313eeb` | PR #17 |
+| Closure decisions | the project owner's decisions of 2026-12-01 on the eleven open briefs recorded (§3.1–§3.12): R2.4 built, R0.1 released as `v2.0.0`, the rest closed with their reasons; no brief is open. The audits report implemented 59 / 71 and resolved 71 / 71 | this record | the closure PR |
 
 ## 5. The proposal as written on 2026-10-10
 

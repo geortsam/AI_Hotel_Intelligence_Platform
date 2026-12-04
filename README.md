@@ -27,7 +27,7 @@ and readable.
 with the window it covers; a period holding entries in more than one currency gets a banner
 listing them instead of a sum, because the platform never converts between them.</sub></div>
 
-> ### Current state: **V1 complete and verified; V2 complete through Stage 7.14**
+> ### Current state: **V1 complete and verified; V2 complete through Stage 7.14 and R2.4; every roadmap decision taken (implemented 59 / 71, resolved 71 / 71)**
 >
 > Eleven domains over a 29-table PostgreSQL 18.6 schema — hotels, room types, rooms, amenities,
 > guests, bookings, payments, reviews, the financial ledger, analytics and intelligence, plus the
@@ -426,7 +426,7 @@ one began.
 | 7.9–7.10 | Hotel knowledge documents searched with PostgreSQL full-text search, and grounded answers whose every citation is checked against what that request retrieved | **done** |
 | 7.11–7.13 | Copilot conversations (each caller's own, retention-bound), the deterministic attention list, and the copilot screen | **done** |
 | 7.14 | Three **offline** demand models at 7, 14 and 28 days, each measured beside its own baseline; none is served | **done** |
-| 7.15 | Vector retrieval (pgvector) — conditional, not triggered: it cannot be assessed without real hotel documents | not started — waits on decision R2.3 |
+| 7.15 | Vector retrieval (pgvector) — conditional, not triggered: it cannot be assessed without real hotel documents | not started — closed by the R2.3 decision (local Ollama only, no real documents) |
 | R0, R1 | Sharded CI, hashed Python locks, a Docker Hub mirror for the Docker jobs, Dependabot configuration (active on `main` since the merge of 2026-11-28); `HttpOnly` cookie sessions with refresh rotation and CSRF, an audited platform-administrator command, request-size limits, 429 declared on every limited route, IANA time zones | **done** (the rest waits on decisions) |
 | R2.4 | The 14- and 28-day models of Stage 7.14 served beside the 7-day model, one approved model per horizon, chosen on the Analytics screen; on-the-books held equal to the offline rule; accuracy per horizon ([docs/ml-serving.md §11](docs/ml-serving.md#11-three-horizons--r24)) | **done** |
 | R2.2, R2.2b | Frozen hold-out evaluation of the served model on the validation and test partitions it was never fitted on, and same-hotel controls for the cross-hotel experiment — both on the published hotel-booking dataset of the same two Portuguese hotels (2015–2017) it was trained on, not on the synthetic demo data; no generalisation to other hotels or production accuracy claimed — [docs/ml-frozen-holdout-evaluation.md](docs/ml-frozen-holdout-evaluation.md), [docs/ml-hotel-transfer-diagnostic.md](docs/ml-hotel-transfer-diagnostic.md) | **done** |
@@ -677,7 +677,7 @@ scanned.
 | `Frontend quality gates` | `npm ci`, the Vitest suite, both TypeScript projects, the production build |
 | `Docker runtime verification` | builds both images, **runs the real Compose stack**, and **backs it up and restores it** |
 | `Image reproducibility` | builds each image **twice with `--no-cache`** and requires every shipped file to be byte-identical; then catalogues both builds of each image with Syft 1.57.1 (checksum-verified) into a **CycloneDX 1.6 SBOM**, validates it against the schema, requires every locked backend package at its exact version and the pinned nginx, requires the two builds' SBOMs to list the same components, rejects any host path or credential in them, and keeps one SBOM per image as the `sbom-<run>-<attempt>` artifact ([`scripts/sbom_check.py`](scripts/sbom_check.py)) |
-| `Mutation checks` | re-applies the 1114 deliberate breaks the V2 stage reports recorded, in a throwaway copy, and requires each to fail its named tests (`python -m tests.mutation`; see [tests/README.md](tests/README.md#mutation-checks)) |
+| `Mutation checks` | re-applies the 1117 deliberate breaks the V2 stage reports recorded, in a throwaway copy, and requires each to fail its named tests (`python -m tests.mutation`; see [tests/README.md](tests/README.md#mutation-checks)) |
 | `Responsive audit` | builds and starts the Compose stack, seeds it with the synthetic demo data, and runs UI-10's **51 checks** (17 routes at 375, 768 and 1440px: no sideways scroll, no escaping element, exactly one `h1`) in the pinned Playwright image's Chromium; any failing check fails the run and is named. Five **table checks** fail it too: the Analytics breakdown tables at 375, 768, 1024, 1280 and 1440px must fit their cards from 768px, and on a phone may scroll only in a focusable region that the keyboard scrolls to the last column ([`frontend/e2e/`](frontend/e2e/)) |
 
 | Workflow | Job | What it runs |
@@ -985,7 +985,8 @@ left to be discovered.
   route template and status code, so no identifier or personal data can appear in it. nginx
   forwards only `/api/`, the API has no host port, and a request carrying a forwarding header
   gets the ordinary 404; CI proves all three on the real stack. It is not in the OpenAPI
-  document. Nothing scrapes it and no alert is sent: where alerts go is an open decision
+  document. Nothing scrapes it and no alert is sent: the project owner decided on 2026-12-01 that
+  this portfolio target has no alert destination
   ([docs/roadmap-v2.0-execution.md §3.12](docs/roadmap-v2.0-execution.md)).
 
 ### Operational
@@ -1030,8 +1031,9 @@ What remains genuinely missing is operational rather than functional:
   file or `ci.yml` fails the retrieval-pin gate until it is re-measured and re-pinned (§12.6
   of [the retrieval decision record](docs/retrieval-evaluation-decision.md)).
 - **No platform-administrator API.** Platform administration is granted and revoked by an
-  audited operator command; see [First run](#first-run). Who may do it through an API is an
-  open decision (R1.3b), so there is none.
+  audited operator command; see [First run](#first-run). The project owner decided on
+  2026-12-01 to keep it that way (R1.3b): an API would let a compromised administrator create
+  more.
 
 ### Known defects and gaps
 
