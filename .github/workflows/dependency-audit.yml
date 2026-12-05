@@ -56,12 +56,12 @@ jobs:
 
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           # The interpreter quality-gates runs, so the locks' environment markers are evaluated
           # as they are where the tests run. No pip cache: pip-audit would otherwise be handed
