@@ -21,6 +21,12 @@ updates:
     groups:
       python-backend:
         patterns: ["*"]
+    # anthropic stays on 0.x: the owner declined the 2.x major twice (PRs #15 and #25, 2026-12-04
+    # and 2026-12-05), because the evaluations run on local Ollama only. Minor and patch updates
+    # of anthropic, and every update of the other packages, still arrive.
+    ignore:
+      - dependency-name: anthropic
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: pip
     directory: /ml
@@ -39,6 +45,12 @@ updates:
     groups:
       frontend:
         patterns: ["*"]
+    # The owner declined the frontend majors twice (React 19, TypeScript 7, Vite 8, jsdom 31 and
+    # others: PRs #18 and #24, 2026-12-04 and 2026-12-05). Every package's major is ignored;
+    # minor and patch updates still arrive, as they did in PR #16.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /backend
@@ -48,6 +60,12 @@ updates:
     groups:
       backend-images:
         patterns: ["*"]
+    # The backend image stays on Python 3.14 (the Dockerfile claims 3.14.7): the owner declined
+    # 3.15 (PR #23, 2026-12-05). In the tag 3.14-slim, 3.15 is a minor update, so majors and
+    # minors are ignored; a new digest of 3.14-slim still arrives.
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: docker
     directory: /frontend

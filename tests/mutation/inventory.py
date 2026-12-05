@@ -11968,19 +11968,25 @@ STAGE_NGINX_PIN = [
 
 _PYD_CONFIG = ".github/dependabot.yml"
 _PYD_KILLER = (
-    "tests/backend/test_dependabot_config.py::"
-    "test_node_majors_are_ignored_for_the_frontend_image_and_nothing_else_is"
+    "tests/backend/test_dependabot_config.py::test_node_majors_are_ignored_for_the_frontend_image"
 )
 _PYD_RULE = (
     "    ignore:\n"
     "      - dependency-name: node\n"
     '        update-types: ["version-update:semver-major"]\n'
 )
+_PYD_NOTE = (
+    "Changed 2026-12-05, when the config gained three more ignore rules (stage DBI): the killer "
+    "was renamed from test_node_majors_are_ignored_for_the_frontend_image_and_nothing_else_is, "
+    "since the whole mapping is now held by DBI's test, and still holds the Node rule exactly."
+)
 
 
-def _pyd(number: int, breaks: str, old: str, new: str) -> Mutation:
+def _pyd(number: int, breaks: str, old: str, new: str, *, note: str = _PYD_NOTE) -> Mutation:
     """The Node-major ignore rule is removed, narrowed or widened; a pytest test must fail."""
-    return Mutation(f"PYD-M{number}", "PYD", breaks, one(_PYD_CONFIG, old, new), (_PYD_KILLER,))
+    return Mutation(
+        f"PYD-M{number}", "PYD", breaks, one(_PYD_CONFIG, old, new), (_PYD_KILLER,), note=note
+    )
 
 
 STAGE_PYTHON_BACKEND_UPDATE = [
@@ -11988,8 +11994,10 @@ STAGE_PYTHON_BACKEND_UPDATE = [
     _pyd(
         2,
         "only minor updates are ignored, so the Node major still arrives",
-        '"version-update:semver-major"',
-        '"version-update:semver-minor"',
+        '      - dependency-name: node\n        update-types: ["version-update:semver-major"]\n',
+        '      - dependency-name: node\n        update-types: ["version-update:semver-minor"]\n',
+        note=_PYD_NOTE + " Its anchor now includes the Node line: the bare update type is no "
+        "longer unique in the file.",
     ),
     _pyd(
         3,
@@ -12275,6 +12283,53 @@ STAGE_CLOSURE = [
 ]
 
 
+# --- DBI (2026-12-05): the updates the owner declined stay declined -------------------------------
+#
+# Dependabot re-proposed anthropic 2.x, the frontend majors and Python 3.15 a day after the owner
+# closed them (PRs #21-#25), because a closed grouped pull request does not stop the next one.
+# `.github/dependabot.yml` now ignores each; every mutation removes, widens or narrows one rule.
+
+_DBI_KILLER = (
+    "tests/backend/test_dependabot_config.py::"
+    "test_the_declined_updates_are_ignored_and_nothing_else_is"
+)
+
+
+def _dbi(number: int, breaks: str, old: str, new: str) -> Mutation:
+    """An ignore rule for a declined update is removed, narrowed or widened; pytest must fail."""
+    return Mutation(f"DBI-M{number}", "DBI", breaks, one(_PYD_CONFIG, old, new), (_DBI_KILLER,))
+
+
+STAGE_DEPENDABOT_IGNORES = [
+    _dbi(
+        1,
+        "the anthropic rule is gone, so Dependabot proposes anthropic 2.x again",
+        "    ignore:\n"
+        "      - dependency-name: anthropic\n"
+        '        update-types: ["version-update:semver-major"]\n',
+        "",
+    ),
+    _dbi(
+        2,
+        "every backend package's major is ignored, not only anthropic's",
+        "      - dependency-name: anthropic\n",
+        '      - dependency-name: "*"\n',
+    ),
+    _dbi(
+        3,
+        "only React's major is ignored, so TypeScript 7 and Vite 8 arrive again",
+        '      - dependency-name: "*"\n',
+        "      - dependency-name: react\n",
+    ),
+    _dbi(
+        4,
+        "only Python majors are ignored, so the 3.15 image arrives again",
+        '        update-types: ["version-update:semver-major", "version-update:semver-minor"]\n',
+        '        update-types: ["version-update:semver-major"]\n',
+    ),
+]
+
+
 MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_7_6,
     *STAGE_7_7,
@@ -12346,4 +12401,5 @@ MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_SQLALCHEMY_21,
     *STAGE_R24,
     *STAGE_CLOSURE,
+    *STAGE_DEPENDABOT_IGNORES,
 )
