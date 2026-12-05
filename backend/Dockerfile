@@ -76,7 +76,7 @@
 # and arm64 alike -- and the image's own config blob, fetched back BY that digest, reports
 # PYTHON_VERSION=3.14.7. Pinning it also pins the pip and setuptools the image ships, so neither
 # needs a pin of its own. docs/deployment/reproducibility.md records how to re-resolve it.
-FROM python:3.14-slim@sha256:cad9a2c871761c413caa6fdd6441c783451e740a48aaeba60ae62a8b53525ef6 AS base
+FROM python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
