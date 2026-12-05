@@ -108,19 +108,45 @@ def test_updates_are_weekly_grouped_and_limited(updates: list[dict[str, Any]]) -
         assert 1 <= int(entry["open-pull-requests-limit"]) <= 5, entry
 
 
-def test_node_majors_are_ignored_for_the_frontend_image_and_nothing_else_is(
-    updates: list[dict[str, Any]],
-) -> None:
-    """The owner kept Node 24 (2026-11-29); a closed grouped PR alone would be proposed again."""
-    ignored = {
+MAJOR = "version-update:semver-major"
+MINOR = "version-update:semver-minor"
+
+
+def ignored(updates: list[dict[str, Any]]) -> dict[tuple[str, str], list[dict[str, Any]]]:
+    return {
         (entry["package-ecosystem"], entry["directory"]): entry["ignore"]
         for entry in updates
         if "ignore" in entry
     }
-    assert ignored == {
-        ("docker", "/frontend"): [
-            {"dependency-name": "node", "update-types": ["version-update:semver-major"]}
-        ]
+
+
+def test_node_majors_are_ignored_for_the_frontend_image(updates: list[dict[str, Any]]) -> None:
+    """The owner kept Node 24 (2026-11-29); a closed grouped PR alone would be proposed again.
+
+    Only Node, and only its majors: nginx's updates, and Node's minors and patches, still arrive.
+    """
+    assert ignored(updates).get(("docker", "/frontend")) == [
+        {"dependency-name": "node", "update-types": [MAJOR]}
+    ]
+
+
+def test_the_declined_updates_are_ignored_and_nothing_else_is(
+    updates: list[dict[str, Any]],
+) -> None:
+    """Each rule is an update the owner declined, recorded where Dependabot would propose it again.
+
+    - Node majors for the frontend image (PRs #3 and #11, 2026-11-29);
+    - anthropic majors for the backend (PRs #15 and #25, 2026-12-04 and 2026-12-05);
+    - every frontend package's major (PRs #18 and #24, 2026-12-04 and 2026-12-05);
+    - Python majors and minors for the backend image, which stays on 3.14 (PR #23, 2026-12-05).
+
+    Anything wider would hide updates nobody declined, so the whole mapping is held exactly.
+    """
+    assert ignored(updates) == {
+        ("docker", "/frontend"): [{"dependency-name": "node", "update-types": [MAJOR]}],
+        ("pip", "/backend"): [{"dependency-name": "anthropic", "update-types": [MAJOR]}],
+        ("npm", "/frontend"): [{"dependency-name": "*", "update-types": [MAJOR]}],
+        ("docker", "/backend"): [{"dependency-name": "python", "update-types": [MAJOR, MINOR]}],
     }
 
 

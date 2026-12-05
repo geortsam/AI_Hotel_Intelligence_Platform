@@ -461,6 +461,7 @@ RECORDED_PER_STAGE = {
     "SA21": 2,
     "R2.4": 15,
     "CL": 3,
+    "DBI": 4,
 }
 
 
