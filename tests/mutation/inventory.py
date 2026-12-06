@@ -12332,8 +12332,7 @@ STAGE_DEPENDABOT_IGNORES = [
     _dbi(
         5,
         "the vitest rule is gone, so Dependabot proposes vitest 5.1 again",
-        "      - dependency-name: vitest\n"
-        '        update-types: ["version-update:semver-minor"]\n',
+        '      - dependency-name: vitest\n        update-types: ["version-update:semver-minor"]\n',
         "",
     ),
     _dbi(
@@ -12346,8 +12345,7 @@ STAGE_DEPENDABOT_IGNORES = [
     _dbi(
         7,
         "vitest's patches are ignored too, though nobody declined them",
-        "      - dependency-name: vitest\n"
-        '        update-types: ["version-update:semver-minor"]\n',
+        '      - dependency-name: vitest\n        update-types: ["version-update:semver-minor"]\n',
         "      - dependency-name: vitest\n"
         '        update-types: ["version-update:semver-minor", "version-update:semver-patch"]\n',
     ),
