@@ -242,8 +242,15 @@ from `scripts/dependency_audit_requirements.txt`). It is installed only into the
 venv:
 
 ```bash
-uv pip compile scripts/dependency_audit_requirements.txt --universal --python-version 3.14 --generate-hashes --exclude-newer 2026-11-10T00:00:00Z -o scripts/dependency_audit_lock.txt
+uv pip compile scripts/dependency_audit_requirements.txt --universal --python-version 3.14 --generate-hashes --exclude-newer 2026-12-05T13:00:00Z -o scripts/dependency_audit_lock.txt
 ```
+
+The cutoff was 2026-11-10 until 2026-12-06. That lock pinned `filelock` 4.2.10 (pulled in by
+`cachecontrol`), and thirty low-severity advisories against it, published on 2026-12-04 and fixed in
+4.3.0, turned the scan red on every branch. The lock was regenerated from scratch at the backend
+locks' cutoff (2026-12-05T13:00:00Z): `filelock` 4.3.3, and eight other scanner dependencies moved
+with it. `pip-audit` stays at 2.10.1. The scanner lock is not a retrieval-fingerprint input, so
+the move needed no re-pin.
 
 The scan moved to a workflow of its own, `.github/workflows/dependency-audit.yml`, in the A2
 trigger correction, so it runs on every push to any branch rather than only where `ci.yml` runs.
