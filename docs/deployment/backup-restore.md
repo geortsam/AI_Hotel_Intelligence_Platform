@@ -14,7 +14,7 @@ a restore, and CI runs both halves on every push — see [§5](#5-what-ci-proves
 ## 2. Scope and limitations
 
 **In scope:** a logical backup of one PostgreSQL database with `pg_dump`, and a verified restore
-into a separate PostgreSQL 18.6 instance with `pg_restore`.
+into a separate PostgreSQL 18.7 instance with `pg_restore`.
 
 **Not in scope, and not automated by this project:**
 
@@ -39,7 +39,7 @@ strategy.** Nothing in this repository can undo it. `down` without `-v` keeps th
 - Somewhere to put the archive that is **not** the same disk as the database volume. A backup
   that dies with the host it protects is not a backup.
 
-`pg_dump` and `pg_restore` ship inside the `postgres:18.6-alpine` image, so nothing needs to be
+`pg_dump` and `pg_restore` ship inside the `postgres:18.7-alpine` image, so nothing needs to be
 installed on the host. Their versions are printed by the CI gate on every run; running the tools
 from inside the container also guarantees they match the server version exactly.
 
@@ -108,7 +108,7 @@ disposable stack, and fails the build if any part of it does not hold:
    md5 digests over the populated tables.
 3. Takes a `--format=custom` dump, asserts it is non-trivially sized, and asserts
    `pg_restore --list` succeeds and names the expected tables.
-4. Starts a **separate** `postgres:18.6-alpine` container and restores into it with
+4. Starts a **separate** `postgres:18.7-alpine` container and restores into it with
    `pg_restore --exit-on-error --no-owner --no-privileges`.
 5. Re-runs the identical fact query against the restored database and requires the two outputs
    to be **identical, byte for byte**.
@@ -130,7 +130,7 @@ on.
 docker run -d --name pg-restore-rehearsal \
   -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" \
   -e POSTGRES_DB=hotel_restore \
-  postgres:18.6-alpine
+  postgres:18.7-alpine
 ```
 
 Wait for it, then restore:

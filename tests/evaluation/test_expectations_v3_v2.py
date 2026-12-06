@@ -92,16 +92,18 @@ ARTIFACT_DIGESTS = {
 #: reading the version from frontend/Dockerfile, and from CI run 46271441228
 #: (`retrieval-eval-46271441228-1`, `689fd0a`) after the python-backend update regenerated both
 #: Python locks, and from CI run 47242363551 (`retrieval-eval-47242363551-1`, `73592cc`) after
-#: R2.4's Docker checks of the 14- and 28-day models changed ci.yml, each time with the measured
-#: sections unchanged. Both
+#: R2.4's Docker checks of the 14- and 28-day models changed ci.yml, and from CI run 47663480396
+#: (`retrieval-eval-47663480396-1`, `84ab7ea`) after the combined dependency update moved ci.yml,
+#: both Python locks and the interpreter to 3.14.10, each time with the measured sections
+#: unchanged. Both
 #: files are absent until pinned, then present together with exactly these bytes (`-text`, so not
 #: LF-normalised); a re-pin updates them here.
 PINNED_RETRIEVAL_V2 = {
     "retrieval_report_v2.json": (
-        "4dd507b48fe2e3eeacc13e501ff18701ff8effe2ef57bdc886c9958293335a7a"
+        "7bfb51b533575f8189189e38e263d5effbf78c29842ac7a8d0874b6b3f9ef3c6"
     ),
     "retrieval_report_v2.environment.json": (
-        "299acc45cf8678487b311469a8860b5b3a42e4ef9758a99ad27b3c5efd1567b0"
+        "eab6102ea01b1877f9bd0aba60345a20087f69060477ea354d6849e0c3c4748d"
     ),
 }
 

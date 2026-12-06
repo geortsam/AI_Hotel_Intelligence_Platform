@@ -71,7 +71,7 @@ IMAGE_ENVIRONMENT: dict[str, str] = {
     "platform_python_implementation": "CPython",
     "implementation_name": "cpython",
     "python_version": "3.14",
-    "python_full_version": "3.14.7",
+    "python_full_version": "3.14.10",
 }
 
 #: Environment variable names whose values are credentials.

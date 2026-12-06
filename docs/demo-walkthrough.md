@@ -79,9 +79,9 @@ Windows, use Git Bash and `.venv/Scripts/python.exe`; on macOS or Linux, use `.v
 | Needed for | What | Version used here |
 |---|---|---|
 | Both routes | Git | any |
-| Route A | Python | 3.14.7 (the floor is 3.12) |
+| Route A | Python | 3.14.10 (the floor is 3.12) |
 | Route A | Node.js and npm | Node 24.21.0, npm 11 |
-| Route A | A PostgreSQL server you control | 18.6. The schema needs a real PostgreSQL: there is no SQLite fallback |
+| Route A | A PostgreSQL server you control | 18.6 or 18.7. The schema needs a real PostgreSQL: there is no SQLite fallback |
 | Route B | Docker with Compose, and OpenSSL for a local certificate | Compose v2 |
 | Optional, Route A only | [Ollama](https://ollama.com/) running on the same machine, with a model pulled | `qwen3.5:4b` is the default model name |
 
