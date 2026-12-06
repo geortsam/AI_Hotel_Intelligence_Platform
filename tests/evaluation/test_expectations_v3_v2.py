@@ -94,16 +94,17 @@ ARTIFACT_DIGESTS = {
 #: Python locks, and from CI run 47242363551 (`retrieval-eval-47242363551-1`, `73592cc`) after
 #: R2.4's Docker checks of the 14- and 28-day models changed ci.yml, and from CI run 47663480396
 #: (`retrieval-eval-47663480396-1`, `84ab7ea`) after the combined dependency update moved ci.yml,
-#: both Python locks and the interpreter to 3.14.10, each time with the measured sections
-#: unchanged. Both
+#: both Python locks and the interpreter to 3.14.10, and from CI run 47702510330
+#: (`retrieval-eval-47702510330-1`, `bc3de7a`) after Dependabot's #33 regenerated both Python
+#: locks, each time with the measured sections unchanged. Both
 #: files are absent until pinned, then present together with exactly these bytes (`-text`, so not
 #: LF-normalised); a re-pin updates them here.
 PINNED_RETRIEVAL_V2 = {
     "retrieval_report_v2.json": (
-        "7bfb51b533575f8189189e38e263d5effbf78c29842ac7a8d0874b6b3f9ef3c6"
+        "ef0fd0fc346e2d51f64655be411ad735989c883ca6acc769b83128d9cecc152f"
     ),
     "retrieval_report_v2.environment.json": (
-        "eab6102ea01b1877f9bd0aba60345a20087f69060477ea354d6849e0c3c4748d"
+        "b8700f2ea24d930e4e481671dd3c85ce3717d6ffc06b6c0cf3636f95f051db6f"
     ),
 }
 

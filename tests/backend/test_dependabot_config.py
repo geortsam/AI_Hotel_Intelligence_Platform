@@ -138,14 +138,20 @@ def test_the_declined_updates_are_ignored_and_nothing_else_is(
     - Node majors for the frontend image (PRs #3 and #11, 2026-11-29);
     - anthropic majors for the backend (PRs #15 and #25, 2026-12-04 and 2026-12-05);
     - every frontend package's major (PRs #18 and #24, 2026-12-04 and 2026-12-05);
-    - Python majors and minors for the backend image, which stays on 3.14 (PR #23, 2026-12-05).
+    - Python majors and minors for the backend image, which stays on 3.14 (PR #23, 2026-12-05);
+    - vitest and @vitest/coverage-v8 minors, which stay on 5.0.x (PRs #5, #29 and #32, the last
+      on 2026-12-06); their patches still arrive.
 
     Anything wider would hide updates nobody declined, so the whole mapping is held exactly.
     """
     assert ignored(updates) == {
         ("docker", "/frontend"): [{"dependency-name": "node", "update-types": [MAJOR]}],
         ("pip", "/backend"): [{"dependency-name": "anthropic", "update-types": [MAJOR]}],
-        ("npm", "/frontend"): [{"dependency-name": "*", "update-types": [MAJOR]}],
+        ("npm", "/frontend"): [
+            {"dependency-name": "*", "update-types": [MAJOR]},
+            {"dependency-name": "vitest", "update-types": [MINOR]},
+            {"dependency-name": "@vitest/coverage-v8", "update-types": [MINOR]},
+        ],
         ("docker", "/backend"): [{"dependency-name": "python", "update-types": [MAJOR, MINOR]}],
     }
 
