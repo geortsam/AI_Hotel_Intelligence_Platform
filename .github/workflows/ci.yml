@@ -158,6 +158,11 @@ jobs:
         # This is the Debian image, NOT the Alpine one the deployment runs -- the two have
         # different digests and that is correct. The deployment pins its own in
         # docker-compose.yml.
+        #
+        # Since 2026-12-06 they also differ by a patch release: the deployment runs 18.7 (and so
+        # do the Compose jobs below), while this stays on 18.6. The retrieval measurement and the
+        # copilot snapshot (gate 3) record this server's `server_version_num`, so moving it means
+        # regenerating that snapshot against a live 18.7 server, not editing a number.
         image: postgres:18.6@sha256:4ef4dbc939d61acea57712655ddb4b4ab27419c913f94cca0cd57cb3ea3c2280
         env:
           POSTGRES_DB: hotel_intelligence_test
@@ -183,11 +188,11 @@ jobs:
           # older interpreter.
           #
           # Exact patch as of Stage 5.38, and it is the same interpreter the API image now ships:
-          # backend/Dockerfile pins python:3.14-slim by a digest whose config reports 3.14.7.
+          # backend/Dockerfile pins python:3.14-slim by a digest whose config reports 3.14.10.
           # '3.14' floated, so on any given day the tests and the image could be two different
           # interpreters while both called themselves 3.14 -- which is the whole failure mode
           # "CI runs what ships" is meant to exclude. Bump this and that digest together.
-          python-version: '3.14.7'
+          python-version: '3.14.10'
           cache: pip
           cache-dependency-path: backend/requirements-dev-lock.txt
 
@@ -203,7 +208,7 @@ jobs:
         # scikit-learn as backend/requirements.txt (`test_the_two_declarations_of_scikit_learn_agree`
         # asserts they never disagree), and compiling the lock from it is what proves the offline
         # declaration resolves; "Verify the dependency locks" below asserts its pin is in the lock.
-        # Installing it here is what makes "scikit-learn 1.9.1 works on Python 3.14.7" a verified
+        # Installing it here is what makes "scikit-learn 1.9.1 works on Python 3.14.10" a verified
         # fact rather than a classifier's claim, and lets the Stage 6.3 tests run for real.
         run: |
           python -m pip install --upgrade pip
@@ -571,7 +576,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: '3.14.7'
+          python-version: '3.14.10'
           cache: pip
           cache-dependency-path: backend/requirements-dev-lock.txt
 
@@ -614,7 +619,7 @@ jobs:
   #
   #     db healthy -> migrate exits 0 -> api healthy -> frontend healthy
   #
-  # -- and then the properties that chain is supposed to deliver: PostgreSQL 18.6, Alembic at
+  # -- and then the properties that chain is supposed to deliver: PostgreSQL 18.7, Alembic at
   # 0009, the SPA fallback, the /api proxy, secret isolation, an unpublished database, and the
   # gate that stops the API serving against an unmigrated schema.
   #
@@ -843,13 +848,13 @@ jobs:
           # Two assertions where there was one, and together they are STRICTER than the equality
           # they replace. Stage 5.38 appended a digest to this reference, which
           # `== "postgres:18.6-alpine"` rejected -- correctly, having been told the image must be
-          # exactly that string. Splitting it keeps the tag pinned to 18.6-alpine AND
+          # exactly that string. Splitting it keeps the tag pinned to 18.7-alpine AND
           # additionally requires the digest that makes it immutable, rather than loosening the
           # comparison so any suffix slips through.
           db_image = svc["db"]["image"]
-          check("db tag is postgres:18.6-alpine", db_image.split("@")[0] == "postgres:18.6-alpine")
+          check("db tag is postgres:18.7-alpine", db_image.split("@")[0] == "postgres:18.7-alpine")
           check("db image is pinned by digest",
-                re.fullmatch(r"postgres:18\.6-alpine@sha256:[0-9a-f]{64}", db_image) is not None)
+                re.fullmatch(r"postgres:18\.7-alpine@sha256:[0-9a-f]{64}", db_image) is not None)
           check("db publishes no host port", not svc["db"].get("ports"))
           check("db has a healthcheck", "healthcheck" in svc["db"])
 
@@ -1199,8 +1204,8 @@ jobs:
           version="$(dc exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc 'SELECT version()')"
           echo "$version"
           case "$version" in
-            "PostgreSQL 18.6"*) echo "  OK   PostgreSQL 18.6" ;;
-            *) echo "::error::expected PostgreSQL 18.6, got: $version"; exit 1 ;;
+            "PostgreSQL 18.7"*) echo "  OK   PostgreSQL 18.7" ;;
+            *) echo "::error::expected PostgreSQL 18.7, got: $version"; exit 1 ;;
           esac
 
           echo "--- host publication ---"
@@ -3743,8 +3748,8 @@ jobs:
           echo "--- the interpreter the backend image ships ---"
           got="$(docker run --rm --entrypoint python "$TAG_A" -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')"
           echo "  python: $got"
-          [ "$got" = "3.14.7" ] || {
-            echo "::error::the backend image ships Python $got, but the pin claims 3.14.7"; exit 1; }
+          [ "$got" = "3.14.10" ] || {
+            echo "::error::the backend image ships Python $got, but the pin claims 3.14.10"; exit 1; }
           echo "  OK   and it is the exact version actions/setup-python installs for the quality gates"
 
           echo "--- the nginx the frontend image ships ---"
@@ -3781,7 +3786,7 @@ jobs:
         uses: actions/setup-python@v6
         with:
           # The interpreter scripts/sbom_lock.txt was resolved for. No cache.
-          python-version: '3.14.7'
+          python-version: '3.14.10'
 
       - name: Install Syft and the SBOM checker
         env:
@@ -3939,8 +3944,8 @@ jobs:
       POSTGRES_DB: hotel_intelligence_ui
       HTTP_PORT: '28080'
       HTTPS_PORT: '28443'
-      # Pinned by digest, like every external image; v1.65.0 is playwright-core's version.
-      PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
+      # Pinned by digest, like every external image; v1.65.2 is playwright-core's version.
+      PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
       # scripts/seed_demo.py's default owner, under example.com (RFC 2606).
       DEMO_OWNER_EMAIL: demo.owner@example.com
 

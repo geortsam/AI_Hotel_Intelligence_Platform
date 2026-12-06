@@ -13,9 +13,9 @@ of the 7-, 14- and 28-day horizons, with their predictions persisted and readabl
 · V1 is tagged [`v1.0.0`](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/releases/tag/v1.0.0)
 
 [![CI](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/Python-3.14.7-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.14.10-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.165.0-009688?logo=fastapi&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18.6-4169E1?logo=postgresql&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18.7-4169E1?logo=postgresql&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker%20Compose-runtime--verified-2496ED?logo=docker&logoColor=white)
@@ -335,7 +335,7 @@ Full detail, including the rules later stages must follow:
 | Backend | Python 3.14, FastAPI, Uvicorn | Async HTTP API, OpenAPI generated from types |
 | Validation | Pydantic v2, pydantic-settings | Request/response schemas, environment config |
 | ORM | SQLAlchemy 2.0 | Data mapping across 18 model modules |
-| Database | PostgreSQL 18.6 | System of record. No SQLite fallback — the schema needs exclusion constraints, deferred triggers and generated columns |
+| Database | PostgreSQL 18.7 (the Compose stack; the pytest suite runs 18.6) | System of record. No SQLite fallback — the schema needs exclusion constraints, deferred triggers and generated columns |
 | Migrations | Alembic | 23 linear revisions, head `0023_auth_sessions` |
 | Auth | argon2-cffi, PyJWT | Argon2id hashing, HS256 access tokens |
 | Frontend | React 18, TypeScript 5.9, Vite 6 | Dashboard SPA, route-level code splitting |
@@ -346,7 +346,7 @@ Full detail, including the rules later stages must follow:
 
 `pyproject.toml` declares `requires-python = ">=3.12"` as the supported floor, and ruff and mypy
 target `py312` so the gates reject anything that would break it. What actually runs — in CI and
-in the API image — is **3.14.7**.
+in the API image — is **3.14.10** (3.14.7 until 2026-12-06).
 
 `ml/requirements-ml.txt` pins **scikit-learn** for the offline work in `ml/`, and since Stage
 6.7 `backend/requirements.txt` pins the same version — `1.9.1` — so the model is served by the
@@ -693,7 +693,7 @@ scanned.
 
 The third job is the one worth knowing about. It is not a lint of the YAML: it starts the
 stack in a disposable, run-scoped Compose project and asserts, among other things, that
-PostgreSQL reports 18.6, that `migrate` exits 0 and leaves the schema at `0015`, that the API
+PostgreSQL reports 18.7, that `migrate` exits 0 and leaves the schema at `0015`, that the API
 and frontend both become healthy, that nginx serves the SPA at `/`, `/bookings`, `/reviews`
 and `/intelligence`, that `/api/v1/` is proxied through to FastAPI while an unknown `/api/`
 path still returns a real 404 rather than the SPA, that `SECRET_KEY` and `POSTGRES_PASSWORD`
@@ -705,7 +705,7 @@ It then replaces the API container outright and requires the **same** nginx — 
 same master pid, never restarted — to keep serving HTTPS and to reach the replacement, with TLS,
 the forwarded-proto trust chain, every security header and the exposure boundary re-asserted
 afterwards; see [docs/deployment/robustness.md](docs/deployment/robustness.md). Finally it seeds
-data through the real API, takes a `pg_dump`, restores it into a **separate** PostgreSQL 18.6
+data through the real API, takes a `pg_dump`, restores it into a **separate** PostgreSQL 18.7
 instance, and requires the restored database to match the source byte for byte and to serve the
 application — see [docs/deployment/backup-restore.md](docs/deployment/backup-restore.md).
 Everything is torn down afterwards, volumes included.
@@ -1003,7 +1003,7 @@ What remains genuinely missing is operational rather than functional:
 - **Backup and restore are documented and runtime-verified, but not automated.**
   [docs/deployment/backup-restore.md](docs/deployment/backup-restore.md) is the procedure, and CI
   proves it on every push: it dumps a seeded database, restores into a *separate* PostgreSQL
-  18.6 instance, requires the restored data to match the source byte for byte, and requires the
+  18.7 instance, requires the restored data to match the source byte for byte, and requires the
   real API to serve from the result. What is **not** automated is scheduling, off-host storage,
   encryption, retention and point-in-time recovery — taking a backup remains a deliberate
   operator action. `docker compose down -v` still destroys the volume permanently.

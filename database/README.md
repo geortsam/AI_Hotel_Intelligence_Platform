@@ -57,8 +57,9 @@ it creates no table and replaces the body of the trigger function `0013` created
 on first cluster creation; nothing is delegated to it today, because migration `0001` creates the
 `btree_gist` extension itself.
 
-**PostgreSQL 18.6** is the verified version: CI runs it, the development machine runs it, and
-`docker-compose.yml` pins `postgres:18.6-alpine`. The schema uses PostgreSQL-specific features
+**PostgreSQL 18** is the verified major version. The pytest suite runs 18.6 in CI and on the
+development machine; `docker-compose.yml` pins `postgres:18.7-alpine` (18.6 until 2026-12-06),
+which CI's Compose jobs run. The schema uses PostgreSQL-specific features
 deliberately -- identity columns, stored generated columns, `EXCLUDE USING gist`, JSONB -- so it
 is not portable to SQLite and is not intended to be.
 

@@ -66,7 +66,7 @@ jobs:
           # The interpreter quality-gates runs, so the locks' environment markers are evaluated
           # as they are where the tests run. No pip cache: pip-audit would otherwise be handed
           # a cache of earlier advisory answers.
-          python-version: '3.14.7'
+          python-version: '3.14.10'
 
       - name: Set up Node.js
         uses: actions/setup-node@v6

@@ -10545,9 +10545,9 @@ STAGE_A9 = [
     _a9_ci(
         11,
         "the browser image is no longer pinned by digest",
-        "      PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:"
-        "9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe\n",
-        "      PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.0-noble\n",
+        "      PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:"
+        "d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5\n",
+        "      PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.2-noble\n",
         "test_the_browser_image_is_pinned_by_digest_at_the_lockfiles_playwright",
     ),
     _a9_ci(

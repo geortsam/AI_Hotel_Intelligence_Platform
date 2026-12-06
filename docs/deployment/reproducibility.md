@@ -30,11 +30,16 @@ resolution; the digest is the pin.
 
 | Where | Reference | Carries |
 |---|---|---|
-| `backend/Dockerfile` | `python:3.14-slim@sha256:cad9a2c8…` | Python 3.14.7 |
+| `backend/Dockerfile` | `python:3.14-slim@sha256:f57c4c23…` | Python 3.14.10 |
 | `frontend/Dockerfile` | `node:24-alpine@sha256:50c8e8ca…` | Node 24.21.0 |
 | `frontend/Dockerfile` | `nginx:1.31-alpine@sha256:7fc0fb4a…` | nginx 1.31.10 |
-| `docker-compose.yml` | `postgres:18.6-alpine@sha256:d3e1620b…` | PostgreSQL 18.6 |
+| `docker-compose.yml` | `postgres:18.7-alpine@sha256:0115267a…` | PostgreSQL 18.7 |
 | `.github/workflows/ci.yml` | `postgres:18.6@sha256:4ef4dbc9…` | PostgreSQL 18.6-1.pgdg13+2 |
+
+Since 2026-12-06 the two PostgreSQL images differ by a patch release. The deployment and CI's
+Compose jobs run 18.7 (Dependabot's PR #28); the pytest suite and the retrieval measurement stay
+on 18.6, because the pinned copilot snapshot records that server's `server_version_num` and can
+only be regenerated against a live 18.7 server.
 
 The `image-reproducibility` CI job **asserts** all five are digest-pinned, and counts the
 references it found so that a pattern matching nothing cannot pass the check in silence.
@@ -81,7 +86,9 @@ registry.
 
 Four thousand tests ran on one interpreter and production ran another. Stage 5.38 moved the
 image to 3.14.7 and pinned `actions/setup-python` to the same `3.14.7`, so "CI runs what ships"
-is now literally true rather than approximately.
+is now literally true rather than approximately. On 2026-12-06 both moved together to 3.14.10:
+the new `3.14-slim` digest came from Dependabot's PR #27, was checked against the registry (its
+config reports `PYTHON_VERSION=3.14.10`), and every `python-version` in the workflows followed.
 
 `pyproject.toml`'s `requires-python = ">=3.12"`, ruff's `target-version = "py312"` and mypy's
 `python_version = "3.12"` are **unchanged**. They are the floor of supported syntax — they make
@@ -146,6 +153,20 @@ Vite 6.
   `mcr.microsoft.com/playwright:v1.65.0-noble`, pinned by digest in `.github/workflows/ci.yml`, and
   a test requires the two versions to match. Moving it means changing `ci.yml`, a fingerprinted
   retrieval input, which forces a §12.6 re-pin. It belongs with the next approved `ci.yml` change.
+  That change came on 2026-12-06 (below).
+
+**Dependabot's frontend PR #29 (2026-12-05), taken on 2026-12-06** with the other three open
+updates in one pull request and one re-pin:
+
+| Package | From | To | Kind |
+|---|---|---|---|
+| `lucide-react` | 1.82.0 | 1.86.0 | minor |
+| `@testing-library/user-event` | 14.6.13 | 14.6.14 | patch |
+| `jsdom` | 30.0.1 | 30.1.3 | minor; its own dependencies move with it, some by a major (`data-urls` 8, `tr46` 7, `whatwg-url` 17.3, `@asamuzakjp/dom-selector` 10). jsdom is the environment of every Vitest test, so the whole frontend suite exercises them |
+| `playwright-core` | 1.65.0 | 1.65.2 | patch, still pinned exactly; the browser image moved with it to `mcr.microsoft.com/playwright:v1.65.2-noble`, pinned by the digest the registry reports for that tag |
+
+`vitest` and `@vitest/coverage-v8` stay at 5.0.5, for the reason given above: #29 proposed
+5.1.2 again, and nothing in CI would test the coverage major it brings.
 
 ### The transitive gap — closed in R0.4
 
@@ -177,8 +198,8 @@ version that generated the current files; install it anywhere, e.g. `pip install
 a separate environment). Runtime first, because the dev lock is constrained by it:
 
 ```bash
-uv pip compile backend/requirements.txt --universal --python-version 3.14 --generate-hashes --exclude-newer 2026-11-28T14:00:00Z -o backend/requirements-lock.txt
-uv pip compile backend/requirements-dev.txt ml/requirements-ml.txt --constraint backend/requirements-lock.txt --universal --python-version 3.14 --generate-hashes --exclude-newer 2026-11-28T14:00:00Z -o backend/requirements-dev-lock.txt
+uv pip compile backend/requirements.txt --universal --python-version 3.14 --generate-hashes --exclude-newer 2026-12-05T13:00:00Z -o backend/requirements-lock.txt
+uv pip compile backend/requirements-dev.txt ml/requirements-ml.txt --constraint backend/requirements-lock.txt --universal --python-version 3.14 --generate-hashes --exclude-newer 2026-12-05T13:00:00Z -o backend/requirements-dev-lock.txt
 ```
 
 `--exclude-newer` is what makes regeneration reproducible: it ignores anything published after
@@ -187,7 +208,11 @@ releases, add `--upgrade` for that one regeneration (uv otherwise keeps the vers
 the output file), and review the lock diff.
 
 The R0.4 locks used the moment of CI run 38091107832's install, so they pinned exactly the 55
-packages that run resolved — nothing was upgraded by locking. The cutoff moved once since, on
+packages that run resolved — nothing was upgraded by locking. The cutoff moved a second time on
+2026-12-06, to 2026-12-05T13:00:00Z, for Dependabot's PR #30 (`uvicorn` 0.55.0, `httpx` 0.29.0,
+`coverage` 7.18.0, and `narwhals` 2.30.0 and `opentelemetry-api` 1.45.3 underneath). Regenerated
+with the commands above, without `--upgrade`, from its locks, uv reproduced them exactly: the
+same 40 and 57 entries, the same hashes, only the header's cutoff different. The first move was on
 2026-11-29, to take Dependabot's python-backend update (its PR #6). Dependabot had bumped the
 pins but rewritten the locks itself, and pip refused them in `--require-hashes` mode: FastAPI
 0.165 requires `opentelemetry-api`, which its locks did not list. Regenerated with the commands

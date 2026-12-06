@@ -60,7 +60,7 @@ updates:
     groups:
       backend-images:
         patterns: ["*"]
-    # The backend image stays on Python 3.14 (the Dockerfile claims 3.14.7): the owner declined
+    # The backend image stays on Python 3.14 (the Dockerfile claims 3.14.10): the owner declined
     # 3.15 (PR #23, 2026-12-05). In the tag 3.14-slim, 3.15 is a minor update, so majors and
     # minors are ignored; a new digest of 3.14-slim still arrives.
     ignore:

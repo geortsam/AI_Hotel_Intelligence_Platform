@@ -1098,7 +1098,7 @@ Docker Compose defines four services:
 
 | Service | Image | Role |
 |---|---|---|
-| `db` | `postgres:18.6-alpine` | The database. Not published to the host. |
+| `db` | `postgres:18.7-alpine` | The database. Not published to the host. |
 | `migrate` | the API image | One-shot `alembic upgrade head`, then exits. |
 | `api` | built from `backend/Dockerfile` | uvicorn, running as non-root `appuser`. |
 | `frontend` | built from `frontend/Dockerfile` | nginx serving the built SPA and proxying `/api/`. |
