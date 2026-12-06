@@ -48,9 +48,17 @@ updates:
     # The owner declined the frontend majors twice (React 19, TypeScript 7, Vite 8, jsdom 31 and
     # others: PRs #18 and #24, 2026-12-04 and 2026-12-05). Every package's major is ignored;
     # minor and patch updates still arrive, as they did in PR #16.
+    # vitest and @vitest/coverage-v8 also stay on 5.0.x: 5.1.2 takes the coverage libraries to a
+    # new major (@vitest/istanbul-lib-* 1.0.2 -> 2.1.1) that nothing in CI runs. The owner kept
+    # 5.0.5 three times (PRs #5, #29 and #32, the last on 2026-12-06), so their minors are
+    # ignored too; their patches still arrive.
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      - dependency-name: vitest
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "@vitest/coverage-v8"
+        update-types: ["version-update:semver-minor"]
 
   - package-ecosystem: docker
     directory: /backend

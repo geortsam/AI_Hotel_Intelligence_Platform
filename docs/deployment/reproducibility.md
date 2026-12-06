@@ -168,6 +168,12 @@ updates in one pull request and one re-pin:
 `vitest` and `@vitest/coverage-v8` stay at 5.0.5, for the reason given above: #29 proposed
 5.1.2 again, and nothing in CI would test the coverage major it brings.
 
+**Dependabot's frontend PR #32 (2026-12-06)** proposed 5.1.2 a third time, beside `lucide-react`
+1.86.0 → 1.87.0. Only `lucide-react` was taken (the version #32 proposed, same integrity hash; npm
+would have resolved `^1.87.0` to 1.88.0). `.github/dependabot.yml` now also ignores the minor
+updates of `vitest` and `@vitest/coverage-v8`, so 5.1 is no longer proposed; their 5.0.x patches
+still arrive, and `tests/backend/test_dependabot_config.py` holds the rule exactly.
+
 ### The transitive gap — closed in R0.4
 
 Until R0.4, `requirements.txt` pinned only the direct dependencies, and pip resolved what *they*
@@ -212,7 +218,10 @@ packages that run resolved — nothing was upgraded by locking. The cutoff moved
 2026-12-06, to 2026-12-05T13:00:00Z, for Dependabot's PR #30 (`uvicorn` 0.55.0, `httpx` 0.29.0,
 `coverage` 7.18.0, and `narwhals` 2.30.0 and `opentelemetry-api` 1.45.3 underneath). Regenerated
 with the commands above, without `--upgrade`, from its locks, uv reproduced them exactly: the
-same 40 and 57 entries, the same hashes, only the header's cutoff different. The first move was on
+same 40 and 57 entries, the same hashes, only the header's cutoff different. Dependabot's
+PR #33 (`fastapi` 0.165.1, `pydantic-settings` 2.16.4, both published on 2026-12-03) needed no
+move: with the two pins changed, the commands above, unchanged, reproduce its three files byte
+for byte, headers included. The first move was on
 2026-11-29, to take Dependabot's python-backend update (its PR #6). Dependabot had bumped the
 pins but rewritten the locks itself, and pip refused them in `--require-hashes` mode: FastAPI
 0.165 requires `opentelemetry-api`, which its locks did not list. Regenerated with the commands

@@ -12288,6 +12288,7 @@ STAGE_CLOSURE = [
 # Dependabot re-proposed anthropic 2.x, the frontend majors and Python 3.15 a day after the owner
 # closed them (PRs #21-#25), because a closed grouped pull request does not stop the next one.
 # `.github/dependabot.yml` now ignores each; every mutation removes, widens or narrows one rule.
+# M5-M7 (2026-12-06) hold the vitest and @vitest/coverage-v8 minor rules added after PR #32.
 
 _DBI_KILLER = (
     "tests/backend/test_dependabot_config.py::"
@@ -12326,6 +12327,29 @@ STAGE_DEPENDABOT_IGNORES = [
         "only Python majors are ignored, so the 3.15 image arrives again",
         '        update-types: ["version-update:semver-major", "version-update:semver-minor"]\n',
         '        update-types: ["version-update:semver-major"]\n',
+    ),
+    # 2026-12-06: vitest and @vitest/coverage-v8 stay on 5.0.x (PRs #5, #29 and #32).
+    _dbi(
+        5,
+        "the vitest rule is gone, so Dependabot proposes vitest 5.1 again",
+        "      - dependency-name: vitest\n"
+        '        update-types: ["version-update:semver-minor"]\n',
+        "",
+    ),
+    _dbi(
+        6,
+        "the coverage-v8 rule is gone, so Dependabot proposes @vitest/coverage-v8 5.1 again",
+        '      - dependency-name: "@vitest/coverage-v8"\n'
+        '        update-types: ["version-update:semver-minor"]\n',
+        "",
+    ),
+    _dbi(
+        7,
+        "vitest's patches are ignored too, though nobody declined them",
+        "      - dependency-name: vitest\n"
+        '        update-types: ["version-update:semver-minor"]\n',
+        "      - dependency-name: vitest\n"
+        '        update-types: ["version-update:semver-minor", "version-update:semver-patch"]\n',
     ),
 ]
 
