@@ -1,16 +1,29 @@
+/*
+ * Smoked glass (2026-12-07): a translucent panel lit from above -- a white catch-light along
+ * the top edge, a deep ambient shadow below. Solid where the browser cannot blur behind it.
+ */
 .card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-glass);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .card {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+  }
 }
 
 .padded {
   padding: var(--space-5);
 }
 
+/* Raised stays solid: it is the panel that must read as nearer than the glass around it. */
 .raised {
   background: var(--color-surface-raised);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-glass);
 }
 
 .header {

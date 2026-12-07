@@ -112,8 +112,9 @@ every screen and the evidence behind it, follow the scripted
 ## Screenshots
 
 Captured at 1440px from the running application — the real React front end against the real
-API against real PostgreSQL — after the UI redesign (UI-1 to UI-10, see
-[docs/ui-redesign.md](docs/ui-redesign.md)), signed in as the seeded demo owner. The data is the
+API against real PostgreSQL — after the UI redesign (UI-1 to UI-10) and the 2026-12-07
+"Obsidian & bioluminescence" restyle (see [docs/ui-redesign.md](docs/ui-redesign.md) §7), signed
+in as the seeded demo owner. The data is the
 **synthetic** demo dataset from `scripts/seed_demo.py --reference-date today`: two properties,
 2,483 bookings, 25 rooms, 2,181 guests, 669 reviews and a populated financial ledger. No
 mock-ups, and nothing real: every name and address is generated (`@example.com`).
@@ -128,7 +129,7 @@ server-side search to back them.
 
 ### Availability
 
-![The availability search beside its answer: five rooms free across three room types for a one-night stay](docs/screenshots/availability.png)
+![The availability search beside its answer: eight rooms free across three room types for a one-night stay](docs/screenshots/availability.png)
 
 What the property could sell for a given stay. The answer comes from the database — a GiST
 exclusion constraint over half-open date ranges is what makes an overlapping allocation
@@ -684,7 +685,7 @@ scanned.
 | `Frontend quality gates` | `npm ci`, the Vitest suite, both TypeScript projects, the production build |
 | `Docker runtime verification` | builds both images, **runs the real Compose stack**, and **backs it up and restores it** |
 | `Image reproducibility` | builds each image **twice with `--no-cache`** and requires every shipped file to be byte-identical; then catalogues both builds of each image with Syft 1.57.1 (checksum-verified) into a **CycloneDX 1.6 SBOM**, validates it against the schema, requires every locked backend package at its exact version and the pinned nginx, requires the two builds' SBOMs to list the same components, rejects any host path or credential in them, and keeps one SBOM per image as the `sbom-<run>-<attempt>` artifact ([`scripts/sbom_check.py`](scripts/sbom_check.py)) |
-| `Mutation checks` | re-applies the 1124 deliberate breaks the V2 stage reports recorded, in a throwaway copy, and requires each to fail its named tests (`python -m tests.mutation`; see [tests/README.md](tests/README.md#mutation-checks)) |
+| `Mutation checks` | re-applies the 1131 deliberate breaks the V2 stage reports recorded, in a throwaway copy, and requires each to fail its named tests (`python -m tests.mutation`; see [tests/README.md](tests/README.md#mutation-checks)) |
 | `Responsive audit` | builds and starts the Compose stack, seeds it with the synthetic demo data, and runs UI-10's **51 checks** (17 routes at 375, 768 and 1440px: no sideways scroll, no escaping element, exactly one `h1`) in the pinned Playwright image's Chromium; any failing check fails the run and is named. Five **table checks** fail it too: the Analytics breakdown tables at 375, 768, 1024, 1280 and 1440px must fit their cards from 768px, and on a phone may scroll only in a focusable region that the keyboard scrolls to the last column ([`frontend/e2e/`](frontend/e2e/)) |
 
 | Workflow | Job | What it runs |

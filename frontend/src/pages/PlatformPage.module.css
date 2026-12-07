@@ -76,6 +76,14 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-glass);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .panel {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+  }
 }
 
 .panelHeader {
@@ -160,6 +168,14 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-glass);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .skeleton {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+  }
 }
 
 .success {
@@ -303,13 +319,17 @@
   /* The underline sits ON the list's rule, not a pixel above it (UI-7), and the state change
    * eases rather than snapping. */
   margin-bottom: -1px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   transition:
     color var(--duration-fast) var(--ease-standard),
-    border-color var(--duration-base) var(--ease-standard);
+    border-color var(--duration-base) var(--ease-standard),
+    background-color var(--duration-glide) var(--ease-glide);
 }
 
+/* The tab hover (2026-12-07): a white wash and white text above the underline. */
 .tab:hover {
-  color: var(--color-text);
+  background: var(--wash-hover);
+  color: var(--color-text-inverse);
 }
 
 .tab:focus-visible {
@@ -349,8 +369,9 @@
 .select {
   height: 32px;
   padding: 0 var(--space-2);
-  background: var(--color-bg);
+  background: var(--color-field);
   border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-field);
   border-radius: var(--radius-md);
   color: var(--color-text);
   font-family: inherit;
@@ -362,4 +383,5 @@
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-color: var(--color-focus);
+  box-shadow: var(--shadow-field), var(--glow-focus);
 }

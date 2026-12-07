@@ -48,7 +48,7 @@
   z-index: var(--z-overlay);
   padding: var(--space-2) var(--space-4);
   background: var(--color-primary);
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
   border-radius: var(--radius-md);
   font-weight: var(--weight-medium);
   transition: top var(--duration-fast) var(--easing);

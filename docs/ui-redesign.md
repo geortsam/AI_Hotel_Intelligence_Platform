@@ -5,7 +5,8 @@
 > backend behaviour changed, and no fingerprinted file was touched, so no retrieval re-pin was
 > needed. Each stage below links its commits; the CI runs are in
 > [roadmap-v2.0-execution.md](roadmap-v2.0-execution.md) §4. Current screenshots are in
-> [`screenshots/`](screenshots/), embedded in the [README](../README.md#screenshots).
+> [`screenshots/`](screenshots/), embedded in the [README](../README.md#screenshots). Restyled as
+> "Obsidian & bioluminescence" on 2026-12-07 (§7).
 
 ## 1. Direction
 
@@ -22,13 +23,14 @@ beside each text colour, as measured in the browser.
 
 | Group | Values |
 |---|---|
-| Surfaces | `--color-bg` `#0b0f17`, `--color-surface` `#111723`, `--color-surface-raised` `#172031`; borders `#1f2a3c` and strong `#63738b` (the plan's `#5a6a82` failed 3:1 on the raised surface) |
-| Text | `--color-text` `#e8ecf1` (16.2:1 on bg), `--color-text-muted` `#9aa7b8` (7.9:1) |
-| Action and brand | `--color-primary` `#3b63f3`, `--color-accent` `#c8a24a` (brass), `--color-focus` `#7aa5ff` |
+| Surfaces | `--color-bg` `#07080b`, `--color-surface` `#0e1118`, `--color-surface-raised` `#151a24`; the hairline border white at 8%, the strong border `#63738b` (the plan's `#5a6a82` failed 3:1 on the raised surface). UI-1's navy was `#0b0f17` / `#111723` / `#172031`, hairline `#1f2a3c` (§7) |
+| Glass and light | `--glass-bg`, `--glass-blur`, `--shadow-glass`, `--shadow-float`, `--shadow-lift`, `--color-border-lit`, `--color-field`, `--shadow-field`, `--glow-focus`, `--bevel-primary`, `--glow-primary`, `--wash-hover`, `--line-hover`, `--ambient-glow` (§7) |
+| Text | `--color-text` `#e8ecf1` (16.9:1 on bg), `--color-text-muted` `#9aa7b8` (8.2:1) |
+| Action and brand | `--color-primary` `#38bdf8` (cyan, carrying ink `--color-on-primary`), `--color-accent` `#f59e0b` (amber), `--color-focus` `#38bdf8`. UI-1 had blue `#3b63f3`, brass `#c8a24a` and focus `#7aa5ff` (§7) |
 | Charts | `--chart-1`…`6` (blue, teal, brass, violet, coral, slate); `--chart-grid`, `--chart-axis`; `--chart-forecast` and `--chart-band` (primary at 18%) for forecasts and their interval |
 | Type scale | 12 / 13 / 14 / 16 / 20 / 24 / 30 / 36px (`--text-xs` … `--text-4xl`) |
 | Shape | radius 4 / 8 / 12px |
-| Motion | durations 80 / 120 / 180 / 280 / 400ms; easings standard, enter, exit |
+| Motion | durations 80 / 120 / 180 / 280 / 400ms; easings standard, enter, exit; the glide, 350ms on `cubic-bezier(0.16, 1, 0.3, 1)`, for hover (§7) |
 | Layout | sidebar 248px, header 56px, content up to 1440px |
 
 ## 3. Typography and fonts
@@ -111,3 +113,44 @@ being reproducible. That happened from `6ac7d44` until `52fde7b` (§6).
 
 The tasks that remain are counted in [project-completion-audit.md](project-completion-audit.md). The
 accessibility automation (A4) and the responsive-audit regression test (A9) are both done.
+
+## 7. "Obsidian & bioluminescence" restyle (2026-12-07)
+
+The owner asked for a sleeker, more luminous look on top of the same console. Styling only: no
+component, prop, route, state, API call or handler changed, and no layout rule the responsive audit
+holds was touched.
+
+- **Canvas.** Volcanic obsidian `#07080b` under a fixed cyan glow from the top edge (`base.css`).
+- **Smoked glass.** Panels, the `Card` component, the table frame, the listing cards, the header
+  and the sidebar take `--glass-bg` with `backdrop-filter: blur(20px) saturate(160%)` where the
+  browser supports it, and the solid surface where it does not. A white catch-light along the top
+  edge and a deep shadow below (`--shadow-glass`) replace the flat look. Sticky table heads and
+  raised panels stay solid.
+- **Floating filter bars.** The booking, ledger and review filters float on `--shadow-float`, with a
+  faint cyan aura beneath.
+- **Recessed fields.** Every input, select and textarea is darker than its panel, with an inner
+  shadow; focus adds a cyan glow (`--glow-focus`) beside the existing outline, which stays, so focus
+  never relies on a shadow that forced-colours mode removes.
+- **Cyan primary.** `#38bdf8` carries ink, not white: 9.4:1 idle, 12.0:1 hovered (`#7dd3fc`), 7.2:1
+  pressed. That is why hover can now brighten, where UI-1's blue had to darken for its white text.
+  Hover adds a neon bloom and `scale(1.02)`; every enabled button presses to `scale(0.98)`.
+- **Amber accent.** `#f59e0b` for the brand mark, the active rail and review ratings (8.1:1 at
+  worst). Status badges keep their own colours: amber on a badge would read as a warning.
+- **Monospace figures.** Numeric cells, timestamps, nights, ledger amounts and dates, and review
+  ratings use `--font-mono` with tabular numerals. The KPI and summary figures keep Source Serif 4,
+  your decision of 2026-11-20. JetBrains Mono was not added: the system monospace stack needs no
+  new dependency (your decision of 2026-12-07).
+- **Tactile hover.** Listing cards (bookings, rooms, guests, ledger, reviews and the shared
+  `DataTable` cards) rise 6px, light their edge cyan and cast a cyan underglow. Only where something
+  can hover (`@media (hover: hover)`), and without the movement under reduced motion. Pills, tabs,
+  navigation links and ghost buttons take a white wash, white text and a faint edge, drawn inset so
+  nothing shifts.
+- **Not applicable.** There are no property images to zoom, and no booking modal or drawer; the
+  console has a booking detail page instead.
+
+Every text and control pairing was re-measured against the page, panel, raised panel, hovered panel
+and glass; the ratios are beside each token in `tokens.css`, and all are at least 4.5:1 for text and
+3:1 for control boundaries.
+
+The twelve README screenshots in [`screenshots/`](screenshots/) were recaptured after this pass, at
+1440px against the synthetic demo dataset, the same dataset as before. The analytics page is a full-page capture.

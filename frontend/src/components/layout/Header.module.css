@@ -11,12 +11,13 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-/* Translucent where the browser can blur behind it (UI-2); solid otherwise, never see-through
- * without the blur, which would put scrolled text under the title. */
+/* Smoked glass where the browser can blur behind it (UI-2; the glass tokens since 2026-12-07);
+ * solid otherwise, never see-through without the blur, which would put scrolled text under the
+ * title. */
 @supports (backdrop-filter: blur(1px)) {
   .header {
-    background: color-mix(in srgb, var(--color-bg) 78%, transparent);
-    backdrop-filter: blur(12px) saturate(1.2);
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
   }
 }
 
