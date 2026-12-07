@@ -9,7 +9,7 @@ intelligence layer for forecasting, anomaly detection and demand trend · and, b
 offline-fitted demand models served behind one hotel-scoped endpoint, one approved model for each
 of the 7-, 14- and 28-day horizons, with their predictions persisted and readable.
 
-**Latest release: [`v2.0.0`](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/releases/tag/v2.0.0)**
+**Latest release: [`v2.0.1`](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/releases/tag/v2.0.1)**
 · V1 is tagged [`v1.0.0`](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/releases/tag/v1.0.0)
 
 [![CI](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/actions/workflows/ci.yml)
