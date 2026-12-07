@@ -112,8 +112,9 @@ every screen and the evidence behind it, follow the scripted
 ## Screenshots
 
 Captured at 1440px from the running application — the real React front end against the real
-API against real PostgreSQL — after the UI redesign (UI-1 to UI-10, see
-[docs/ui-redesign.md](docs/ui-redesign.md)), signed in as the seeded demo owner. The data is the
+API against real PostgreSQL — after the UI redesign (UI-1 to UI-10) and the 2026-12-07
+"Obsidian & bioluminescence" restyle (see [docs/ui-redesign.md](docs/ui-redesign.md) §7), signed
+in as the seeded demo owner. The data is the
 **synthetic** demo dataset from `scripts/seed_demo.py --reference-date today`: two properties,
 2,483 bookings, 25 rooms, 2,181 guests, 669 reviews and a populated financial ledger. No
 mock-ups, and nothing real: every name and address is generated (`@example.com`).
@@ -128,7 +129,7 @@ server-side search to back them.
 
 ### Availability
 
-![The availability search beside its answer: five rooms free across three room types for a one-night stay](docs/screenshots/availability.png)
+![The availability search beside its answer: eight rooms free across three room types for a one-night stay](docs/screenshots/availability.png)
 
 What the property could sell for a given stay. The answer comes from the database — a GiST
 exclusion constraint over half-open date ranges is what makes an overlapping allocation

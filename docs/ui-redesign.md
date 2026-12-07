@@ -151,3 +151,6 @@ holds was touched.
 Every text and control pairing was re-measured against the page, panel, raised panel, hovered panel
 and glass; the ratios are beside each token in `tokens.css`, and all are at least 4.5:1 for text and
 3:1 for control boundaries.
+
+The twelve README screenshots in [`screenshots/`](screenshots/) were recaptured after this pass, at
+1440px against the synthetic demo dataset, the same dataset as before. The analytics page is a full-page capture.
