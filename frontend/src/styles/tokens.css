@@ -19,54 +19,94 @@
    * Three depths, not five. An operations UI needs "page", "panel" and "raised panel";
    * beyond that the levels stop being distinguishable and start being decoration.
    * ------------------------------------------------------------------------------- */
-  /* UI-1 "Midnight concierge": deeper, cooler ink-navy surfaces than the original greys. */
-  --color-bg: #0b0f17;
-  --color-surface: #111723;
-  --color-surface-raised: #172031;
-  --color-surface-hover: #1c2639;
+  /* "Obsidian & bioluminescence" (2026-12-07): volcanic-obsidian page, near-black panels.
+   * The solid surfaces stay for what must be opaque (sticky table heads, the mobile
+   * drawer, native option lists); panels that may show the page through them use the glass
+   * tokens below. UI-1's ink-navy was #0b0f17 / #111723 / #172031 / #1c2639. */
+  --color-bg: #07080b;
+  --color-surface: #0e1118;
+  --color-surface-raised: #151a24;
+  --color-surface-hover: #1b2130;
 
   /* Colour -- lines */
-  /* A hairline between panels. Decorative: a card is identified by its fill, so this
-   * is not a boundary WCAG 1.4.11 governs and it stays subtle on purpose. */
-  --color-border: #1f2a3c;
+  /* A hairline between panels: white at 8%, so it reads as light catching a glass edge on
+   * any surface. Decorative: a card is identified by its fill, so this is not a boundary
+   * WCAG 1.4.11 governs and it stays subtle on purpose. UI-1 had #1f2a3c. */
+  --color-border: rgba(255, 255, 255, 0.08);
   /* The boundary of an INTERACTIVE control -- a secondary button, an input, the hotel
    * chip. WCAG 1.4.11 requires 3:1 for control boundaries, and a control can sit on any of
-   * the three surfaces, so this is checked against all three: 3.98:1 on the page, 3.72:1 on
-   * a panel and 3.38:1 on a raised panel (UI-1). The plan's #5a6a82 fell to 2.97:1 on a
-   * raised panel and was not adopted. History: #313c4a measured 1.69:1, which made a
-   * secondary button almost impossible to locate for anyone with low contrast sensitivity. */
+   * the surfaces, so this is checked against each: 4.15:1 on the page, 3.92:1 on a panel,
+   * 3.61:1 on a raised panel, 3.33:1 on a hovered one and 3.97:1 on glass (2026-12-07). The
+   * plan's #5a6a82 fell to 2.97:1 on a raised panel and was not adopted. History: #313c4a
+   * measured 1.69:1, which made a secondary button almost impossible to locate for anyone
+   * with low contrast sensitivity. */
   --color-border-strong: #63738b;
 
   /* ---------------------------------------------------------------------------------
    * Colour -- text, with measured contrast against --color-bg
    * ------------------------------------------------------------------------------- */
-  /* Ratios against the page / panel / raised panel (UI-1); every pairing is at least 4.5:1. */
-  --color-text: #e8ecf1; /* 16.2 / 15.1 / 13.8 -- body copy and headings */
-  --color-text-muted: #9aa7b8; /* 7.9 / 7.3 / 6.7 -- secondary copy, labels */
-  --color-text-subtle: #808e9f; /* 5.7 / 5.4 / 4.9 -- meta text; still passes AA at 14px */
+  /* Ratios against the page / panel / raised panel / glass (2026-12-07); every pairing is at
+   * least 4.5:1, the hovered row included (subtle 4.81:1). */
+  --color-text: #e8ecf1; /* 16.9 / 15.9 / 14.7 / 16.1 -- body copy and headings */
+  --color-text-muted: #9aa7b8; /* 8.2 / 7.7 / 7.1 / 7.8 -- secondary copy, labels */
+  --color-text-subtle: #808e9f; /* 6.0 / 5.7 / 5.2 / 5.7 -- meta text; still passes AA at 14px */
+  /* White: the text on a DANGER fill only (6.5:1 on its hover). Cyan carries ink instead. */
   --color-text-inverse: #ffffff;
 
   /* ---------------------------------------------------------------------------------
-   * Colour -- primary action
+   * Colour -- primary action: holographic cyan
    *
-   * Every shade carries white text at AA or better -- 4.9:1, 6.7:1 and 7.4:1 (UI-1) --
-   * which is why hover goes DARKER rather than lighter: the obvious "lighten on hover"
-   * fails the contrast requirement precisely when the control is being interacted with.
+   * A light fill, so it carries INK, not white: 9.4:1 idle, 12.0:1 hovered, 7.2:1 pressed.
+   * That is also why hover may now go LIGHTER -- with ink on it, brightening raises the
+   * contrast instead of losing it (UI-1's blue had to darken for its white text).
    * ------------------------------------------------------------------------------- */
-  --color-primary: #3b63f3;
-  --color-primary-hover: #2f50cc;
-  --color-primary-active: #2949c4;
-  --color-primary-soft: rgba(59, 99, 243, 0.14);
-  --color-primary-text: #93b4fd; /* 9.3 / 8.7 / 7.9 */
+  --color-primary: #38bdf8;
+  --color-primary-hover: #7dd3fc;
+  --color-primary-active: #0ea5e9;
+  --color-on-primary: #07080b;
+  --color-primary-soft: rgba(56, 189, 248, 0.14);
+  /* 9.4 / 8.8 / 8.1 / 8.9; 5.7:1 at worst on a soft (selected) fill over a hovered panel. */
+  --color-primary-text: #38bdf8;
 
   /* ---------------------------------------------------------------------------------
-   * Colour -- accent (UI-1)
+   * Colour -- accent: warm amber (2026-12-07; UI-1's brass was #c8a24a)
    *
-   * Brass: the hospitality warmth. For the brand mark, highlights and the active
-   * indicator ONLY -- never for status, which has its own colours below.
+   * The hospitality warmth: the brand mark, the active rail, ratings and headline prices --
+   * never status, which has its own colours below. Ink on amber is 9.3:1.
    * ------------------------------------------------------------------------------- */
-  --color-accent: #c8a24a;
-  --color-accent-text: #e3c47a; /* 11.4 / 10.6 / 9.7 */
+  --color-accent: #f59e0b;
+  --color-accent-text: #f59e0b; /* 9.3 / 8.8 / 8.1 / 8.9 */
+
+  /* ---------------------------------------------------------------------------------
+   * Glass, light and depth (2026-12-07)
+   *
+   * Smoked glass for panels: a translucent fill, blurred where the browser can, a white
+   * top-edge catch-light and a deep ambient shadow below -- light from overhead. Where
+   * `backdrop-filter` is unsupported the panel falls back to the solid surface (the
+   * `@supports` blocks in each module), never to an unblurred see-through fill.
+   * ------------------------------------------------------------------------------- */
+  --glass-bg: rgba(15, 18, 26, 0.72);
+  --glass-blur: blur(20px) saturate(160%);
+  --shadow-glass: inset 0 1px 0 0 rgba(255, 255, 255, 0.16), 0 20px 40px -15px rgba(0, 0, 0, 0.85);
+  /* The floating filter bar: deeper, with a faint cyan under-aura. */
+  --shadow-float: 0 25px 50px -12px rgba(0, 0, 0, 0.95), 0 0 30px -5px rgba(56, 189, 248, 0.15);
+  /* A hovered listing card: brighter catch-light, a cyan underglow and a lit border. */
+  --shadow-lift: inset 0 1px 0 0 rgba(255, 255, 255, 0.25), 0 24px 48px -12px rgba(56, 189, 248, 0.2);
+  --color-border-lit: rgba(56, 189, 248, 0.45);
+  /* Recessed fields: darker than the panel, with an inner shadow along the top edge. */
+  --color-field: rgba(5, 6, 9, 0.6);
+  --shadow-field: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+  /* A focused field glows; the focus OUTLINE (base.css) still draws, so focus never rests
+   * on a shadow that forced-colours mode would remove. */
+  --glow-focus: 0 0 0 1px #38bdf8, 0 0 16px rgba(56, 189, 248, 0.25);
+  /* The primary button: a bevel along its top edge, and a neon bloom on hover. */
+  --bevel-primary: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  --glow-primary: 0 0 24px rgba(56, 189, 248, 0.55);
+  /* Pills, tabs and icon buttons on hover: a white wash and a faint white edge. */
+  --wash-hover: rgba(255, 255, 255, 0.06);
+  --line-hover: rgba(255, 255, 255, 0.15);
+  /* The page's ambient light: a cyan glow from the top edge, fixed while content scrolls. */
+  --ambient-glow: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.07), transparent 60%);
 
   /* ---------------------------------------------------------------------------------
    * Colour -- status
@@ -94,7 +134,7 @@
   --color-info-text: #5fd3ee;
 
   /* Focus ring. One colour, used by every focusable thing in the application. */
-  --color-focus: #7aa5ff;
+  --color-focus: #38bdf8; /* 9.4 / 8.8 / 8.1 / 8.9 against the surfaces; UI-1 had #7aa5ff */
 
   /* ---------------------------------------------------------------------------------
    * Colour -- data visualisation (UI-1)
@@ -109,10 +149,10 @@
   --chart-4: #a68bfa; /* violet */
   --chart-5: #f08a7e; /* coral */
   --chart-6: #8fa1b8; /* slate */
-  --chart-grid: #1f2a3c;
+  --chart-grid: #1b2130;
   --chart-axis: #808e9f;
-  --chart-forecast: #3b63f3;
-  --chart-band: rgba(59, 99, 243, 0.18);
+  --chart-forecast: #38bdf8;
+  --chart-band: rgba(56, 189, 248, 0.18);
 
   /* ---------------------------------------------------------------------------------
    * Typography
@@ -181,8 +221,13 @@
 
   /* ---------------------------------------------------------------------------------
    * Motion (UI-1). Short enough to feel immediate; honoured only when motion is welcome.
-   * Animate opacity and transform only, move at most 8px, never animate the focus ring.
+   * Move at most 8px, never animate the focus ring (so never `transition: all`), and name
+   * every animated property. The glide (2026-12-07) is the hover language of interactive
+   * surfaces: a long, fast-settling ease-out for the lift, the bloom and the lit edge. Under
+   * reduced motion base.css cuts every duration, and each lifting module drops its transform.
    * ------------------------------------------------------------------------------- */
+  --duration-glide: 350ms; /* card lift, button bloom, pill wash */
+  --ease-glide: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-instant: 80ms; /* press */
   --duration-fast: 120ms; /* hover, colour */
   --duration-base: 180ms; /* tab indicator, drawer */

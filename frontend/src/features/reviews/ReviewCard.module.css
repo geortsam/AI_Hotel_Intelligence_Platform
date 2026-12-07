@@ -18,6 +18,37 @@
   border-radius: var(--radius-lg);
   /* Cards in a row line their footers up rather than floating at different heights. */
   height: 100%;
+  box-shadow: var(--shadow-glass);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .card {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+  }
+}
+
+/* A review lifts toward the pointer like every listing card (2026-12-07): up 6px, its edge lit
+ * cyan, a cyan underglow beneath; only where something can hover, still under reduced motion. */
+.card {
+  transition:
+    transform var(--duration-glide) var(--ease-glide),
+    border-color var(--duration-glide) var(--ease-glide),
+    box-shadow var(--duration-glide) var(--ease-glide);
+}
+
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-6px);
+    border-color: var(--color-border-lit);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover {
+    transform: none;
+  }
 }
 
 /*
@@ -70,9 +101,11 @@
   margin: 0;
   font-size: var(--text-lg);
   font-weight: var(--weight-medium);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: var(--color-text);
+  /* Ratings are an accent use (2026-12-07): amber, 8.1:1 on a raised panel at worst. */
+  color: var(--color-accent-text);
 }
 
 .badges {

@@ -39,8 +39,9 @@
 .select {
   height: 36px;
   padding: 0 var(--space-3);
-  background: var(--color-bg);
+  background: var(--color-field);
   border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-field);
   border-radius: var(--radius-md);
   color: var(--color-text);
   font-family: inherit;
@@ -63,6 +64,7 @@
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-color: var(--color-focus);
+  box-shadow: var(--shadow-field), var(--glow-focus);
 }
 
 .input[aria-invalid='true'] {

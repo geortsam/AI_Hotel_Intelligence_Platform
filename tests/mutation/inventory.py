@@ -12351,6 +12351,88 @@ STAGE_DEPENDABOT_IGNORES = [
     ),
 ]
 
+# --- OB (2026-12-07): the "Obsidian & bioluminescence" restyle keeps its safeguards -------------
+#
+# A styling-only pass: cyan primary, amber accent, smoked glass, floating filter bars, recessed
+# fields and hover lifts (docs/ui-redesign.md §7). Every mutation below undoes one safeguard the
+# restyle depends on: ink (not white) on a cyan fill, a lift kept to hovering pointers and
+# stopped under reduced motion, a solid fallback behind the glass, and the focus outline beside
+# the glow. Held by their source (`src/styles/obsidian.node.test.ts`), as UI-P's are.
+
+_OB = "frontend/src/"
+_OB_TESTS = "src/styles/obsidian.node.test.ts::"
+_OB_LIFT = " only on hover, and not under reduced motion"
+
+
+def _ob(number: int, breaks: str, path: str, old: str, new: str, killer: str) -> Mutation:
+    """One safeguard of the restyle is undone; the stylesheet test written for it must fail."""
+    return Mutation(
+        f"OB-M{number}", "OB", breaks, one(_OB + path, old, new), (killer,), runner=Runner.VITEST
+    )
+
+
+STAGE_OBSIDIAN = [
+    _ob(
+        1,
+        "the primary button puts white on cyan, 2.1:1, instead of ink at 9.4:1",
+        "components/ui/Button.module.css",
+        "  background: var(--color-primary);\n  color: var(--color-on-primary);\n",
+        "  background: var(--color-primary);\n  color: var(--color-text-inverse);\n",
+        _OB_TESTS + f"puts ink, not white, on the primary button{_Q}s cyan fill",
+    ),
+    _ob(
+        2,
+        "the selected dashboard period puts white on cyan",
+        "features/dashboard/PeriodSelector.module.css",
+        ".input:checked + .optionLabel {\n  background: var(--color-primary);\n"
+        "  color: var(--color-on-primary);",
+        ".input:checked + .optionLabel {\n  background: var(--color-primary);\n"
+        "  color: var(--color-text-inverse);",
+        _OB_TESTS + "puts ink on the selected dashboard period",
+    ),
+    _ob(
+        3,
+        "the skip link puts white on cyan",
+        "components/layout/AppShell.module.css",
+        "  background: var(--color-primary);\n  color: var(--color-on-primary);\n",
+        "  background: var(--color-primary);\n  color: var(--color-text-inverse);\n",
+        _OB_TESTS + f"puts ink on the skip link{_Q}s cyan fill",
+    ),
+    _ob(
+        4,
+        "a room card lifts on every device, touch screens included, where hover sticks",
+        "features/rooms/RoomCards.module.css",
+        "@media (hover: hover) {",
+        "@media all {",
+        _OB_TESTS + "lifts a room card" + _OB_LIFT,
+    ),
+    _ob(
+        5,
+        "the shared listing cards keep lifting when reduced motion is asked for",
+        "components/ui/DataTable.module.css",
+        "@media (prefers-reduced-motion: reduce) {\n"
+        "  .card:hover {\n    transform: none;\n  }\n}\n",
+        "",
+        _OB_TESTS + "lifts the shared listing cards" + _OB_LIFT,
+    ),
+    _ob(
+        6,
+        "a card is see-through without the blur where backdrop-filter is unsupported",
+        "components/ui/Card.module.css",
+        ".card {\n  background: var(--color-surface);",
+        ".card {\n  background: var(--glass-bg);",
+        _OB_TESTS + "keeps a card solid where the browser cannot blur behind its glass",
+    ),
+    _ob(
+        7,
+        "a focused field loses its outline and relies on the glow alone",
+        "components/ui/Form.module.css",
+        ".textarea:focus-visible {\n  outline: 2px solid var(--color-focus);\n",
+        ".textarea:focus-visible {\n  outline: none;\n",
+        _OB_TESTS + "keeps the outline on a focused field beside the glow",
+    ),
+]
+
 
 MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_7_6,
@@ -12424,4 +12506,5 @@ MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_R24,
     *STAGE_CLOSURE,
     *STAGE_DEPENDABOT_IGNORES,
+    *STAGE_OBSIDIAN,
 )

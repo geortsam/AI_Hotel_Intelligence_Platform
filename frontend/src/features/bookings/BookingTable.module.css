@@ -96,6 +96,7 @@
   margin-top: var(--space-1);
   font-size: var(--text-xs);
   color: var(--color-text-subtle);
+  font-family: var(--font-mono);
 }
 
 .rooms {
@@ -107,6 +108,7 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  font-family: var(--font-mono);
 }
 
 /* `.table th, .table td` set `text-align: left` and outrank a bare class, so without this

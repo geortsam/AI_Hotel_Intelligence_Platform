@@ -26,6 +26,15 @@
   box-shadow: var(--shadow-lg);
 }
 
+/* Smoked glass where the browser can blur behind it (2026-12-07): the drawer frosts the page it
+ * covers, and on a desktop the rail lets the ambient glow through. Solid otherwise. */
+@supports (backdrop-filter: blur(1px)) {
+  .sidebar {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+  }
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -102,13 +111,16 @@
   font-size: var(--text-base);
   font-weight: var(--weight-medium);
   transition:
-    background-color var(--duration-fast) var(--easing),
-    color var(--duration-fast) var(--easing);
+    background-color var(--duration-glide) var(--ease-glide),
+    color var(--duration-glide) var(--ease-glide),
+    box-shadow var(--duration-glide) var(--ease-glide);
 }
 
+/* The pill hover (2026-12-07): a white wash, white text and a faint edge drawn inset. */
 .link:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
+  background: var(--wash-hover);
+  box-shadow: inset 0 0 0 1px var(--line-hover);
+  color: var(--color-text-inverse);
   text-decoration: none;
 }
 

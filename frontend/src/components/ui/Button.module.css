@@ -10,15 +10,23 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
+  /* The glide (2026-12-07), property by property: `all` would also animate the focus ring. */
   transition:
-    background-color var(--duration-fast) var(--easing),
-    border-color var(--duration-fast) var(--easing),
-    color var(--duration-fast) var(--easing);
+    background-color var(--duration-glide) var(--ease-glide),
+    border-color var(--duration-glide) var(--ease-glide),
+    color var(--duration-glide) var(--ease-glide),
+    box-shadow var(--duration-glide) var(--ease-glide),
+    transform var(--duration-glide) var(--ease-glide);
 }
 
 .button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* A tactile press for every enabled button. */
+.button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 /* --- sizes ---------------------------------------------------------------------------- */
@@ -58,17 +66,25 @@
 
 /* --- variants ------------------------------------------------------------------------- */
 
+/* Holographic cyan with ink on it and a bevel along the top edge; hover brightens it, grows it
+ * a little and lets it bloom. Ink is 9.4:1 idle, 12.0:1 hovered, 7.2:1 pressed. */
 .primary {
   background: var(--color-primary);
-  color: var(--color-text-inverse);
+  color: var(--color-on-primary);
+  font-weight: var(--weight-semibold);
+  box-shadow: var(--bevel-primary);
 }
 
 .primary:hover:not(:disabled) {
   background: var(--color-primary-hover);
+  box-shadow: var(--bevel-primary), var(--glow-primary);
+  transform: scale(1.02);
 }
 
 .primary:active:not(:disabled) {
   background: var(--color-primary-active);
+  box-shadow: var(--bevel-primary);
+  transform: scale(0.98);
 }
 
 .secondary {
@@ -77,9 +93,12 @@
   color: var(--color-text);
 }
 
+/* Secondary and ghost buttons take the pill hover: a lighter fill, white text, a brighter
+ * edge. The secondary keeps a boundary of at least 3:1 throughout. */
 .secondary:hover:not(:disabled) {
   background: var(--color-surface-hover);
   border-color: var(--color-text-subtle);
+  color: var(--color-text-inverse);
 }
 
 .ghost {
@@ -88,8 +107,9 @@
 }
 
 .ghost:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
+  background: var(--wash-hover);
+  border-color: var(--line-hover);
+  color: var(--color-text-inverse);
 }
 
 .danger {

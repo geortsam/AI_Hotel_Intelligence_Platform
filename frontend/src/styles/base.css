@@ -16,9 +16,11 @@ body {
   height: 100%;
 }
 
+/* The page: obsidian, lit by a faint cyan glow from the top edge that stays put while the
+ * content scrolls (2026-12-07). The glow is what the glass panels blur. */
 body {
   margin: 0;
-  background: var(--color-bg);
+  background: var(--ambient-glow) fixed, var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--text-base);

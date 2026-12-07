@@ -17,6 +17,35 @@
   border-radius: var(--radius-lg);
   /* The card must never be the reason the page scrolls sideways. */
   min-width: 0;
+  box-shadow: var(--shadow-glass);
+  transition:
+    transform var(--duration-glide) var(--ease-glide),
+    border-color var(--duration-glide) var(--ease-glide),
+    box-shadow var(--duration-glide) var(--ease-glide);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .card {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+  }
+}
+
+/* A listing card lifts toward the pointer (2026-12-07): up 6px, its edge lit cyan, a cyan
+ * underglow beneath. Only where something can hover, and without the movement when reduced
+ * motion is asked for. */
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-6px);
+    border-color: var(--color-border-lit);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover {
+    transform: none;
+  }
 }
 
 .head {
@@ -75,10 +104,12 @@
 
 .nights {
   color: var(--color-text-subtle);
+  font-family: var(--font-mono);
 }
 
 .numeric {
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
 }
 
 /* Below 380px the two-column fact grid leaves nothing for the value; stack instead. */

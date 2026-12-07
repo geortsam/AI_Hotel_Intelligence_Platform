@@ -234,6 +234,7 @@
 
 .numeric {
   text-align: right;
+  font-family: var(--font-mono);
 }
 
 /* `.nightsTable th, .nightsTable td` outrank a bare class; without this the rate column was

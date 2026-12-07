@@ -20,6 +20,35 @@
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   padding: var(--space-4);
+  box-shadow: var(--shadow-glass);
+  transition:
+    transform var(--duration-glide) var(--ease-glide),
+    border-color var(--duration-glide) var(--ease-glide),
+    box-shadow var(--duration-glide) var(--ease-glide);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .card {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+  }
+}
+
+/* A listing card lifts toward the pointer (2026-12-07): up 6px, its edge lit cyan, a cyan
+ * underglow beneath. Only where something can hover, and without the movement when reduced
+ * motion is asked for. */
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-6px);
+    border-color: var(--color-border-lit);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover {
+    transform: none;
+  }
 }
 
 .header {
@@ -34,6 +63,7 @@
 .date {
   margin: 0 0 var(--space-2);
   font-weight: var(--weight-medium);
+  font-family: var(--font-mono);
 }
 
 .code {
@@ -52,6 +82,7 @@
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  font-family: var(--font-mono);
 }
 
 .correction {
