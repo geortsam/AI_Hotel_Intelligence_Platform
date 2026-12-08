@@ -438,6 +438,8 @@ one began.
 | R2.7–R2.10 | Copilot evaluation: a local Ollama provider, live-evaluation scoring, and the layered retrieval evaluation (Decision F, C.1–C.7) with its pinned baseline | **done** |
 | R3.3, R4.2, R6.2 | `If-Match` on the global catalogues; an opt-in retention scheduler and audit archival; README counts computed by a test | **done** |
 | UI-1–UI-10 | The UI redesign: design tokens, self-hosted Inter and Source Serif 4, shared form, data-table and status-rail styles, cards below 1024px, sticky side panels — [docs/ui-redesign.md](docs/ui-redesign.md) | **done** |
+| UI-P | The UI polish pass (P1–P5): charts drawn at their measured width, the review table no longer clipped between 768 and 1279px, thousands grouped in breakdown amounts, the forecasting method stated with how it is computed; held by its own mutation stage | **done** |
+| OB | The "Obsidian & bioluminescence" restyle, styling only: an obsidian canvas, smoked-glass panels with a solid fallback, recessed fields, a cyan primary that carries dark text (9.4:1) and figures in the system monospace face; every contrast pairing re-measured — [docs/ui-redesign.md](docs/ui-redesign.md) §7 | **done** |
 | A1 | Frontend dev-toolchain advisories fixed, 6 → 0 | **done** |
 | A2 | Dependency vulnerability scan: `npm audit` and pip-audit on every lock entry, its own workflow on every push since `7858c27`; PyJWT and certifi upgraded first | **done** |
 | A3 | CycloneDX 1.6 SBOMs (Syft) of both builds of both images, schema-validated and checked against the locks, kept as CI artifacts | **done** |
