@@ -8,7 +8,7 @@ built on the same data — engineered with production practices and verified end
 FastAPI · PostgreSQL · React + TypeScript · scikit-learn · Docker Compose · a tool-calling
 language-model copilot
 
-**Latest release: [`v2.0.1`](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/releases/tag/v2.0.1)**
+**Latest release: [`v2.0.2`](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/releases/tag/v2.0.2)**
 · V1 is tagged [`v1.0.0`](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/releases/tag/v1.0.0)
 
 [![CI](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/actions/workflows/ci.yml)
