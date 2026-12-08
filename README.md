@@ -2,19 +2,18 @@
 
 # AI Hotel Intelligence Platform
 
-**A property-management system and its analytics layer, in one codebase.**
+**A full-stack hotel management platform with analytics, demand forecasting and an AI copilot
+built on the same data — engineered with production practices and verified end to end in CI.**
 
-FastAPI over a constrained PostgreSQL schema · a React dashboard · a deterministic statistical
-intelligence layer for forecasting, anomaly detection and demand trend · and, beside it,
-offline-fitted demand models served behind one hotel-scoped endpoint, one approved model for each
-of the 7-, 14- and 28-day horizons, with their predictions persisted and readable.
+FastAPI · PostgreSQL · React + TypeScript · scikit-learn · Docker Compose · a tool-calling
+language-model copilot
 
 **Latest release: [`v2.0.1`](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/releases/tag/v2.0.1)**
 · V1 is tagged [`v1.0.0`](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/releases/tag/v1.0.0)
 
 [![CI](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/geortsam/AI_Hotel_Intelligence_Platform/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.14.10-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.165.0-009688?logo=fastapi&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165.1-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18.7-4169E1?logo=postgresql&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
@@ -30,77 +29,112 @@ of the 7-, 14- and 28-day horizons, with their predictions persisted and readabl
 with the window it covers; a period holding entries in more than one currency gets a banner
 listing them instead of a sum, because the platform never converts between them.</sub></div>
 
-> ### Current state: **V1 complete and verified; V2 complete through Stage 7.14 and R2.4; every roadmap decision taken (implemented 59 / 71, resolved 71 / 71)**
+## Highlights
+
+What this repository demonstrates, with the evidence one click away.
+
+- **A complete product, not a notebook.** A property-management core — hotels, rooms, guests,
+  bookings, payments, reviews and a financial ledger — and the analytics layer that reads it, in
+  one codebase: 29 application tables, 68 API paths / 104 operations in a typed FastAPI service,
+  and a React + TypeScript front end covering every area. See [Architecture](#architecture).
+- **Business rules enforced by the database, not just the code.** A double booking cannot be
+  stored: a PostgreSQL GiST exclusion constraint over half-open date ranges rejects any
+  overlapping room allocation. Financial journals are append-only, and amounts in different
+  currencies are never added together. See [the schema design](database/README.md#schema-design).
+- **Security designed in from the start.** Argon2id password hashing; `HttpOnly` cookie sessions
+  with refresh-token rotation and CSRF protection; a four-level role hierarchy scoped to each
+  hotel, so every query is tenant-scoped; rate limits, request-size limits, `If-Match`
+  optimistic concurrency and an append-only audit trail. See
+  [docs/architecture.md](docs/architecture.md).
+- **Machine learning with an honest boundary.** Demand models for the 7-, 14- and 28-day
+  horizons are fitted offline with scikit-learn and served behind one authenticated,
+  hotel-scoped endpoint. The Docker build regenerates the original model's artifact and refuses
+  to build an image unless 22 approved values match. Every served prediction is stored and later
+  measured against what actually happened, and the [model card](docs/ml-model-card.md) states
+  plainly what is **not** established.
+- **A grounded, bounded language-model copilot.** It answers questions about a single hotel using
+  seven read-only tools, and cites the hotel's own documents found by PostgreSQL full-text search;
+  every citation is checked against what that request actually retrieved. Providers sit behind
+  one interface (a local Ollama model or the Anthropic API), the feature is off by default, and
+  its retrieval is measured against a pinned baseline. See
+  [docs/copilot-evaluation.md](docs/copilot-evaluation.md).
+- **Verified, not only tested.** Every push runs linting, formatting and type checks; the backend
+  suite in three shards against real PostgreSQL; the frontend suite with automated accessibility
+  checks; the real Docker Compose stack, including a backup and a restore; a byte-for-byte image
+  reproducibility check; CycloneDX SBOMs; a dependency vulnerability scan; a responsive-layout
+  audit in a real browser; and a mutation gate that re-introduces more than a thousand deliberate
+  bugs and requires a named test to catch every one. See
+  [Continuous integration](#continuous-integration).
+- **Documented like a team project.** Architecture and design records, a model card, dated
+  decision records, deployment runbooks and a scripted walkthrough of every screen, all indexed
+  in [docs/README.md](docs/README.md) and kept connected by an offline link checker.
+
+## Project status
+
+> **Current state: V1 complete and verified; V2 complete through Stage 7.14 and R2.4; every roadmap decision taken (implemented 59 / 71, resolved 71 / 71)**
 >
-> Eleven domains over a 29-table PostgreSQL 18.6 schema — hotels, room types, rooms, amenities,
-> guests, bookings, payments, reviews, the financial ledger, analytics and intelligence, plus the
-> stored demand predictions the served models write and the measurements taken over them, and
-> V2's copilot accounting records, hotel knowledge documents and copilot conversations, and the
-> declared demand observation periods —
-> reachable as **68 API paths / 104 operations**, of which **96 require authentication**.
-> Authentication is Argon2id plus HS256
-> access tokens; authorization is a four-level hotel role hierarchy with a separate
-> platform-administrator capability. There is a complete React front end — all thirteen
-> navigation areas, the newest the Stage 7.13 copilot screen — an append-only audit
-> trail with verified archival, and a TLS-terminated Docker Compose deployment whose topology,
-> backup/restore and image reproducibility are exercised on real containers by CI on every push.
+> Every tracked item is either implemented or closed by a dated owner decision with its reason,
+> and a closed item is never counted as built. This is an academic and professional portfolio
+> project; it is **not** claimed to be production ready, and all demo data is synthetic.
+>
+> **What exists.** Eleven domains over a 29-table PostgreSQL 18.6 schema — hotels, room types,
+> rooms, amenities, guests, bookings, payments, reviews, the financial ledger, analytics and
+> intelligence, plus the stored demand predictions and the measurements taken over them, the
+> copilot's accounting records, hotel knowledge documents and conversations, and the declared
+> demand observation periods — reachable as **68 API paths / 104 operations**, of which
+> **96 require authentication**. Authorization is a four-level hotel role hierarchy with a
+> separate platform-administrator capability. There is a complete React front end of thirteen
+> navigation areas, an append-only audit trail with verified archival, and a TLS-terminated
+> Docker Compose deployment whose topology, backup/restore and image reproducibility are
+> exercised on real containers by CI on every push.
 >
 > **The backend and frontend suites run in CI on every push.** Schema head is
 > `0023_auth_sessions` across 23 linear migrations.
 >
 > **Two intelligence layers, deliberately kept apart.** The V1 layer is a transparent statistical
 > baseline — seasonal-naive day-of-week median forecasting, MAD-based intervals and anomaly
-> detection, and split-window trend detection, implemented in the Python standard library.
-> Stages 6.1–6.11 added a second one: a scikit-learn demand model fitted offline, packaged into
-> the API image, and **served** behind one authenticated hotel-scoped endpoint, with every served
-> prediction persisted and three readers over those rows, all three now reachable over HTTP.
-> R2.4 serves two more models behind the same endpoint, for the 14- and 28-day horizons.
+> detection, and split-window trend detection, implemented in the Python standard library. Beside
+> it, scikit-learn demand models fitted offline are packaged into the API image and **served**,
+> one approved model for each of the 7-, 14- and 28-day horizons, with every served prediction
+> persisted and readable over HTTP.
 >
 > **Implemented is not the same as scientifically validated, and this repository never conflates
 > the two.** The served models are implemented and exercised by tests. Their production accuracy
 > is **not** established, their reliability is **not** established, their generalisation is
 > **not** established, and none is claimed to be better than the statistical baseline or to
-> deliver business value. There is no drift detection, no threshold, no alerting and no retraining. A
-> passing test proves software behaviour under a declared protocol, not predictive validity —
-> [docs/ml-model-card.md](docs/ml-model-card.md) §15 carries those answers as data.
+> deliver business value. There is no drift detection, no threshold, no alerting and no
+> retraining. A passing test proves software behaviour under a declared protocol, not predictive
+> validity — [docs/ml-model-card.md](docs/ml-model-card.md) §15 carries those answers as data.
 >
-> **No language model is called by CI or by the shipped image, and there are no embeddings, no
-> vector database and no agent framework in this repository.** Stage 7.5 added the *boundary* —
-> a `ChatModel` protocol, one provider adapter, versioned prompts and a failure taxonomy;
-> Stages 7.6–7.7 put a read-only tool boundary and a single-turn copilot endpoint on it, which
-> answers `503 LLM_DISABLED` unless the feature is switched on and the optional provider SDK —
-> which neither CI nor the image installs — is present. Stage 7.8 evaluates it against recorded
-> exchanges. Stage 7.9 added hotel knowledge documents searched with PostgreSQL full-text search,
-> and Stage 7.10 let the copilot search them and cite what it uses -- every citation checked
-> against what that request actually retrieved. Stage 7.11 added multi-turn conversations, each
-> one caller's own, retention-bound, with earlier turns shown as context and never as evidence.
-> Stage 7.12 added a deterministic attention list with no model involved; Stage 7.13 the copilot
-> screen in the front end; Stage 7.14 three **offline** demand models at 7, 14 and 28 days, each
-> measured beside its own baseline; and R2.4 serves the 14- and 28-day ones beside the 7-day
-> model, one approved model per horizon. Retrieval quality on real documents,
-> the copilot's answer quality with a real model, and the offline models' production accuracy are
-> **not** established, and no business value is claimed. The conditional Stage 7.15 (pgvector)
-> has not been triggered. Nothing here is a placeholder pretending to be a feature —
-> [docs/development-roadmap.md](docs/development-roadmap.md) separates what exists from what is
-> left for V2, and [Known limitations](#known-limitations) is the honest list.
+> **No language model is called by CI, and the shipped image calls none unless an operator
+> switches the copilot on; there are no embeddings, no vector database and no agent framework in
+> this repository.** Retrieval quality on real documents, the copilot's answer quality with a
+> real model, and the offline models' production accuracy are **not** established, and no
+> business value is claimed. The conditional Stage 7.15 (pgvector) has not been triggered.
+> Nothing here is a placeholder pretending to be a feature —
+> [docs/development-roadmap.md](docs/development-roadmap.md) separates what exists from what was
+> left out, and [Known limitations](#known-limitations) is the honest list.
 
 ---
 
 ## Table of contents
 
-1. [Screenshots](#screenshots)
-2. [Project description](#project-description)
-3. [Objectives](#objectives)
-4. [Architecture](#architecture)
-5. [Technologies](#technologies)
-6. [Project structure](#project-structure)
-7. [Development stages](#development-stages)
-8. [How to run](#how-to-run)
-9. [First run](#first-run)
-10. [Testing and quality checks](#testing-and-quality-checks)
-11. [Environment variables](#environment-variables)
-12. [What the intelligence layer is, and is not](#what-the-intelligence-layer-is-and-is-not)
-13. [Known limitations](#known-limitations)
+1. [Highlights](#highlights)
+2. [Project status](#project-status)
+3. [Screenshots](#screenshots)
+4. [Project description](#project-description)
+5. [Objectives](#objectives)
+6. [Architecture](#architecture)
+7. [Technologies](#technologies)
+8. [Project structure](#project-structure)
+9. [Development stages](#development-stages)
+10. [How to run](#how-to-run)
+11. [First run](#first-run)
+12. [Testing and quality checks](#testing-and-quality-checks)
+13. [Environment variables](#environment-variables)
+14. [What the intelligence layer is, and is not](#what-the-intelligence-layer-is-and-is-not)
+15. [Known limitations](#known-limitations)
+16. [Author and licence](#author-and-licence)
 
 The rest of the documentation, with the status of each document, is indexed in
 [docs/README.md](docs/README.md). To demonstrate the platform end to end, from a fresh clone to
@@ -203,28 +237,33 @@ a point forecaster and a band would be invented.
 
 ## Project description
 
-Hotels sit on data they rarely use: reviews nobody reads in aggregate, booking history nobody
-projects forward, and photo libraries nobody organises. This platform is intended to be the
-operational system *and* the analytics layer on top of it — a property-management core
-(hotels, rooms, bookings, reviews) with AI modules that read that same data and feed a
-dashboard.
+Hotels sit on data they rarely use: booking history nobody projects forward, reviews nobody reads
+in aggregate, and ledgers looked at only at month end. This platform is the operational system
+*and* the analytics layer on top of it — a property-management core (hotels, rooms, guests,
+bookings, payments, reviews and a financial ledger) whose own tables feed KPIs, period reporting,
+statistical forecasting, served demand models and a copilot that answers questions about them.
 
 The engineering emphasis is on the parts usually skipped in ML portfolio projects: layer
 separation, a real relational schema with constraints, object-scoped authorization,
-migrations, a uniform error contract, and a strict boundary between offline training and
-online inference.
+migrations, a uniform error contract, a strict boundary between offline training and
+online inference, and evidence behind every claim.
 
 ## Objectives
 
 1. **Operational core** — manage hotels, rooms, bookings and reviews through a typed, versioned
    REST API backed by a properly constrained relational schema.
-2. **Analytics on the same data** — sentiment, forecasting, image classification and
-   recommendations reading the operational tables rather than a parallel dataset.
+2. **Analytics on the same data** — KPIs, period reporting, forecasting, anomaly and trend
+   detection, served demand models and a copilot, all reading the operational tables rather than
+   a parallel dataset. Review sentiment, room-image classification and recommendations were
+   planned at the start and deliberately not built; see
+   [Further ML modules](#further-ml-modules--not-implemented).
 3. **Honest ML** — every reported metric traceable to a real evaluation run; a missing model
    fails loudly instead of inventing a prediction.
-4. **Production posture** — environment-driven configuration, containerised deployment,
-   migrations, tests and type checking from the first stage rather than retrofitted.
-5. **Incremental delivery** — seven stages, each verified before the next begins.
+4. **Production engineering practices** — environment-driven configuration, containerised
+   deployment, migrations, tests and type checking from the first stage rather than retrofitted.
+   The practices are production-grade; the deployment is not claimed to be production ready.
+5. **Incremental delivery** — V1 in seven stages, then V2 as numbered stages and roadmap items,
+   each verified before the next began.
 
 ## Architecture
 
@@ -335,13 +374,13 @@ Full detail, including the rules later stages must follow:
 |---|---|---|
 | Backend | Python 3.14, FastAPI, Uvicorn | Async HTTP API, OpenAPI generated from types |
 | Validation | Pydantic v2, pydantic-settings | Request/response schemas, environment config |
-| ORM | SQLAlchemy 2.0 | Data mapping across 18 model modules |
+| ORM | SQLAlchemy 2.1 | Data mapping across 18 model modules |
 | Database | PostgreSQL 18.7 (the Compose stack; the pytest suite runs 18.6) | System of record. No SQLite fallback — the schema needs exclusion constraints, deferred triggers and generated columns |
 | Migrations | Alembic | 23 linear revisions, head `0023_auth_sessions` |
 | Auth | argon2-cffi, PyJWT | Argon2id hashing, HS256 access tokens |
 | Frontend | React 18, TypeScript 5.9, Vite 6 | Dashboard SPA, route-level code splitting |
 | Intelligence (V1) | Python standard library | Deterministic statistical baseline — no NumPy or pandas on its path |
-| Demand model (Stage 6.1–6.11) | scikit-learn 1.9.1 | One offline-fitted artifact, packaged into the API image and served behind one hotel-scoped endpoint |
+| Demand models (Stages 6.1–6.11, R2.4) | scikit-learn 1.9.1 | Offline-fitted artifacts for the 7-, 14- and 28-day horizons, packaged into the API image and served behind one hotel-scoped endpoint |
 | Infrastructure | Docker, Docker Compose, nginx | Single-host stack; nginx terminates TLS and is the only published service |
 | Quality | pytest, ruff, mypy, Vitest | Tests, linting, static types |
 
@@ -1065,3 +1104,11 @@ The V1 intelligence layer remains a transparent statistical baseline. The traine
 sits beside it — served, but **not scientifically validated**, and shown on the Analytics page
 with its limitations — as described under
 [What the intelligence layer is, and is not](#what-the-intelligence-layer-is-and-is-not).
+
+## Author and licence
+
+Designed and built by [geortsam](https://github.com/geortsam) as an academic and professional
+portfolio project.
+
+Copyright © 2026 geortsam. All rights reserved. The source is published so that it can be read
+and evaluated; no licence is granted to copy, modify or redistribute it.
