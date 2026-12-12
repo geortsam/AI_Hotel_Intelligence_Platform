@@ -12,16 +12,16 @@
 #   email-validator, python-multipart.
 #   ML libraries live in ml/requirements-ml.txt so the API image stays small.
 
-fastapi==0.165.1
+fastapi==0.166.0
 starlette==1.10.0
-uvicorn[standard]==0.55.0
+uvicorn[standard]==0.56.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
 
 # Stage 2B: the database layer. SQLAlchemy and psycopg were declared in Stage 1;
 # alembic is added here because migrations are part of this stage.
-SQLAlchemy==2.1.9
-psycopg[binary]==3.3.9
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.10
 alembic==1.20.1
 
 # Stage 6.7: the production ML runtime.
