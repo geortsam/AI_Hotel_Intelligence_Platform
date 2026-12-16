@@ -305,3 +305,18 @@ def test_the_chain_is_linear_with_one_root_and_one_head() -> None:
     assert roots == [EXPECTED_ROOT]
     assert heads == [EXPECTED_HEAD]
     assert all(len(forks) == 1 for forks in children.values()), f"forked chain: {children}"
+
+
+#: The workflow whose Docker job counts the revisions shipped in the built image.
+CI_WORKFLOW = MIGRATIONS.parents[2] / ".github" / "workflows" / "ci.yml"
+
+
+def test_the_ci_image_check_counts_every_revision() -> None:
+    """The Docker job compares the revisions in the image with a number written into ci.yml.
+    Stage MR added 0024 and left that number at 23, which only CI's Docker job noticed. Tied
+    to the list above, the number now has to move with every migration, or this fails first."""
+    workflow = CI_WORKFLOW.read_text(encoding="utf-8")
+    compared = re.findall(r'"\$revisions" -ne (\d+)', workflow)
+    reported = re.findall(r"expected (\d+) revisions", workflow)
+
+    assert compared == reported == [str(len(EXPECTED_FILENAMES))]

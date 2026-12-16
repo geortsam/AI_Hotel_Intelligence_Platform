@@ -44,6 +44,11 @@ directly, and still enforced at login, refresh and session lookup.
   (`password_reset_tokens.token_hash`, CHECK-constrained to 64 hex characters). A link works
   once and expires after `PASSWORD_RESET_TTL_MINUTES` (30). Asking again retires every earlier
   link for that account.
+- One email per account per `PASSWORD_RESET_COOLDOWN_SECONDS` (180). While the account's newest
+  link still works and is younger than that, asking again sends nothing, because that link is
+  still good. The rate limit counts per client address, so without this anyone with a few
+  addresses to send from could fill one person's inbox. An expired or used link holds nothing
+  back, and the answer is the same either way.
 - The secret travels in the link's fragment (`/reset-password#token=...`), which a browser
   never sends in any request: it reaches no web-server access log, proxy or `Referer` header.
   The page reads it once on arrival and then clears it from the address bar and the history.
@@ -61,6 +66,11 @@ directly, and still enforced at login, refresh and session lookup.
   link included, outside production. In production the log records only that a message was
   sent. `EMAIL_BACKEND=smtp` sends through any SMTP server, so no email provider account is
   required. A delivery failure is logged and never reaches the person asking.
+- **SMTP checks who it is talking to.** STARTTLS gets a verifying context, so the server's
+  certificate must chain to a trusted authority and name the host. Python's `smtplib` checks
+  neither by default, so anyone on the path could have read the login and every reset link. A
+  username with `SMTP_STARTTLS=false` is refused at start-up: the login would cross the network
+  unencrypted.
 
 ### R2.3 — the copilot's provider (closed "local Ollama only", reopened in part)
 
@@ -205,6 +215,20 @@ wrong there was fixed:
   server's bookkeeping out of screen text; a network failure may still say the server could
   not be reached.
 
+### Found in review
+
+A security read of the new backend code, after the browser pass, found one bug and two gaps,
+all in the reset email and all fixed here:
+
+- **STARTTLS did not verify the server.** `smtplib`'s default context checks neither the
+  certificate nor the host name (confirmed on the project's Python 3.14), so the SMTP backend
+  would have handed its login and every reset link to anyone on the path. It now passes a
+  verifying context.
+- **A login could be sent unencrypted** with `SMTP_STARTTLS=false`. That pair is now refused at
+  start-up.
+- **One inbox could be flooded** from many client addresses, each staying inside its own rate
+  limit. The per-account cooldown above allows one email per window.
+
 ## How it is held
 
 - **Unit tests** state each suggestion rule with its exact numbers, the band, the
@@ -214,11 +238,11 @@ wrong there was fixed:
 - **Integration tests** against PostgreSQL cover the rate calendar's API, its role rule, the
   calendar pricing new bookings and availability quotes, the suggestions, booking and guest
   search, the arrival-day rule, and the reset flow end to end: one link per request, its token
-  kept out of the query string, single use, expiry, the hash at rest, the sign-out, the audit
-  row and the rate limit.
+  kept out of the query string, single use, expiry, the hash at rest, the per-account cooldown,
+  the sign-out, the audit row and the rate limit.
 - **Vitest and axe-core** cover the front desk, New booking, Rates, the reset screens and the
   search boxes, and check each screen for accessibility violations.
-- **Mutation stage MR** (`tests/mutation/inventory.py`) takes back 57 of these guarantees one at
+- **Mutation stage MR** (`tests/mutation/inventory.py`) takes back 63 of these guarantees one at
   a time. CI requires a named test to fail for each.
 
 ## What this does not do

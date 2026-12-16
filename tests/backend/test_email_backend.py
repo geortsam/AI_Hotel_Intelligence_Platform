@@ -3,14 +3,16 @@
 No test opens a socket: the SMTP backend is exercised against a stand-in for ``smtplib.SMTP``
 that records what it is asked to do. What these pin is the safety of the two backends: the
 console logs a message's body only outside production (the body is where a reset link is), a
-failure to send is logged by exception type and swallowed, and the SMTP password reaches nothing
-but the server's login.
+failure to send is logged by exception type and swallowed, the SMTP password reaches nothing
+but the server's login, and that login only ever crosses a connection whose server proved who
+it is.
 """
 
 from __future__ import annotations
 
 import logging
 import smtplib
+import ssl
 from email.message import EmailMessage
 from typing import Any, ClassVar
 
@@ -50,8 +52,8 @@ class FakeSmtp:
     def __exit__(self, *exc: object) -> None:
         self.calls.append(("quit", None))
 
-    def starttls(self) -> None:
-        self.calls.append(("starttls", None))
+    def starttls(self, *, context: ssl.SSLContext | None = None) -> None:
+        self.calls.append(("starttls", context))
 
     def login(self, user: str, password: str) -> None:
         self.calls.append(("login", (user, password)))
@@ -148,6 +150,24 @@ def test_smtp_upgrades_to_tls_then_logs_in_then_sends() -> None:
     assert (client.host, client.port, client.timeout) == ("smtp.example.test", 587, 10.0)
     assert [name for name, _ in client.calls] == ["starttls", "login", "send", "quit"]
     assert client.calls[1][1] == ("mailer", SMTP_PASSWORD)
+
+
+def test_starttls_verifies_the_servers_certificate_and_host_name() -> None:
+    """smtplib's own default context checks neither, so anyone on the path could stand in for
+    the server and read the login and every reset link."""
+    SmtpMailer(smtp_settings()).send(MESSAGE)
+
+    (client,) = FakeSmtp.instances
+    name, context = client.calls[0]
+    assert name == "starttls"
+    assert isinstance(context, ssl.SSLContext)
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname is True
+
+
+def test_a_login_is_never_sent_unencrypted() -> None:
+    with pytest.raises(ValidationError, match="SMTP_STARTTLS is false"):
+        smtp_settings(smtp_starttls=False)
 
 
 def test_the_message_carries_sender_recipient_subject_and_body() -> None:

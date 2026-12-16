@@ -922,8 +922,8 @@ jobs:
 
             revisions=$(ls /app/database/migrations/versions/*.py | wc -l)
             echo "  revisions present: $revisions"
-            if [ "$revisions" -ne 23 ]; then
-              echo "::error::expected 23 revisions, found $revisions"
+            if [ "$revisions" -ne 24 ]; then
+              echo "::error::expected 24 revisions, found $revisions"
               exit 1
             fi
 

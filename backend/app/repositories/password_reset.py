@@ -37,6 +37,23 @@ class PasswordResetRepository:
         )
         return int(getattr(result, "rowcount", 0) or 0)
 
+    def usable_issued_at(self, user_id: int, now: dt.datetime) -> dt.datetime | None:
+        """When the account's link that still works was issued, or None if none does.
+
+        Asking for a link retires the earlier ones, so at most one is unused at a time; the
+        newest is taken all the same.
+        """
+        return self._session.scalars(
+            select(PasswordResetToken.created_at)
+            .where(
+                PasswordResetToken.user_id == user_id,
+                PasswordResetToken.used_at.is_(None),
+                PasswordResetToken.expires_at > now,
+            )
+            .order_by(PasswordResetToken.created_at.desc())
+            .limit(1)
+        ).first()
+
     def lock_by_hash(self, token_hash: str) -> PasswordResetToken | None:
         """The row a presented link names, locked ``FOR UPDATE`` so it is used at most once."""
         return self._session.scalars(

@@ -657,7 +657,7 @@ branch**.
 | `Frontend quality gates` | `npm ci`, the Vitest suite, both TypeScript projects, the production build |
 | `Docker runtime verification` | builds both images, **runs the real Compose stack**, and **backs it up and restores it** |
 | `Image reproducibility` | builds each image **twice with `--no-cache`** and requires every shipped file to be byte-identical; then catalogues both builds of each image with Syft 1.57.1 (checksum-verified) into a **CycloneDX 1.6 SBOM**, validates it against the schema, requires every locked backend package at its exact version and the pinned nginx, requires the two builds' SBOMs to list the same components, rejects any host path or credential in them, and keeps one SBOM per image as the `sbom-<run>-<attempt>` artifact ([`scripts/sbom_check.py`](scripts/sbom_check.py)) |
-| `Mutation checks` | re-applies the 1188 deliberate breaks the V2 stage reports recorded, in a throwaway copy, and requires each to fail its named tests (`python -m tests.mutation`; see [tests/README.md](tests/README.md#mutation-checks)) |
+| `Mutation checks` | re-applies the 1194 deliberate breaks the V2 stage reports recorded, in a throwaway copy, and requires each to fail its named tests (`python -m tests.mutation`; see [tests/README.md](tests/README.md#mutation-checks)) |
 | `Responsive audit` | builds and starts the Compose stack, seeds it with the synthetic demo data, and runs UI-10's **51 checks** (17 routes at 375, 768 and 1440px: no sideways scroll, no escaping element, exactly one `h1`) in the pinned Playwright image's Chromium; any failing check fails the run and is named. Five **table checks** fail it too: the Analytics breakdown tables at 375, 768, 1024, 1280 and 1440px must fit their cards from 768px, and on a phone may scroll only in a focusable region that the keyboard scrolls to the last column ([`frontend/e2e/`](frontend/e2e/)) |
 
 | Workflow | Job | What it runs |
@@ -709,10 +709,11 @@ environment only — never hard-coded — so one artifact runs in every environm
 | `EMAIL_BACKEND` | `console` | `console` writes each message to the API's log (the link only outside production) instead of sending it; `smtp` sends through any SMTP server |
 | `EMAIL_FROM` | AI Hotel Intelligence &lt;no-reply@localhost&gt; | The sender of every message |
 | `SMTP_HOST` / `SMTP_PORT` | *(empty)* / `587` | Required with `smtp`: the API refuses to start without a host |
-| `SMTP_USERNAME` / `SMTP_PASSWORD` | *(empty)* | Sent only when a username is set; never logged |
-| `SMTP_STARTTLS` | `true` | Upgrade the connection before signing in |
+| `SMTP_USERNAME` / `SMTP_PASSWORD` | *(empty)* | Sent only when a username is set, and only after STARTTLS; never logged |
+| `SMTP_STARTTLS` | `true` | Upgrade the connection before signing in, checking the server's certificate and host name. `false` is for a local relay: a username beside it is refused at start-up |
 | `PUBLIC_APP_URL` | `http://localhost:5173` | Where a reset link points: the address people open the application at |
 | `PASSWORD_RESET_TTL_MINUTES` | `30` | How long a reset link works, 5 to 1440 |
+| `PASSWORD_RESET_COOLDOWN_SECONDS` | `180` | While an account's newest link still works and is younger than this, asking again sends nothing. 0 to 3600; 0 turns it off |
 
 **Upgrading from before R2.7O:** the default provider is now `ollama`, so a configuration that
 enables the copilot and sets `LLM_API_KEY` without `LLM_PROVIDER` is refused at start-up rather than silently switching

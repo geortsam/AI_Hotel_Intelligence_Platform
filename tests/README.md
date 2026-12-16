@@ -28,7 +28,7 @@ Stages 7.6–7.14, F2, F16, I4, F1, F2-ADR, M1, M2, F2-COMP, F3, F4, G1, H1–H4
 R2.8AA, R2.8AC, R2.8AE, R2.8AG, R2.8AI, R2.8AK, R2.9B, R2.9K, R2.9X, R2.10A, R2.10B, R2.10C, R1.4,
 R1.5, R6.2, R0.4a, R4.2, R1.3a, R3.3, R1.1, R0.2, A6, A4, A7, A2, A3, A5, A9, A8, R6.1, R5,
 R0.1-docs, A9-fix, DW, PM, UI-P, NGX, PYD, SA21, R2.4, CL, DBI, OB and MR each broke their own guarantees on purpose and reported that a test caught every break.
-Those runs are now committed, in `mutation/inventory.py`: 1188 mutations across 73 stages, 1018
+Those runs are now committed, in `mutation/inventory.py`: 1194 mutations across 73 stages, 1024
 with pytest killers and 170 with Vitest killers, each an exact edit plus the named tests (its
 *killers*) that must fail when it is applied. The edits are the ones the stages ran; where one
 had to change since, its `note` says how and why. These are counts of the inventory, not of any
@@ -51,14 +51,14 @@ python -m tests.mutation --require-all --database-url postgresql+psycopg://postg
 - **Killed means every killer failed.** Before any mutation, every killer must pass on the
   unmutated copy. A killer that is skipped, or never runs because the mutation broke an import,
   does not count as a kill, and a surviving mutation fails the run.
-- **Databases are explicit.** 187 mutations have integration-test killers. They run only with
+- **Databases are explicit.** 190 mutations have integration-test killers. They run only with
   `--database-url`, which must name a disposable database (`python scripts/testdb.py create
   <name>_test`), and are otherwise reported as *not run*; `--require-all`, which CI uses, turns
   that into a failure. `TEST_DATABASE_URL` is never inherited, because on a developer machine it
   may point at seeded demo data. These 187 are the mutations flagged `needs_database`, and no
   Vitest mutation is among them, so a local run with `--no-frontend` and no `--database-url`
-  runs 831 mutations and reports the other 357 as *not run* (187 needing a database, 170
-  frontend). CI passes a database and Node, and runs all 1188.
+  runs 834 mutations and reports the other 360 as *not run* (190 needing a database, 170
+  frontend). CI passes a database and Node, and runs all 1194.
 - **Maintenance.** `test_harness.py` fails in the normal suite as soon as a refactor moves an
   anchor or renames a killer. `python -m tests.mutation --discover --only <id>` then lists every
   test that fails under that mutation, to re-pin it.

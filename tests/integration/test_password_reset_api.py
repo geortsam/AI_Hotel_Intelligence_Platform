@@ -1,9 +1,10 @@
 """A forgotten password over HTTP (Stage MR; R1.2 reopened): ask for a link, use it once.
 
 Against real PostgreSQL, because the guarantees are transactional: a link is stored only as a
-hash, works once (a row lock), expires, retires the account's earlier links, and using it moves
-``password_changed_at``, revokes every cookie session and writes ``auth.password_changed`` -- in
-one commit. The mailer is replaced by a recorder; nothing is sent anywhere.
+hash, works once (a row lock), expires, retires the account's earlier links, holds back a second
+email while it still works, and using it moves ``password_changed_at``, revokes every cookie
+session and writes ``auth.password_changed`` -- in one commit. The mailer is replaced by a
+recorder; nothing is sent anywhere.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
 
 from app.api.deps import get_mailer
+from app.core.config import Settings
 from app.notifications.email import OutgoingEmail
 from app.services.password_reset import INVALID_LINK_MESSAGE
 from tests.integration.conftest import TEST_PASSWORD, create_test_app, requires_postgres
@@ -30,6 +32,8 @@ EMAIL = "forgetful@example.test"
 NEW_PASSWORD = "a-brand-new-passphrase-42"
 RESET = "/api/v1/auth/password-reset"
 CONFIRM = "/api/v1/auth/password-reset/confirm"
+#: The default cooldown, which these suites run with.
+COOLDOWN = Settings.model_fields["password_reset_cooldown_seconds"].default
 
 
 class Recorder:
@@ -81,6 +85,19 @@ def ask_for_link(client: TestClient, outbox: Recorder, email: str = EMAIL) -> st
     response = client.post(RESET, json={"email": email})
     assert response.status_code == 202, response.text
     return token_from(outbox.sent[-1])
+
+
+def age_links(engine: Engine, seconds: int) -> None:
+    """Move every link's issue time *seconds* into the past; when each expires is unchanged."""
+    with sessionmaker(bind=engine, future=True)() as session:
+        session.execute(
+            sa.text(
+                "UPDATE password_reset_tokens "
+                "SET created_at = created_at - make_interval(secs => :seconds)"
+            ),
+            {"seconds": seconds},
+        )
+        session.commit()
 
 
 def login(client: TestClient, password: str) -> int:
@@ -191,8 +208,11 @@ def test_the_link_works_once(client: TestClient, outbox: Recorder) -> None:
     assert login(client, NEW_PASSWORD) == 200
 
 
-def test_asking_again_retires_the_earlier_link(client: TestClient, outbox: Recorder) -> None:
+def test_asking_again_retires_the_earlier_link(
+    client: TestClient, outbox: Recorder, engine: Engine
+) -> None:
     first = ask_for_link(client, outbox)
+    age_links(engine, COOLDOWN + 1)
     second = ask_for_link(client, outbox)
 
     stale = client.post(CONFIRM, json={"token": first, "new_password": NEW_PASSWORD})
@@ -200,6 +220,54 @@ def test_asking_again_retires_the_earlier_link(client: TestClient, outbox: Recor
 
     assert stale.status_code == 422
     assert fresh.status_code == 204
+
+
+def test_asking_again_at_once_sends_nothing_and_the_first_link_still_works(
+    client: TestClient, outbox: Recorder
+) -> None:
+    """The rate limit counts per client address. This is what stops anyone with a few addresses
+    to send from filling one person's inbox -- and the answer does not change."""
+    first = ask_for_link(client, outbox)
+
+    again = client.post(RESET, json={"email": EMAIL})
+
+    assert again.status_code == 202
+    assert again.content == b""
+    assert len(outbox.sent) == 1
+    used = client.post(CONFIRM, json={"token": first, "new_password": NEW_PASSWORD})
+    assert used.status_code == 204
+
+
+def test_an_expired_link_does_not_hold_back_a_new_one(
+    client: TestClient, outbox: Recorder, engine: Engine
+) -> None:
+    """Issued a minute ago, well inside the cooldown, but expired: nothing works, so a new link
+    goes out at once."""
+    ask_for_link(client, outbox)
+    with sessionmaker(bind=engine, future=True)() as session:
+        session.execute(
+            sa.text(
+                "UPDATE password_reset_tokens SET created_at = now() - interval '1 minute', "
+                "expires_at = now() - interval '1 second'"
+            )
+        )
+        session.commit()
+
+    fresh = ask_for_link(client, outbox)
+
+    assert len(outbox.sent) == 2
+    used = client.post(CONFIRM, json={"token": fresh, "new_password": NEW_PASSWORD})
+    assert used.status_code == 204
+
+
+def test_a_used_link_does_not_hold_back_a_new_one(client: TestClient, outbox: Recorder) -> None:
+    token = ask_for_link(client, outbox)
+    used = client.post(CONFIRM, json={"token": token, "new_password": NEW_PASSWORD})
+    assert used.status_code == 204
+
+    ask_for_link(client, outbox)
+
+    assert len(outbox.sent) == 2
 
 
 def test_an_expired_link_is_refused(client: TestClient, outbox: Recorder, engine: Engine) -> None:

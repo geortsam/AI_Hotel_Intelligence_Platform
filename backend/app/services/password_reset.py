@@ -11,6 +11,12 @@ the SHA-256 of the random secret in the link, so reading the table yields nothin
 present. A link works once, for ``PASSWORD_RESET_TTL_MINUTES``, and asking again retires every
 earlier link of the account.
 
+**One email per account per cooldown.** While the account's newest link still works and is
+younger than ``PASSWORD_RESET_COOLDOWN_SECONDS``, asking again sends nothing: that link is
+still good. The rate limit counts per client address, so without this anyone with a few
+addresses could fill one person's inbox. An expired or used link holds nothing back, and the
+answer is the same either way.
+
 **Using a link is a password change in every respect that matters.** ``password_changed_at``
 moves, so every access token issued before it stops working; every cookie session of the
 account is revoked in the same transaction; and the change is audited as
@@ -89,8 +95,14 @@ class PasswordResetService:
         if user is None or not user.is_active:
             return None
 
-        secret = secrets.token_urlsafe(RESET_SECRET_BYTES)
         now = self._clock()
+        issued = self._tokens.usable_issued_at(user.id, now)
+        cooldown = dt.timedelta(seconds=self._settings.password_reset_cooldown_seconds)
+        if issued is not None and now - issued < cooldown:
+            # The link sent moments ago still works; another email would only crowd the inbox.
+            return None
+
+        secret = secrets.token_urlsafe(RESET_SECRET_BYTES)
         ttl = dt.timedelta(minutes=self._settings.password_reset_ttl_minutes)
         try:
             self._tokens.retire_unused_for_user(user.id, now)

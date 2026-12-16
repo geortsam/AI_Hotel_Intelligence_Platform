@@ -12440,7 +12440,9 @@ STAGE_OBSIDIAN = [
 # the rate policy's thresholds, band, direction and whole-unit rounding; the calendar pricing new
 # bookings and availability quotes, and only a manager or owner changing it; the reset link's
 # single use, expiry, hash at rest and the sign-out it forces; a request answer that never says
-# whether an address has an account; the console mailer keeping links out of a production log;
+# whether an address has an account; one reset email per account per cooldown; the console
+# mailer keeping links out of a production log; SMTP's verified STARTTLS, with no login sent
+# without it; the Docker job counting every migration in the image;
 # OpenRouter's key rule and its refusal of proxies and redirects; booking and guest search; and
 # the screens, which book without a price, never create a guest twice, offer only the next step
 # at the front desk, send weekdays only when some are left out, and ask for a link without
@@ -12570,7 +12572,9 @@ STAGE_MR = [
         11,
         "SMTP signs in and sends without upgrading the connection to TLS",
         _MR_EMAIL,
-        "            if self._starttls:\n                client.starttls()\n",
+        "            if self._starttls:\n"
+        "                # Named, never left to smtplib: its default context verifies nothing.\n"
+        "                client.starttls(context=ssl.create_default_context())\n",
         "",
         _MR_MAIL + "test_smtp_upgrades_to_tls_then_logs_in_then_sends",
     ),
@@ -12973,6 +12977,55 @@ STAGE_MR = [
         "'Existing reservations still refer to this guest, and the database will not remove a"
         " record those depend on. Remove or reassign them first. Nothing was changed.',",
         _MR_WORDING + "contains no mention of the database",
+    ),
+    _mr(
+        58,
+        "STARTTLS goes back to smtplib's default context, which verifies nothing",
+        _MR_EMAIL,
+        "                client.starttls(context=ssl.create_default_context())\n",
+        "                client.starttls()\n",
+        _MR_MAIL + "test_starttls_verifies_the_servers_certificate_and_host_name",
+    ),
+    _mr(
+        59,
+        "an SMTP login is accepted without STARTTLS",
+        "backend/app/core/config.py",
+        "            and not self.smtp_starttls\n",
+        "            and not self.smtp_starttls\n            and False\n",
+        _MR_MAIL + "test_a_login_is_never_sent_unencrypted",
+    ),
+    _mr(
+        60,
+        "asking again at once sends another reset email",
+        _MR_RESET,
+        "        if issued is not None and now - issued < cooldown:\n",
+        "        if False:\n",
+        _MR_RESET_API + "test_asking_again_at_once_sends_nothing_and_the_first_link_still_works",
+    ),
+    _mr(
+        61,
+        "an expired link holds back a new one during the cooldown",
+        "backend/app/repositories/password_reset.py",
+        "                PasswordResetToken.expires_at > now,\n",
+        "",
+        _MR_RESET_API + "test_an_expired_link_does_not_hold_back_a_new_one",
+    ),
+    _mr(
+        62,
+        "a used link holds back a new one during the cooldown",
+        "backend/app/repositories/password_reset.py",
+        "                PasswordResetToken.used_at.is_(None),\n"
+        "                PasswordResetToken.expires_at > now,\n",
+        "                PasswordResetToken.expires_at > now,\n",
+        _MR_RESET_API + "test_a_used_link_does_not_hold_back_a_new_one",
+    ),
+    _mr(
+        63,
+        "the Docker job expects one revision fewer than there are",
+        ".github/workflows/ci.yml",
+        '            if [ "$revisions" -ne 24 ]; then\n',
+        '            if [ "$revisions" -ne 23 ]; then\n',
+        "tests/backend/test_migration_integrity.py::test_the_ci_image_check_counts_every_revision",
     ),
 ]
 

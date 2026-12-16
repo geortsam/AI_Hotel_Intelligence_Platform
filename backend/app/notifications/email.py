@@ -3,6 +3,11 @@
 Both are free: the console writes to the server log, and SMTP works with any mail provider's
 server or a local relay. Which one is used is ``EMAIL_BACKEND``.
 
+**The SMTP server proves who it is.** STARTTLS is given a verifying context, so the server's
+certificate must chain to a trusted authority and name the host connected to. smtplib's own
+default checks neither: anyone on the path could stand in for the server and read the login and
+every reset link. Credentials are never sent without STARTTLS (the settings refuse that pair).
+
 **No secret reaches a log.** The SMTP password is never logged. The console backend logs a
 message's body only outside production, because the body is where a password-reset link is;
 in production it logs that a message was not sent, and to whom in masked form.
@@ -15,6 +20,7 @@ from __future__ import annotations
 
 import logging
 import smtplib
+import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
 from typing import Protocol
@@ -66,7 +72,7 @@ class ConsoleMailer:
 
 
 class SmtpMailer:
-    """Sends through an SMTP server, upgrading to TLS with STARTTLS when configured."""
+    """Sends through an SMTP server, upgrading to verified TLS with STARTTLS when configured."""
 
     def __init__(self, settings: Settings) -> None:
         if not settings.smtp_host:
@@ -87,7 +93,8 @@ class SmtpMailer:
         email.set_content(message.text)
         with smtplib.SMTP(self._host, self._port, timeout=self._timeout) as client:
             if self._starttls:
-                client.starttls()
+                # Named, never left to smtplib: its default context verifies nothing.
+                client.starttls(context=ssl.create_default_context())
             if self._username:
                 client.login(self._username, self._password or "")
             client.send_message(email)

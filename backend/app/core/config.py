@@ -231,6 +231,10 @@ class Settings(BaseSettings):
     public_app_url: str = "http://localhost:5173"
     #: How long a password-reset link works.
     password_reset_ttl_minutes: int = Field(default=30, ge=5, le=1440)
+    #: How long an account's newest link holds back another email while it still works. The
+    #: per-address rate limit alone would let anyone with a few addresses to send from fill one
+    #: person's inbox; this caps it at one email per window per account. 0 turns it off.
+    password_reset_cooldown_seconds: int = Field(default=180, ge=0, le=3600)
 
     # --- Trusted proxies (Stage 4.5.6) -------------------------------------
     #: IP addresses or CIDR blocks of reverse proxies whose forwarding headers may be read.
@@ -449,6 +453,21 @@ class Settings(BaseSettings):
         """Refuse `EMAIL_BACKEND=smtp` without `SMTP_HOST`: there would be nowhere to send."""
         if self.email_backend == "smtp" and not (self.smtp_host or "").strip():
             raise ValueError("EMAIL_BACKEND is smtp but SMTP_HOST is not set.")
+        return self
+
+    @model_validator(mode="after")
+    def _no_smtp_login_in_clear(self) -> Settings:
+        """Refuse SMTP credentials without STARTTLS: the login would cross the network
+        unencrypted. A local relay that speaks plain SMTP takes no login."""
+        if (
+            self.email_backend == "smtp"
+            and (self.smtp_username or "").strip()
+            and not self.smtp_starttls
+        ):
+            raise ValueError(
+                "SMTP_USERNAME is set but SMTP_STARTTLS is false: the login would be sent "
+                "unencrypted. Turn STARTTLS on, or drop the login for a local relay."
+            )
         return self
 
     @model_validator(mode="after")
