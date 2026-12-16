@@ -260,6 +260,9 @@ These are still out of scope:
 - **No account deactivation flow** beyond setting `is_active` directly.
 - **No email delivery guarantees:** no queue, no retry, no bounce handling. A failed send is
   logged and dropped.
+- **Rate changes leave no history.** The calendar keeps each night's current rate, not who set
+  it or what it was before, and room-type base prices are not audited either. A rate history
+  needs a new audit action, left for a later pass.
 - **Some everyday views are missing.** Rooms are listed one room type at a time, with no
   property-wide room list. Staff cannot change their own name or email address. A refund form
   does not show how much of a charge is still refundable; an over-refund is refused when it is
