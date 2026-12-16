@@ -120,8 +120,8 @@ Any other client works, for example `createdb -U postgres hotel_intelligence_dem
 .venv/Scripts/python.exe -m alembic -x url=postgresql+psycopg://postgres:<password>@localhost:5432/hotel_intelligence_demo upgrade head
 ```
 
-Expected: the last line is `Running upgrade 0022_catalogue_versions -> 0023_auth_sessions`.
-Check it with `current` in place of `upgrade head`, which prints `0023_auth_sessions (head)`.
+Expected: the last line is `Running upgrade 0023_auth_sessions -> 0024_market_readiness`.
+Check it with `current` in place of `upgrade head`, which prints `0024_market_readiness (head)`.
 
 **A.5 Seed the synthetic demo data.** Choose the demo owner's password, 12 to 256 characters.
 It is read from the environment, never printed, and never written to the repository:
@@ -274,11 +274,16 @@ host on this route.
    - API clients sign in with `POST /api/v1/auth/login` and hold a bearer token instead.
 
    See [architecture.md §7.1](architecture.md#71-session-handling-and-its-limitation).
+5. **Forgot your password?**, below **Sign in**, asks for a reset link
+   (`POST /api/v1/auth/password-reset`). The answer is the same whether or not the address has
+   an account. With the default console email backend, the link is written to the API's log
+   rather than sent. It works once, for 30 minutes, and using it signs the account out
+   everywhere.
 
 ## C. Core application walkthrough
 
-Most steps only read data. The two optional steps that change it (C5 and C9) change only the
-disposable demo database. Where a step names one hotel, the other behaves the same with its own
+Most steps only read data. The optional steps that change it (C5, C9 and C15–C17) change only
+the disposable demo database. Where a step names one hotel, the other behaves the same with its own
 data.
 
 ### C1. The dashboard: one property at a glance
@@ -495,6 +500,53 @@ This step writes to the demo database.
 - **Demonstrates:** the role hierarchy (viewing members needs manager, changing them owner),
   and a platform-administrator capability kept separate from every hotel role.
 
+### C15. Front desk
+
+- **Navigate:** **Operations → Front desk** (`/front-desk`).
+- **Expect:**
+  - three lists for the property's today, read in its own time zone: **Arrivals**, **Departures**
+    and **In house**, each with its count;
+  - each stay with the guest, the room, the dates and nights, and its status;
+  - on each, only the next ordinary step: **Confirm** for a pending arrival, **Check in** for a
+    confirmed one, **Check out** for a guest due out.
+- **Optional (writes):** **Check in** or **Check out** one stay. The lists are read again, and the
+  stay moves to the list it now belongs on.
+- **Demonstrates:** each list is one server query on the booking list (`GET …/bookings`), and each
+  move is the same status change the booking page makes, judged by the server under the
+  booking's row lock. An early departure reprices the stay, so it is not offered here.
+
+### C16. New booking
+
+- **Navigate:** **New booking** on the Front desk (`/bookings/new`), or **Book** beside a room
+  type in an Availability answer, which opens it with the stay already searched.
+- **Do:** choose two nights a week ahead and **Find rooms**; tick a room; under **Guest**, type
+  part of a name and pick the guest, or **New guest**; leave the status **Confirmed**.
+- **Expect:**
+  - each free room type with **what the stay costs** and the average a night, from the rate
+    calendar;
+  - a **Summary** with the stay, the rooms, the guest and the **Quoted total**;
+  - **Create booking** stays disabled, and says why, until rooms and a guest are chosen.
+- **Optional (writes):** **Create booking** opens the new booking's page.
+- **Demonstrates:** the booking request carries no price (`POST …/bookings`); the server prices
+  every night from the rate calendar, and the booking page shows what it charged. A room taken
+  since the search is refused by the database's exclusion constraint.
+
+### C17. Rates
+
+- **Navigate:** **Finance → Rates** (`/rates`).
+- **Expect:**
+  - the **Rate calendar**: a row per room type, a column per night for two weeks from today,
+    weekends shaded, and underlined nights where the calendar sets a rate;
+  - **Suggestions**: nights where on-the-books occupancy suggests a higher or lower rate, each
+    with its reason and what is sold;
+  - **Change rates**: a range of nights, optionally only some weekdays, set to a rate or
+    returned to the base price.
+- **Optional (writes):** **Apply** one suggestion, or set a weekend rate.
+- **Demonstrates:** `GET …/rates`, `GET …/rates/suggestions` and `POST …/rates/updates`. Only a
+  manager or owner may change rates. New bookings are priced from the calendar, and bookings
+  already made keep the rates they were sold at. The suggestions are five plain rules, not a
+  model ([market-readiness.md](market-readiness.md#rate-suggestions)).
+
 ## D. Technical demonstration
 
 Run these from the repository root with the Route A environment.
@@ -503,7 +555,7 @@ Run these from the repository root with the Route A environment.
 
 | What | Where |
 |---|---|
-| Swagger UI, 68 paths and 104 operations | http://localhost:8000/docs (Route A; disabled when `ENVIRONMENT=production`) |
+| Swagger UI, 73 paths and 109 operations | http://localhost:8000/docs (Route A; disabled when `ENVIRONMENT=production`) |
 | ReDoc and the raw OpenAPI document | http://localhost:8000/redoc, http://localhost:8000/openapi.json |
 | How a request becomes a row; the error contract | [architecture.md §4](architecture.md#4-request-lifecycle), [§4.1](architecture.md#41-error-handling) |
 
@@ -512,9 +564,9 @@ cannot drift.
 
 ### D2. Database structure
 
-- **The schema, its design and decisions:** [database README](../database/README.md), 29
-  application tables. Migrations are in `database/migrations/versions/`, 23 linear revisions with
-  head `0023_auth_sessions`.
+- **The schema, its design and decisions:** [database README](../database/README.md), 31
+  application tables. Migrations are in `database/migrations/versions/`, 24 linear revisions with
+  head `0024_market_readiness`.
 - **The live revision:**
 
   ```bash
@@ -608,8 +660,8 @@ weekly, grouped update pull requests, each reviewed like any other change.
 
 **What is disposable, and what is not:**
 - **Disposable demo data:** the database you created in A.3, or the Compose volume of Route B,
-  holding only the synthetic seed and whatever you did during the demo. That includes C5, C9, and
-  the prediction rows C10 wrote.
+  holding only the synthetic seed and whatever you did during the demo. That includes C5, C9, the
+  prediction rows C10 wrote, and anything booked or priced in C15–C17.
 - **Disposable test databases:** the `*_test` databases created by `scripts/testdb.py`, which the
   integration suite empties.
 - **Everything else is user data:**

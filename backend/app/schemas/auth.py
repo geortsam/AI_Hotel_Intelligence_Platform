@@ -123,12 +123,35 @@ class PasswordChangeRequest(BaseModel):
     new_password: PasswordField
 
 
+class PasswordResetRequest(BaseModel):
+    """Ask for a password-reset link (Stage MR).
+
+    ``email`` carries no format rule beyond a length: the answer is the same whatever is sent,
+    so validating the shape would only add a second response to tell apart.
+    """
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    email: Annotated[str, Field(min_length=1, max_length=254)]
+
+
+class PasswordResetConfirm(BaseModel):
+    """Set a new password with the secret from a reset link (Stage MR)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    token: Annotated[str, Field(min_length=16, max_length=200)]
+    new_password: PasswordField
+
+
 __all__ = [
     "EmailField",
     "LoginRequest",
     "NameField",
     "PasswordChangeRequest",
     "PasswordField",
+    "PasswordResetConfirm",
+    "PasswordResetRequest",
     "RegistrationRequest",
     "SessionResponse",
     "TokenResponse",

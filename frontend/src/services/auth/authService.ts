@@ -96,4 +96,37 @@ export const authService = {
       ...(signal ? { signal } : {}),
     })
   },
+
+  /**
+   * Ask for a password-reset link to be e-mailed (Stage MR).
+   *
+   * **The answer is the same 202 whether or not the address has an account**, so this screen
+   * can never say which it was -- and must not try. Throws `ApiError` only for a malformed
+   * address (**422**) or **429** `RATE_LIMITED` with `retryAfterSeconds`.
+   */
+  requestPasswordReset(email: string, signal?: AbortSignal): Promise<void> {
+    return api.post<void>('/auth/password-reset', {
+      body: { email },
+      anonymous: true,
+      withoutCookies: true,
+      ...(signal ? { signal } : {}),
+    })
+  },
+
+  /**
+   * Set a new password with the token from a reset link. The link works once; using it signs
+   * the account out everywhere.
+   *
+   * Throws `ApiError`: **422** for a link that is unknown, used, expired or for a disabled
+   * account -- one message for all four -- or for a new password under twelve characters;
+   * **429** `RATE_LIMITED`.
+   */
+  confirmPasswordReset(token: string, newPassword: string, signal?: AbortSignal): Promise<void> {
+    return api.post<void>('/auth/password-reset/confirm', {
+      body: { token, new_password: newPassword },
+      anonymous: true,
+      withoutCookies: true,
+      ...(signal ? { signal } : {}),
+    })
+  },
 } as const

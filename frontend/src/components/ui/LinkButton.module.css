@@ -1,0 +1,11 @@
+/* A link that looks like a button: no underline in any state. */
+.link,
+.link:hover,
+.link:focus-visible {
+  text-decoration: none;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

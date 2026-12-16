@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 
 import { Skeleton } from '@/components/ui/Skeleton'
 import { BookingStatusBadge } from '@/features/bookings/BookingStatusBadge'
+import { otherOccupants } from '@/features/bookings/occupants'
 import { sourceLabel } from '@/features/bookings/vocabulary'
 import {
   formatCount,
@@ -26,13 +27,6 @@ export interface BookingTableProps {
   readonly skeletonRows?: number
 }
 
-/** The occupant names an allocation carries, or null when none does. */
-function occupants(booking: Booking): string | null {
-  const names = booking.rooms
-    .map((room) => room.guest_name)
-    .filter((name): name is string => name !== null && name.trim() !== '')
-  return names.length === 0 ? null : [...new Set(names)].join(', ')
-}
 
 function roomSummary(booking: Booking): string {
   if (booking.rooms.length === 0) {
@@ -84,9 +78,8 @@ function nightCount(booking: Booking): number | null {
  *
  * ## Guest
  *
- * The column shows the occupant named on the allocation, not the booker: `BookingResponse`
- * carries no guest name at all, only `guest_public_id`. Resolving the real guest for every
- * row would be an N+1. The header says "Occupant" so the two are not confused.
+ * The column shows the booker, whose name every list item carries, and under it anyone else
+ * the rooms are allocated to.
  */
 export function BookingTable({
   bookings,
@@ -104,7 +97,7 @@ export function BookingTable({
         <thead>
           <tr>
             <th scope="col">Reference</th>
-            <th scope="col">Occupant</th>
+            <th scope="col">Guest</th>
             <th scope="col">Stay</th>
             <th scope="col">Rooms</th>
             <th scope="col">Status</th>
@@ -127,6 +120,7 @@ export function BookingTable({
               ))
             : bookings.map((booking) => {
                 const nights = nightCount(booking)
+                const staying = otherOccupants(booking)
                 return (
                   <tr key={booking.public_id}>
                     <th scope="row" className={styles.referenceCell}>
@@ -139,7 +133,12 @@ export function BookingTable({
                       </Link>
                       <span className={styles.sourceLine}>{sourceLabel(booking.source)}</span>
                     </th>
-                    <td>{occupants(booking) ?? <span className={styles.muted}>{UNAVAILABLE}</span>}</td>
+                    <td>
+                      <span className={styles.guest}>{booking.guest_name}</span>
+                      {staying !== null ? (
+                        <span className={styles.sourceLine}>Staying: {staying}</span>
+                      ) : null}
+                    </td>
                     <td>
                       <span className={styles.stay}>{stayLabel(booking)}</span>
                       {nights !== null ? (

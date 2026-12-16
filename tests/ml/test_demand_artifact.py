@@ -589,7 +589,9 @@ def test_exactly_one_route_serves_the_model_and_none_names_an_artifact() -> None
     # Stage 7.12's attention list reads the seasonal forecast, never the demand model.
     # Issue H2's early departure and its preview are booking routes and reach no model.
     # R1.1 added the cookie session's three routes, reaching no model: 101 -> 104.
-    assert sum(len([m for m in spec if m in methods]) for spec in paths.values()) == 104
+    # Stage MR added the rate calendar (3) and the password reset (2), reaching no model:
+    # 104 -> 109.
+    assert sum(len([m for m in spec if m in methods]) for spec in paths.values()) == 109
 
     assert sorted(path for path in paths if "/ml/" in path) == sorted(ML_ENDPOINTS)
     for endpoint in ML_ENDPOINTS:

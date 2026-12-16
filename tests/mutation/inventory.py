@@ -1352,7 +1352,7 @@ def runbook(name: str, breaks: str, path: str, old: str, new: str, *tests: str) 
 
 
 STALE = "`0011_demand_prediction_public_id`"
-CURRENT = "`0023_auth_sessions`"
+CURRENT = "`0024_market_readiness`"
 REVISIONS_IN_BACKUP = "test_every_revision_a_runbook_quotes_is_the_current_head[backup-restore]"
 
 STAGE_M1 = [
@@ -1384,8 +1384,8 @@ STAGE_M1 = [
         "M1-M4",
         "the restore check forgets alembic_version in its base-table count",
         BACKUP_RUNBOOK,
-        "Expect **30** — the 29 application tables",
-        "Expect **29** — the 29 application tables",
+        "Expect **32** — the 31 application tables",
+        "Expect **31** — the 31 application tables",
         "test_the_restore_check_expects_every_application_table_plus_alembic_version",
     ),
     runbook(
@@ -8930,48 +8930,48 @@ STAGE_R6_2 = [
         1,
         "the README's API path count goes stale",
         README,
-        "**68 API paths / 104 operations**",
-        "**67 API paths / 104 operations**",
+        "**73 API paths / 109 operations**",
+        "**72 API paths / 109 operations**",
         "test_api_paths_and_operations",
     ),
     _r62(
         2,
         "the Swagger row's operation count goes stale",
         README,
-        "Swagger UI — 68 paths, 104 operations.",
-        "Swagger UI — 68 paths, 103 operations.",
+        "Swagger UI — 73 paths, 109 operations.",
+        "Swagger UI — 73 paths, 108 operations.",
         "test_api_paths_and_operations",
     ),
     _r62(
         3,
         "the README's authenticated-operation count goes stale",
         README,
-        "**96 require authentication**",
-        "**97 require authentication**",
+        "**99 require authentication**",
+        "**100 require authentication**",
         "test_operations_that_require_authentication",
     ),
     _r62(
         4,
         "the architecture diagram's table count goes stale",
         README,
-        "<br/>29 application tables<br/>",
-        "<br/>28 application tables<br/>",
+        "<br/>31 application tables<br/>",
+        "<br/>30 application tables<br/>",
         "test_application_tables",
     ),
     _r62(
         5,
         "the README's model-module count goes stale again",
         README,
-        "| Data mapping across 18 model modules |",
-        "| Data mapping across 17 model modules |",
+        "| Data mapping across 20 model modules |",
+        "| Data mapping across 19 model modules |",
         "test_model_modules",
     ),
     _r62(
         6,
         "the README's migration count goes stale",
         README,
+        "| 24 linear revisions, head",
         "| 23 linear revisions, head",
-        "| 22 linear revisions, head",
         "test_migrations_and_head",
     ),
     _r62(
@@ -10761,7 +10761,7 @@ STAGE_A8 = [
                 18,
                 "the README's package tree gives a package's old file count",
                 "README.md",
-                "├── api/            38  HTTP layer",
+                "├── api/            39  HTTP layer",
                 "├── api/            34  HTTP layer",
                 f"{_README_COUNTS}test_backend_package_file_counts",
             ),
@@ -10777,7 +10777,7 @@ STAGE_A8 = [
                 20,
                 "the project-structure table's migration count goes stale again",
                 "README.md",
-                "Alembic migrations — 23 linear revisions",
+                "Alembic migrations — 24 linear revisions",
                 "Alembic migrations — 11 linear revisions",
                 f"{_README_COUNTS}test_migrations_and_head",
             ),
@@ -10788,7 +10788,7 @@ STAGE_A8 = [
                 21,
                 "the schema's table count is the one before R1.1 again",
                 "database/README.md",
-                "The schema has 29 application tables:",
+                "The schema has 31 application tables:",
                 "The schema has 28 application tables:",
                 f"{_A8_CONSOLIDATED}test_the_database_readme_states_the_table_count",
             ),
@@ -10796,7 +10796,7 @@ STAGE_A8 = [
                 22,
                 "the count of migrations after the first is wrong again",
                 "database/README.md",
-                "Twenty-two migrations have been added after `0001_initial_schema`",
+                "Twenty-three migrations have been added after `0001_initial_schema`",
                 "Sixteen migrations have been added after `0001_initial_schema`",
                 f"{_A8_CONSOLIDATED}test_the_database_readme_counts_the_migrations_after_the_first",
             ),
@@ -11328,8 +11328,8 @@ STAGE_WALKTHROUGH = [
         8,
         "it states an operation count the API does not have",
         _DW,
-        "68 paths and 104 operations",
-        "68 paths and 103 operations",
+        "73 paths and 109 operations",
+        "73 paths and 108 operations",
         "test_the_api_counts_and_migration_head_it_states_are_the_codes",
     ),
     _dw(
@@ -11596,8 +11596,8 @@ STAGE_UI_POLISH = [
         3,
         "grouping cuts the fraction to two places",
         _UIP_DECIMAL,
-        "${fraction}`\n}",
-        "${fraction.slice(0, 3)}`\n}",
+        "',')}${fraction}`\n}",
+        "',')}${fraction.slice(0, 3)}`\n}",
         _UIP_DECIMAL_TESTS + "never rounds or pads: every decimal place the server sent survives",
     ),
     _uip(
@@ -12434,6 +12434,522 @@ STAGE_OBSIDIAN = [
 ]
 
 
+# --- MR: market readiness -------------------------------------------------------------------------
+#
+# Each mutation takes back one guarantee Stage MR made, and a test written for it must notice:
+# the rate policy's thresholds, band, direction and whole-unit rounding; the calendar pricing new
+# bookings and availability quotes, and only a manager or owner changing it; the reset link's
+# single use, expiry, hash at rest and the sign-out it forces; a request answer that never says
+# whether an address has an account; the console mailer keeping links out of a production log;
+# OpenRouter's key rule and its refusal of proxies and redirects; booking and guest search; and
+# the screens, which book without a price, never create a guest twice, offer only the next step
+# at the front desk, send weekdays only when some are left out, and ask for a link without
+# cookies.
+
+_MR_RATE = "backend/app/services/rate.py"
+_MR_PRICING = "backend/app/services/pricing.py"
+_MR_RESET = "backend/app/services/password_reset.py"
+_MR_EMAIL = "backend/app/notifications/email.py"
+_MR_OPENROUTER = "backend/app/llm/providers/openrouter_provider.py"
+_MR_BOOKINGS = "backend/app/repositories/booking.py"
+_MR_POLICY = "tests/backend/test_rate_policy.py::"
+_MR_MAIL = "tests/backend/test_email_backend.py::"
+_MR_ROUTER = "tests/backend/test_openrouter_provider.py::"
+_MR_RATES_API = "tests/integration/test_rates_api.py::"
+_MR_RESET_API = "tests/integration/test_password_reset_api.py::"
+_MR_SEARCH_API = "tests/integration/test_booking_search_api.py::"
+_MR_NEW_BOOKING = "src/features/newBooking/newBooking.test.tsx::"
+_MR_DESK = "src/features/frontDesk/frontDesk.test.tsx::"
+_MR_RATES = "src/features/rates/rates.test.tsx::"
+_MR_LINK = "if row is None or row.used_at is not None or row.expires_at <= now:"
+_MR_RESET_PAGE = "frontend/src/pages/ResetPasswordPage.tsx"
+_MR_RESET_SCREEN = "src/session/passwordReset.test.tsx::"
+_MR_BOOKING_SERVICE = "backend/app/services/booking.py"
+_MR_STATUS_ACTIONS = "frontend/src/features/bookings/StatusActions.tsx"
+_MR_ARRIVAL_API = "tests/integration/test_arrival_day.py::"
+_MR_BOOKING_PAGE = "src/features/bookings/mutations.test.tsx::"
+_MR_OPENER = "urllib.request.ProxyHandler({}), _RefuseRedirects(), *handlers"
+
+
+def _mr(number: int, breaks: str, path: str, old: str, new: str, *killers: str) -> Mutation:
+    """One guarantee of Stage MR is taken back; a test written for it must fail."""
+    return Mutation(
+        f"MR-M{number}",
+        "MR",
+        breaks,
+        one(path, old, new),
+        killers,
+        runner=Runner.VITEST if path.startswith("frontend/") else Runner.PYTEST,
+        needs_database=any(killer.startswith("tests/integration/") for killer in killers),
+    )
+
+
+STAGE_MR = [
+    _mr(
+        1,
+        "a night exactly 90% booked is no longer nearly sold out",
+        _MR_RATE,
+        'if occupancy >= decimal.Decimal("0.90"):',
+        'if occupancy > decimal.Decimal("0.90"):',
+        _MR_POLICY + "test_nearly_sold_out_raises_by_twenty_percent",
+    ),
+    _mr(
+        2,
+        "a night exactly 75% booked is no longer strong demand",
+        _MR_RATE,
+        'if occupancy >= decimal.Decimal("0.75"):',
+        'if occupancy > decimal.Decimal("0.75"):',
+        _MR_POLICY + "test_the_strong_demand_threshold_is_inclusive",
+    ),
+    _mr(
+        3,
+        "a night four days out is cut as if it were last minute",
+        _MR_RATE,
+        "if demand.days_until <= 3 and",
+        "if demand.days_until <= 4 and",
+        _MR_POLICY + "test_last_minute_needs_arrival_within_three_days",
+    ),
+    _mr(
+        4,
+        "Sunday night is raised as a weekend night",
+        _MR_RATE,
+        "weekday() in (4, 5) and",
+        "weekday() in (4, 5, 6) and",
+        _MR_POLICY + "test_sunday_is_not_a_weekend_night_for_this_rule",
+    ),
+    _mr(
+        5,
+        "a suggestion may leave the band of 70% to 150% of the base price",
+        _MR_RATE,
+        "        target = max(base_price * self.FLOOR, min(base_price * self.CEILING, target))\n",
+        "",
+        _MR_POLICY + "test_the_band_clamps_a_rule_that_would_go_past_it",
+    ),
+    _mr(
+        6,
+        "a rule that says raise suggests a cut for a night already priced above its target",
+        _MR_RATE,
+        "        if change > 0 and target <= current_rate:\n            return None\n",
+        "",
+        _MR_POLICY + "test_a_raise_is_never_suggested_when_the_night_is_already_priced_above_it",
+    ),
+    _mr(
+        7,
+        "a rule that says lower suggests a rise for a night already priced below its target",
+        _MR_RATE,
+        "        if change < 0 and target >= current_rate:\n            return None\n",
+        "",
+        _MR_POLICY + "test_a_cut_is_never_suggested_when_the_night_is_already_priced_below_it",
+    ),
+    _mr(
+        8,
+        "a suggestion keeps the cents of its arithmetic instead of whole currency units",
+        _MR_RATE,
+        "target.quantize(SUGGESTION_QUANTUM, rounding=decimal.ROUND_HALF_UP)",
+        "target.quantize(MONEY_QUANTUM, rounding=decimal.ROUND_HALF_UP)",
+        _MR_POLICY + "test_suggestions_are_whole_currency_units",
+    ),
+    _mr(
+        9,
+        "the pricing engine ignores the calendar and sells every night at the base price",
+        _MR_PRICING,
+        "        elif calendar_rate is not None:\n            amount = calendar_rate\n",
+        "",
+        _MR_POLICY + "test_a_night_the_calendar_sets_sells_at_the_calendar_rate",
+    ),
+    _mr(
+        10,
+        "the console mailer writes the reset link to a production log",
+        _MR_EMAIL,
+        'ConsoleMailer(include_body=settings.environment != "production")',
+        "ConsoleMailer(include_body=True)",
+        _MR_MAIL + "test_in_production_the_console_never_logs_the_body_or_the_address",
+    ),
+    _mr(
+        11,
+        "SMTP signs in and sends without upgrading the connection to TLS",
+        _MR_EMAIL,
+        "            if self._starttls:\n                client.starttls()\n",
+        "",
+        _MR_MAIL + "test_smtp_upgrades_to_tls_then_logs_in_then_sends",
+    ),
+    _mr(
+        12,
+        "a failed send is logged with the exception's text, which can quote the server",
+        _MR_EMAIL,
+        "mask_address(message.to), type(exc).__name__",
+        "mask_address(message.to), exc",
+        _MR_MAIL + "test_a_failed_send_is_logged_by_type_and_swallowed",
+    ),
+    _mr(
+        13,
+        "the OpenRouter request, key and all, goes through any proxy the environment names",
+        _MR_OPENROUTER,
+        _MR_OPENER,
+        "_RefuseRedirects(), *handlers",
+        _MR_ROUTER + "test_the_opener_ignores_every_proxy_setting",
+    ),
+    _mr(
+        14,
+        "a redirect from OpenRouter is followed, re-sending the key elsewhere",
+        _MR_OPENROUTER,
+        _MR_OPENER,
+        "urllib.request.ProxyHandler({}), *handlers",
+        _MR_ROUTER + "test_a_redirect_is_refused_not_followed",
+    ),
+    _mr(
+        15,
+        "an enabled OpenRouter copilot starts without a key and fails on every question",
+        "backend/app/core/config.py",
+        'and self.llm_provider in ("anthropic", "openrouter")',
+        'and self.llm_provider in ("anthropic",)',
+        _MR_ROUTER + "test_an_enabled_openrouter_copilot_needs_a_key",
+    ),
+    _mr(
+        16,
+        "nights already past are offered rate suggestions",
+        _MR_RATE,
+        "start = max(date_from, today)",
+        "start = date_from",
+        _MR_RATES_API + "test_past_nights_get_no_suggestions",
+    ),
+    _mr(
+        17,
+        "a new booking is priced at the base price whatever the calendar says",
+        _MR_PRICING,
+        "daily_rates=calendar.get(room_id, {}),",
+        "daily_rates={},",
+        _MR_RATES_API + "test_a_new_booking_is_priced_from_the_calendar",
+    ),
+    _mr(
+        18,
+        "an availability quote ignores the calendar the booking will be priced from",
+        "backend/app/services/availability.py",
+        "daily_rates=calendar.get(entry.code, {}),",
+        "daily_rates={},",
+        _MR_RATES_API + "test_availability_quotes_the_stay_from_the_calendar",
+    ),
+    _mr(
+        19,
+        "staff may change the rates",
+        "backend/app/api/v1/endpoints/rates.py",
+        "require_role(HotelRole.MANAGER)",
+        "require_role(HotelRole.STAFF)",
+        _MR_RATES_API + "test_staff_may_read_the_calendar_but_not_change_it",
+    ),
+    _mr(
+        20,
+        "a reset link works again after it was used",
+        _MR_RESET,
+        _MR_LINK,
+        "if row is None or row.expires_at <= now:",
+        _MR_RESET_API + "test_the_link_works_once",
+    ),
+    _mr(
+        21,
+        "an expired reset link still sets a password",
+        _MR_RESET,
+        _MR_LINK,
+        "if row is None or row.used_at is not None:",
+        _MR_RESET_API + "test_an_expired_link_is_refused",
+    ),
+    _mr(
+        22,
+        "a reset leaves the account's browser sessions signed in",
+        _MR_RESET,
+        "            self._sessions.revoke_all_for_user(user.id, now)\n",
+        "",
+        _MR_RESET_API + "test_the_reset_revokes_every_cookie_session",
+    ),
+    _mr(
+        23,
+        "asking again leaves the earlier link working",
+        _MR_RESET,
+        "            self._tokens.retire_unused_for_user(user.id, now)\n"
+        "            self._tokens.add(\n",
+        "            self._tokens.add(\n",
+        _MR_RESET_API + "test_asking_again_retires_the_earlier_link",
+    ),
+    _mr(
+        24,
+        "the link's secret itself is stored instead of its hash",
+        _MR_RESET,
+        "token_hash=hash_refresh_secret(secret),",
+        "token_hash=secret,",
+        _MR_RESET_API + "test_only_the_hash_of_the_link_is_stored",
+    ),
+    _mr(
+        25,
+        "asking for an address without an account answers differently, revealing it",
+        "backend/app/api/v1/endpoints/auth.py",
+        "    return Response(status_code=status.HTTP_202_ACCEPTED)\n",
+        "    if message is None:\n"
+        "        return Response(status_code=status.HTTP_404_NOT_FOUND)\n"
+        "    return Response(status_code=status.HTTP_202_ACCEPTED)\n",
+        _MR_RESET_API + "test_an_unknown_address_gets_the_same_answer_and_no_email",
+    ),
+    _mr(
+        26,
+        "a disabled account is sent a reset link",
+        _MR_RESET,
+        "if user is None or not user.is_active:\n            return None",
+        "if user is None:\n            return None",
+        _MR_RESET_API + "test_a_disabled_account_gets_the_same_answer_and_no_email",
+    ),
+    _mr(
+        27,
+        "an address typed with capitals finds no account",
+        _MR_RESET,
+        "get_by_email(email.strip().lower())",
+        "get_by_email(email.strip())",
+        _MR_RESET_API + "test_the_address_is_matched_whatever_its_case",
+    ),
+    _mr(
+        28,
+        "booking search no longer matches the booking reference",
+        _MR_BOOKINGS,
+        r'                Booking.reference.ilike(pattern, escape="\\"),' + "\n",
+        "",
+        _MR_SEARCH_API + "test_text_matches_the_guest_email_reference_and_channel_reference",
+    ),
+    _mr(
+        29,
+        "a % or _ typed into a search is a wildcard that matches everything",
+        _MR_BOOKINGS,
+        r'escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")',
+        "escaped = text",
+        _MR_SEARCH_API + "test_like_wildcards_in_the_text_are_literal",
+    ),
+    _mr(
+        30,
+        "guest search no longer matches the phone number",
+        "backend/app/repositories/guest.py",
+        r'                Guest.phone.ilike(pattern, escape="\\"),' + "\n",
+        "",
+        _MR_SEARCH_API + "test_guests_are_searched_by_name_email_and_phone",
+    ),
+    _mr(
+        31,
+        "the booking request states a price instead of leaving pricing to the server",
+        "frontend/src/features/newBooking/stay.ts",
+        "    guest_public_id: guestPublicId,\n",
+        "    guest_public_id: guestPublicId,\n    total_amount: '0.00',\n",
+        _MR_NEW_BOOKING
+        + "builds a request that prices nothing and names every night of every room",
+        _MR_NEW_BOOKING + "books an existing guest with one request and opens the booking",
+    ),
+    _mr(
+        32,
+        "a retried booking creates its new guest a second time",
+        "frontend/src/pages/NewBookingPage.tsx",
+        "        guestId = created.public_id\n"
+        "        // From here on the guest exists: a retry must not create them twice.\n"
+        "        setGuest({\n"
+        "          kind: 'existing',\n"
+        "          publicId: created.public_id,\n"
+        "          name: `${created.first_name} ${created.last_name}`,\n"
+        "        })\n",
+        "        guestId = created.public_id\n",
+        _MR_NEW_BOOKING + "creates a new guest first, and never twice when the booking is retried",
+    ),
+    _mr(
+        33,
+        "the front desk offers check-out to a guest staying on, an early departure it cannot price",
+        "frontend/src/pages/FrontDeskPage.tsx",
+        "booking.status === 'checked_in' && booking.check_out_date <= today",
+        "booking.status === 'checked_in'",
+        _MR_DESK + "offers the next ordinary step for each stay, and only that",
+    ),
+    _mr(
+        34,
+        "pending arrivals are left off the front desk",
+        "frontend/src/features/frontDesk/useFrontDesk.ts",
+        "statuses: ['pending', 'confirmed', 'checked_in'],",
+        "statuses: ['confirmed', 'checked_in'],",
+        _MR_DESK + "builds the three queries from one day and nothing else",
+        _MR_DESK + f"asks the server for each list, dated by the hotel{_Q}s own today",
+    ),
+    _mr(
+        35,
+        "every rate change sends a weekday list, even when every weekday is chosen",
+        "frontend/src/features/rates/RateChangeForm.tsx",
+        "...(weekdays.length === ALL_WEEKDAYS.length ? {} : { weekdays: [...weekdays] }),",
+        "weekdays: [...weekdays],",
+        _MR_RATES + "sets a rate for a range on every night, without a weekday list",
+    ),
+    _mr(
+        36,
+        "the rate calendar can be moved into the past",
+        "frontend/src/pages/RatesPage.tsx",
+        "disabled={offset === 0}",
+        "disabled={false}",
+        _MR_RATES + "moves a fortnight at a time, never into the past",
+    ),
+    _mr(
+        37,
+        "asking for a reset link sends the browser's cookies",
+        "frontend/src/services/auth/authService.ts",
+        "body: { email },\n      anonymous: true,\n      withoutCookies: true,\n",
+        "body: { email },\n      anonymous: true,\n",
+        "src/session/passwordReset.test.tsx::"
+        "sends the address alone, anonymously and without cookies",
+    ),
+    _mr(
+        38,
+        "Book is offered for a room type with nothing free",
+        "frontend/src/features/availability/AvailabilityResults.tsx",
+        "{bookHref !== undefined && type.available_count > 0 ? (",
+        "{bookHref !== undefined ? (",
+        "src/features/availability/availability.test.tsx::"
+        "offers no booking for a room type with nothing free",
+    ),
+    _mr(
+        39,
+        "a guest is checked in, or marked a no-show, before the arrival day",
+        _MR_BOOKING_SERVICE,
+        '            if (booking.status, changes["status"]) in ARRIVAL_DAY_TRANSITIONS:\n'
+        '                self._require_arrival_due(hotel, booking, changes["status"])\n',
+        "",
+        _MR_ARRIVAL_API + "test_a_stay_arriving_tomorrow_cannot_be_moved_today",
+        _MR_ARRIVAL_API + "test_a_refused_arrival_records_nothing",
+    ),
+    _mr(
+        40,
+        "a guest cannot be checked in on the arrival day itself",
+        _MR_BOOKING_SERVICE,
+        "        if today < booking.check_in_date:\n",
+        "        if today <= booking.check_in_date:\n",
+        _MR_ARRIVAL_API + "test_the_arrival_day_is_the_hotels_not_utcs",
+        _MR_ARRIVAL_API + "test_bringing_the_stay_forward_makes_it_due",
+    ),
+    _mr(
+        41,
+        "the arrival day is read in UTC rather than the hotel's own calendar",
+        _MR_BOOKING_SERVICE,
+        "        today = self._today(hotel)\n"
+        "        # One date against the hotel's today, as in the check-out rule above.\n",
+        "        today = self._clock().date()\n"
+        "        # One date against the hotel's today, as in the check-out rule above.\n",
+        _MR_ARRIVAL_API + "test_the_arrival_day_is_the_hotels_not_utcs",
+    ),
+    _mr(
+        42,
+        "a no-show can be recorded before the arrival day",
+        _MR_BOOKING_SERVICE,
+        "        (BookingStatus.CONFIRMED.value, BookingStatus.NO_SHOW.value),\n",
+        "",
+        _MR_ARRIVAL_API + "test_a_stay_arriving_tomorrow_cannot_be_moved_today[no_show]",
+        _MR_ARRIVAL_API + "test_the_refusal_names_the_move_it_refused",
+    ),
+    _mr(
+        43,
+        "the booking page offers check-in before the arrival day",
+        "frontend/src/pages/BookingDetailPage.tsx",
+        "          runningTarget={runningTarget}\n          notYet={notYet}\n",
+        "          runningTarget={runningTarget}\n",
+        _MR_BOOKING_PAGE + "keeps check-in and no-show waiting, disabled, until the arrival day, "
+        "and says when",
+    ),
+    _mr(
+        44,
+        "the booking page holds check-in back on the arrival day itself",
+        "frontend/src/pages/BookingDetailPage.tsx",
+        "    booking.status === 'confirmed' && booking.check_in_date > today\n",
+        "    booking.status === 'confirmed' && booking.check_in_date >= today\n",
+        _MR_BOOKING_PAGE + "opens on the hotel\u2019s own arrival day, "
+        "not the browser\u2019s UTC date",
+    ),
+    _mr(
+        45,
+        "a move waiting for the arrival day can still be pressed",
+        _MR_STATUS_ACTIONS,
+        "              disabled={busy || waiting}\n",
+        "              disabled={busy}\n",
+        _MR_BOOKING_PAGE + "keeps check-in and no-show waiting, disabled, until the arrival day, "
+        "and says when",
+    ),
+    _mr(
+        46,
+        "a waiting move no longer says when it opens",
+        _MR_STATUS_ACTIONS,
+        "              aria-describedby={waiting ? notYetId : undefined}\n",
+        "",
+        _MR_BOOKING_PAGE + "keeps check-in and no-show waiting, disabled, until the arrival day, "
+        "and says when",
+    ),
+    _mr(
+        47,
+        "the New booking guest search shows a guest's address in full",
+        "frontend/src/pages/NewBookingPage.tsx",
+        "    guest.email === null ? null : maskEmail(guest.email),\n",
+        "    guest.email,\n",
+        _MR_NEW_BOOKING + "shows each matching guest masked, as every booking screen does, "
+        "with the day they were added",
+    ),
+    _mr(
+        48,
+        "an applied suggestion no longer says which room type it changed",
+        "frontend/src/pages/RatesPage.tsx",
+        "`${roomTypeName(rates.calendar?.room_types ?? [], suggestion.room_type_code)}: ` +\n",
+        "",
+        _MR_RATES + "says which room type and night an applied suggestion changed",
+    ),
+    _mr(
+        49,
+        "the reset link carries its token in the query string, where access logs keep it",
+        _MR_RESET,
+        "/reset-password#token={quote(secret)}",
+        "/reset-password?token={quote(secret)}",
+        _MR_RESET_API + "test_the_token_travels_in_the_fragment_never_the_query",
+    ),
+    _mr(
+        50,
+        "the reset screen takes a token from the query string",
+        _MR_RESET_PAGE,
+        "useState(() => tokenFromFragment(location.hash))",
+        "useState(() => tokenFromFragment(location.hash || location.search))",
+        _MR_RESET_SCREEN
+        + "does not take a token from the query string, where server logs would keep it",
+    ),
+    _mr(
+        51,
+        "the reset token is left in the address bar and the history",
+        _MR_RESET_PAGE,
+        "    if (location.hash !== '') {\n",
+        "    if (false) {\n",
+        _MR_RESET_SCREEN
+        + "takes the token from the link\u2019s fragment, then clears it from the address",
+    ),
+    _mr(
+        52,
+        "the reset screen loses its token once the address is cleared",
+        _MR_RESET_PAGE,
+        "const [token] = useState(() => tokenFromFragment(location.hash))",
+        "const token = tokenFromFragment(location.hash)",
+        _MR_RESET_SCREEN
+        + "takes the token from the link\u2019s fragment, then clears it from the address",
+    ),
+    _mr(
+        53,
+        "the sign-in entrance rises the whole panel, carrying the brand onto the card",
+        "frontend/src/pages/LoginPage.module.css",
+        ".panel > :not(.brand) {\n  animation: login-in",
+        ".panel {\n  animation: login-in",
+        "src/session/splitScreen.node.test.ts::"
+        "never makes the panel the containing block of the brand",
+    ),
+    _mr(
+        54,
+        "the change-password hint says again that no password reset exists",
+        "frontend/src/features/administration/ChangePasswordForm.tsx",
+        "A forgotten password\n            can be reset from the sign-in screen.",
+        "The API has no\n            password-reset endpoint.",
+        "src/features/administration/administration.test.tsx::"
+        "points a forgotten password to the reset on the sign-in screen",
+    ),
+]
+
+
 MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_7_6,
     *STAGE_7_7,
@@ -12507,4 +13023,5 @@ MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_CLOSURE,
     *STAGE_DEPENDABOT_IGNORES,
     *STAGE_OBSIDIAN,
+    *STAGE_MR,
 )

@@ -64,14 +64,19 @@ def create_guest(
 @router.get(
     "",
     response_model=Page[GuestResponse],
-    summary="List a hotel's guests",
+    summary="List and search a hotel's guests",
     description="One page of guests belonging to this hotel, ordered by surname then "
-    "forename. The hotel path segment is the scope: there is no cross-hotel listing.",
+    "forename. `q` matches the name, e-mail or phone, case-insensitively. The hotel path "
+    "segment is the scope: there is no cross-hotel listing.",
     responses=NOT_FOUND_RESPONSE,
 )
 def list_guests(
     hotel_public_id: HotelPath,
     service: GuestServiceDep,
+    q: Annotated[
+        str | None,
+        Query(min_length=1, max_length=100, description="Search the name, e-mail and phone."),
+    ] = None,
     page: int = Query(default=1, ge=1, description="1-based page number."),
     page_size: int = Query(
         default=DEFAULT_PAGE_SIZE,
@@ -81,7 +86,8 @@ def list_guests(
     ),
 ) -> Page[GuestResponse]:
     """404 for an unknown hotel -- distinct from a known hotel with no guests."""
-    return service.list(hotel_public_id, page=page, page_size=page_size)
+    text = q.strip() if q is not None else ""
+    return service.list(hotel_public_id, page=page, page_size=page_size, text=text or None)
 
 
 @router.get(

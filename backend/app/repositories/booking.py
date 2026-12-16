@@ -22,12 +22,80 @@ import uuid
 from collections.abc import Sequence
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, func, select
+from sqlalchemy import ColumnElement, CursorResult, Select, and_, exists, func, or_, select
 from sqlalchemy import delete as sql_delete
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models.booking import Booking, BookingRoom, BookingRoomNight
+from app.models.guest import Guest
 from app.models.room import Room, RoomType
+from app.schemas.booking import BookingListQuery
+
+
+def like_pattern(text: str) -> str:
+    """A case-insensitive *contains* pattern with the LIKE wildcards in ``text`` escaped.
+
+    ``%`` and ``_`` typed by a user are literal characters, not wildcards: searching for
+    ``50%`` must not match every reference. The escape character is ``\\``.
+    """
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+def booking_conditions(query: BookingListQuery) -> list[ColumnElement[bool]]:
+    """The WHERE terms a booking list query adds to the hotel scope."""
+    terms: list[ColumnElement[bool]] = []
+    if query.text:
+        pattern = like_pattern(query.text)
+        # A guest is matched through EXISTS, not a join, so a booking appears once and the
+        # count stays a count of bookings.
+        guest_matches = exists().where(
+            and_(
+                Guest.id == Booking.guest_id,
+                Guest.hotel_id == Booking.hotel_id,
+                or_(
+                    Guest.first_name.ilike(pattern, escape="\\"),
+                    Guest.last_name.ilike(pattern, escape="\\"),
+                    (Guest.first_name + " " + Guest.last_name).ilike(pattern, escape="\\"),
+                    Guest.email.ilike(pattern, escape="\\"),
+                ),
+            )
+        )
+        terms.append(
+            or_(
+                Booking.reference.ilike(pattern, escape="\\"),
+                Booking.channel_reference.ilike(pattern, escape="\\"),
+                guest_matches,
+            )
+        )
+    if query.statuses:
+        terms.append(Booking.status.in_(query.statuses))
+    if query.sources:
+        terms.append(Booking.source.in_(query.sources))
+    if query.check_in_from is not None:
+        terms.append(Booking.check_in_date >= query.check_in_from)
+    if query.check_in_to is not None:
+        terms.append(Booking.check_in_date <= query.check_in_to)
+    if query.check_out_from is not None:
+        terms.append(Booking.check_out_date >= query.check_out_from)
+    if query.check_out_to is not None:
+        terms.append(Booking.check_out_date <= query.check_out_to)
+    if query.stay_from is not None:
+        # The last night is the day before check-out, so a stay reaches `stay_from` when it
+        # checks out after it.
+        terms.append(Booking.check_out_date > query.stay_from)
+    if query.stay_to is not None:
+        terms.append(Booking.check_in_date <= query.stay_to)
+    return terms
+
+
+#: Every order ends in the internal id, because neither date is unique and PostgreSQL promises
+#: no order among equal rows; without it a row could appear on two pages.
+_ORDERINGS: dict[str, tuple[Any, ...]] = {
+    "check_in_desc": (Booking.check_in_date.desc(), Booking.id.asc()),
+    "check_in_asc": (Booking.check_in_date.asc(), Booking.id.asc()),
+    "booked_desc": (Booking.booked_at.desc(), Booking.id.desc()),
+}
 
 
 class BookingRepository:
@@ -326,27 +394,47 @@ class BookingRepository:
         )
         return decimal.Decimal(total or 0)
 
-    def count_for_hotel(self, hotel_id: int) -> int:
-        """Total bookings at one hotel, for the pagination envelope."""
+    def reference_exists(self, hotel_id: int, reference: str) -> bool:
+        """Whether this hotel already holds a booking with ``reference``.
+
+        Used only to pick a fresh generated reference; ``uq_bookings_hotel_id_reference``
+        remains the authority, so a race between this check and the INSERT is still refused.
+        """
+        return bool(
+            self._session.scalar(
+                select(exists().where(Booking.hotel_id == hotel_id, Booking.reference == reference))
+            )
+        )
+
+    @staticmethod
+    def _scoped[T: Select[Any]](statement: T, hotel_id: int, query: BookingListQuery) -> T:
+        return statement.where(Booking.hotel_id == hotel_id, *booking_conditions(query))
+
+    def count_for_hotel(self, hotel_id: int, query: BookingListQuery | None = None) -> int:
+        """Total bookings at one hotel matching ``query``, for the pagination envelope."""
         return (
             self._session.scalar(
-                select(func.count()).select_from(Booking).where(Booking.hotel_id == hotel_id)
+                self._scoped(
+                    select(func.count()).select_from(Booking), hotel_id, query or BookingListQuery()
+                )
             )
             or 0
         )
 
-    def list_page_for_hotel(self, hotel_id: int, *, limit: int, offset: int) -> list[Booking]:
-        """One page of a hotel's bookings in a stable order.
+    def list_page_for_hotel(
+        self, hotel_id: int, *, limit: int, offset: int, query: BookingListQuery | None = None
+    ) -> list[Booking]:
+        """One page of a hotel's bookings matching ``query``, in a stable order.
 
-        Ordered by check-in date descending -- the arrivals view staff actually want -- then
-        by internal id, because several bookings share a date and PostgreSQL guarantees no
-        order among equal rows. The id is used for ordering only and never leaves.
+        By default ordered by check-in date descending, then by internal id, because several
+        bookings share a date and PostgreSQL guarantees no order among equal rows. The id is
+        used for ordering only and never leaves.
         """
+        query = query or BookingListQuery()
         return list(
             self._session.scalars(
-                select(Booking)
-                .where(Booking.hotel_id == hotel_id)
-                .order_by(Booking.check_in_date.desc(), Booking.id.asc())
+                self._scoped(select(Booking), hotel_id, query)
+                .order_by(*_ORDERINGS[query.sort])
                 .limit(limit)
                 .offset(offset)
                 .options(

@@ -46,6 +46,21 @@ const BookingDetailPage = lazy(() =>
 const BookingsPage = lazy(() =>
   import('@/pages/BookingsPage').then((module) => ({ default: module.BookingsPage })),
 )
+const FrontDeskPage = lazy(() =>
+  import('@/pages/FrontDeskPage').then((module) => ({ default: module.FrontDeskPage })),
+)
+const NewBookingPage = lazy(() =>
+  import('@/pages/NewBookingPage').then((module) => ({ default: module.NewBookingPage })),
+)
+const ForgotPasswordPage = lazy(() =>
+  import('@/pages/ForgotPasswordPage').then((module) => ({ default: module.ForgotPasswordPage })),
+)
+const RatesPage = lazy(() =>
+  import('@/pages/RatesPage').then((module) => ({ default: module.RatesPage })),
+)
+const ResetPasswordPage = lazy(() =>
+  import('@/pages/ResetPasswordPage').then((module) => ({ default: module.ResetPasswordPage })),
+)
 const FinancialsPage = lazy(() =>
   import('@/pages/FinancialsPage').then((module) => ({ default: module.FinancialsPage })),
 )
@@ -120,6 +135,17 @@ export const APP_ROUTES: RouteObject[] = [
     element: <LoginPage />,
     errorElement: <RouteErrorPage />,
   },
+  /* Public, like sign-in: a forgotten password is exactly when there is no session. */
+  {
+    path: ROUTES.forgotPassword,
+    element: onDemand(<ForgotPasswordPage />),
+    errorElement: <RouteErrorPage />,
+  },
+  {
+    path: ROUTES.resetPassword,
+    element: onDemand(<ResetPasswordPage />),
+    errorElement: <RouteErrorPage />,
+  },
   {
     element: <ProtectedRoute />,
     errorElement: <RouteErrorPage />,
@@ -139,13 +165,21 @@ export const APP_ROUTES: RouteObject[] = [
            * header and the breadcrumb.
            */
           { path: ROUTES.bookings, element: onDemand(<BookingsPage />) },
+          /*
+           * Taking a reservation. A static path, which React Router ranks above the dynamic
+           * detail pattern, so `/bookings/new` is never read as a booking called "new".
+           */
+          { path: ROUTES.newBooking, element: onDemand(<NewBookingPage />) },
           { path: BOOKING_DETAIL_PATTERN, element: onDemand(<BookingDetailPage />) },
+          /* The day's arrivals, departures and in-house guests, with check-in and check-out. */
+          { path: ROUTES.frontDesk, element: onDemand(<FrontDeskPage />) },
           /*
            * The revenue and expense journals. A sibling of the booking routes rather than a
            * child of anything: the ledgers are hotel-wide, and a revenue line's link to a
            * booking is a cross-reference, not a containment.
            */
           { path: ROUTES.financials, element: onDemand(<FinancialsPage />) },
+          { path: ROUTES.rates, element: onDemand(<RatesPage />) },
           /*
            * Guest reviews. Hotel-scoped like everything else under the shell -- there is no
            * flat `/reviews` on the backend, and a review's own address runs through the

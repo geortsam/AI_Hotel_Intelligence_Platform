@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { ApiError } from '@/services/api/ApiError'
 import { DEFAULT_PAGE_SIZE, guestService } from '@/services/guests/guestService'
 import type { Guest, GuestCreateRequest } from '@/types/guest'
@@ -50,6 +51,10 @@ export interface GuestListState {
   readonly page: number
   readonly pageSize: number
   readonly error: ApiError | null
+  /** What is typed in the search box, as typed. */
+  readonly query: string
+  /** Whether the rows on screen answer a search rather than the whole list. */
+  readonly searching: boolean
 
   readonly creating: boolean
   /** The guest the server created, for the confirmation. */
@@ -59,6 +64,8 @@ export interface GuestListState {
 
   readonly setPage: (page: number) => void
   readonly setPageSize: (pageSize: number) => void
+  /** Search name, e-mail and phone; the request waits until typing pauses. */
+  readonly setQuery: (query: string) => void
   readonly reload: () => void
   readonly create: (payload: GuestCreateRequest) => Promise<boolean>
   readonly dismiss: () => void
@@ -73,6 +80,8 @@ export function useGuestList(hotelPublicId: string | null): GuestListState {
   const [pageSize, setPageSizeState] = useState(DEFAULT_PAGE_SIZE)
   const [error, setError] = useState<ApiError | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [query, setQueryState] = useState('')
+  const settledQuery = useDebouncedValue(query.trim(), 300)
 
   const [creating, setCreating] = useState(false)
   const [created, setCreated] = useState<Guest | null>(null)
@@ -95,7 +104,7 @@ export function useGuestList(hotelPublicId: string | null): GuestListState {
     setError(null)
 
     guestService
-      .list(hotelPublicId, { page, pageSize }, controller.signal)
+      .list(hotelPublicId, { page, pageSize, q: settledQuery }, controller.signal)
       .then((result) => {
         if (cancelled) {
           return
@@ -140,7 +149,7 @@ export function useGuestList(hotelPublicId: string | null): GuestListState {
       cancelled = true
       controller.abort()
     }
-  }, [hotelPublicId, page, pageSize, attempt])
+  }, [hotelPublicId, page, pageSize, attempt, settledQuery])
 
   const reload = useCallback(() => {
     setAttempt((n) => n + 1)
@@ -150,6 +159,12 @@ export function useGuestList(hotelPublicId: string | null): GuestListState {
     setPageSizeState(next)
     // Page 4 of a 20-row view is past the end of a 100-row one, and the backend answers a
     // too-high page with an empty 200 rather than an error -- which would read as "no guests".
+    setPage(1)
+  }, [])
+
+  const setQuery = useCallback((next: string) => {
+    setQueryState(next)
+    // A search answers from its first page: page 3 of everyone is not page 3 of the matches.
     setPage(1)
   }, [])
 
@@ -203,11 +218,14 @@ export function useGuestList(hotelPublicId: string | null): GuestListState {
     page,
     pageSize,
     error,
+    query,
+    searching: settledQuery !== '',
     creating,
     created,
     createError,
     setPage,
     setPageSize,
+    setQuery,
     reload,
     create,
     dismiss,

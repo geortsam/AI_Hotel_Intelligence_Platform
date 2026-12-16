@@ -294,6 +294,18 @@ function OperationsSection({
   // early departure, recorded on its own route -- the server refuses the plain check-out.
   const today = todayInZone(timeZone)
 
+  // Stage MR. A guest is checked in -- or recorded as a no-show -- from the arrival day on, in
+  // the same calendar; the server refuses both before it, so they wait, disabled, with the day.
+  const notYet =
+    booking.status === 'confirmed' && booking.check_in_date > today
+      ? {
+          targets: ARRIVAL_DAY_TARGETS,
+          reason:
+            `Check-in and no-show open on the arrival day, ${formatDate(booking.check_in_date)}. ` +
+            'For an earlier arrival, change the stay dates first.',
+        }
+      : undefined
+
   const changeStatus = useCallback(
     (target: BookingStatus, reason?: string) => {
       if (
@@ -384,6 +396,7 @@ function OperationsSection({
           onChange={changeStatus}
           busy={busy}
           runningTarget={runningTarget}
+          notYet={notYet}
         />
 
         {outcome?.repricing ? <RepricingNotice repricing={outcome.repricing} /> : null}
@@ -486,6 +499,9 @@ const MUTATION_FAILURE_COPY = {
     canRetry: false,
   },
 } as const
+
+/** The two moves that wait for the arrival day (Stage MR), as the backend's own set. */
+const ARRIVAL_DAY_TARGETS: readonly BookingStatus[] = ['checked_in', 'no_show']
 
 /** What a refused early departure says (Issue H2). Fixed copy, like every refusal here. */
 const DEPARTURE_FAILURE_COPY = {

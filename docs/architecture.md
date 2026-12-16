@@ -208,8 +208,11 @@ has and makes its per-hotel uniqueness case-insensitive. R1.3a added the twelfth
 `0021_audit_platform_grants`, which widens the audit action CHECK by the platform-administrator
 grant and revocation. R3.3 added the thirteenth, `0022_catalogue_versions`, which gives the three
 global catalogues an `updated_at` so their PATCHes take `If-Match`. R1.1 added the fourteenth,
-`0023_auth_sessions`, the server side of the browser's cookie session. Head `0023` across 23 linear
-revisions, 29 application tables. Four of V2's tables reference `hotels` with `RESTRICT`, so — as V1's
+`0023_auth_sessions`, the server side of the browser's cookie session. Stage MR added the
+fifteenth, `0024_market_readiness`: the rate calendar (`room_type_daily_rates`) and emailed
+password-reset links (`password_reset_tokens`), described in
+[market-readiness.md](market-readiness.md). Head `0024` across 24 linear revisions, 31 application
+tables. Four of V2's tables reference `hotels` with `RESTRICT`, so — as V1's
 append-only audit trail already did — they can make a hotel undeletable: `DELETE /hotels/{id}`
 still answers 409 rather than cascading. See [v2-architecture.md](v2-architecture.md) §10. See [knowledge-documents.md](knowledge-documents.md) and
 [copilot-conversations.md](copilot-conversations.md).

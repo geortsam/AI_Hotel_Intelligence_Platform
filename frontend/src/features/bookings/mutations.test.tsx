@@ -39,6 +39,7 @@ function makeBooking(overrides: Partial<Booking> = {}): Booking {
     hotel_public_id: TEST_HOTEL.public_id,
     public_id: BOOKING_ID,
     guest_public_id: GUEST_ID,
+    guest_name: 'Elena Papadakis',
     reference: 'MH-00162',
     check_in_date: '2026-09-17',
     check_out_date: '2026-09-19',
@@ -851,6 +852,47 @@ describe('an early departure', () => {
 
     expect(screen.queryByRole('form', { name: 'Record an early departure' })).not.toBeInTheDocument()
     expect(fetchStub.calls.filter((c) => c.method === 'POST' || c.method === 'PATCH')).toHaveLength(0)
+  })
+})
+
+/* --- the arrival day (Stage MR) ------------------------------------------------------------ */
+
+describe('the arrival day', () => {
+  /* As above: the hotel's today is the 21st in Athens while UTC's is still the 20th. */
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-09-20T22:30:00Z'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const AHEAD = { status: 'confirmed', check_in_date: '2026-09-22', check_out_date: '2026-09-24' } as const
+
+  it('keeps check-in and no-show waiting, disabled, until the arrival day, and says when', async () => {
+    await openBooking(makeBooking(AHEAD))
+
+    const reason = 'Check-in and no-show open on the arrival day, 22 Sept 2026. For an earlier arrival, change the stay dates first.'
+    const checkIn = screen.getByRole('button', { name: /Mark checked in/i })
+    const noShow = screen.getByRole('button', { name: /Mark no show/i })
+    expect(checkIn).toBeDisabled()
+    expect(noShow).toBeDisabled()
+    expect(checkIn).toHaveAccessibleDescription(reason)
+    expect(noShow).toHaveAccessibleDescription(reason)
+    // Cancelling, and changing the dates the note points to, are unaffected.
+    expect(screen.getByRole('button', { name: /Mark cancelled/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Change stay dates/i })).toBeEnabled()
+  })
+
+  it('opens on the hotel’s own arrival day, not the browser’s UTC date', async () => {
+    await openBooking(makeBooking({ ...AHEAD, check_in_date: '2026-09-21' }))
+
+    const checkIn = screen.getByRole('button', { name: /Mark checked in/i })
+    expect(checkIn).toBeEnabled()
+    expect(checkIn).not.toHaveAccessibleDescription()
+    expect(screen.getByRole('button', { name: /Mark no show/i })).toBeEnabled()
+    expect(screen.queryByText(/open on the arrival day/)).not.toBeInTheDocument()
   })
 })
 

@@ -552,9 +552,11 @@ EXCLUDED_SOURCES: Final = {
             "llm_invocation",
             "membership",
             "metrics",
+            "password_reset",
             "payment",
             "platform",
             "prediction",
+            "rate",
             "review",
             "room",
             "user",
@@ -662,6 +664,7 @@ EXCLUDED_SOURCES: Final = {
             "payments",
             "platform_audit",
             "priorities",
+            "rates",
             "revenue",
             "revenue_categories",
             "reviews",
@@ -702,6 +705,14 @@ EXCLUDED_SOURCES: Final = {
             "factory",
         )
     },
+    # Stage MR: outgoing email. Only the password-reset routes ask for a mailer.
+    **{
+        f"backend/app/notifications/{name}.py": _NOT_RUN
+        for name in (
+            "__init__",
+            "email",
+        )
+    },
     **{
         f"backend/app/llm/prompts/{name}.py": _NOT_RUN
         for name in (
@@ -738,9 +749,11 @@ EXCLUDED_SOURCES: Final = {
             "llm_invocation",
             "ml_demand",
             "ml_prediction",
+            "password_reset",
             "payment",
             "platform_admin",
             "pricing",
+            "rate",
             "review",
             "room",
         )
@@ -759,6 +772,7 @@ EXCLUDED_SOURCES: Final = {
             "ml_performance",
             "ml_prediction_read",
             "ml_serving",
+            "rate",
             "reconciliation",
         )
     },
@@ -785,8 +799,10 @@ EXCLUDED_SOURCES: Final = {
             "ml_performance",
             "ml_prediction_read",
             "ml_serving",
+            "password_reset",
             "payment",
             "pricing",
+            "rate",
             "reconciliation",
             "repricing",
             "review",

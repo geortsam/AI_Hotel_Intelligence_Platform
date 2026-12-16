@@ -53,13 +53,14 @@ SUITE_EMAIL = "set-null@example.test"
 #: The revision this suite is about. No longer the head: Issues H4 and H7 added 0019 and
 #: 0020 on top of it.
 REVISION = "0018_composite_set_null_columns"
-HEAD = "0023_auth_sessions"
+HEAD = "0024_market_readiness"
 MIGRATION = REPO_ROOT / "database" / "migrations" / "versions" / f"20261006_{REVISION}.py"
 RANGE = {"date_from": "2026-09-01", "date_to": "2026-09-30"}
 REVIEW = {"rating": "4.50", "review_date": "2026-09-05", "title": "Kept", "body": "Quiet room."}
 
 #: Every foreign key at head -- (columns, referenced, actions) -- exactly as PostgreSQL renders it
-#: through ``pg_get_constraintdef``. 39; three changed by 0018, and one added by 0023 (R1.1).
+#: through ``pg_get_constraintdef``. 42; three changed by 0018, one added by 0023 (R1.1) and
+#: three by 0024 (Stage MR).
 FOREIGN_KEY_PARTS = {
     "fk_audit_events_actor_user_id_users": ("actor_user_id", "users(id)", "ON DELETE RESTRICT"),
     "fk_audit_events_hotel_id_hotels": ("hotel_id", "hotels(id)", "ON DELETE RESTRICT"),
@@ -129,6 +130,8 @@ FOREIGN_KEY_PARTS = {
     ),
     "fk_llm_invocations_actor_user_id_users": ("actor_user_id", "users(id)", "ON DELETE RESTRICT"),
     "fk_llm_invocations_hotel_id_hotels": ("hotel_id", "hotels(id)", "ON DELETE RESTRICT"),
+    # Stage MR. A reset link means nothing without its account.
+    "fk_password_reset_tokens_user_id_users": ("user_id", "users(id)", "ON DELETE CASCADE"),
     "fk_payments_booking_id_hotel_id_bookings": (
         "booking_id, hotel_id",
         "bookings(id, hotel_id)",
@@ -170,6 +173,14 @@ FOREIGN_KEY_PARTS = {
     "fk_room_type_amenities_room_type_id_room_types": (
         "room_type_id",
         "room_types(id)",
+        "ON DELETE CASCADE",
+    ),
+    # Stage MR. A nightly price belongs to its room type and goes with it; the hotel key is the
+    # tenant guarantee every hotel-owned table has.
+    "fk_room_type_daily_rates_hotel_id_hotels": ("hotel_id", "hotels(id)", "ON DELETE RESTRICT"),
+    "fk_room_type_daily_rates_room_type_id_hotel_id_room_types": (
+        "room_type_id, hotel_id",
+        "room_types(id, hotel_id)",
         "ON DELETE CASCADE",
     ),
     "fk_room_types_hotel_id_hotels": ("hotel_id", "hotels(id)", "ON DELETE RESTRICT"),
@@ -514,8 +525,8 @@ def test_the_database_is_migrated_past_0018(engine: Engine) -> None:
 
 
 def test_the_catalog_holds_every_foreign_key_as_0018_left_it(engine: Engine) -> None:
-    """All 38, compared whole: the three 0018 changed carry their column list, and the other
-    35 -- every RESTRICT and CASCADE, every composite key -- are exactly what they were."""
+    """All 42, compared whole: the three 0018 changed carry their column list, and the other
+    39 -- every RESTRICT and CASCADE, every composite key -- are exactly what they were."""
     with engine.connect() as connection:
         found = foreign_keys(connection)
         columns: dict[str, int] = {
@@ -529,7 +540,7 @@ def test_the_catalog_holds_every_foreign_key_as_0018_left_it(engine: Engine) -> 
         }
 
     assert found == FOREIGN_KEYS
-    assert len(found) == 39
+    assert len(found) == 42
     assert columns == dict.fromkeys(CHANGED_BY_0018, 1)
     assert sum(" SET NULL" in definition for definition in found.values()) == 3
 

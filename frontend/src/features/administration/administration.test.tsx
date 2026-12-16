@@ -803,6 +803,17 @@ describe('safety', () => {
       expect(screen.getByLabelText(label)).toHaveAttribute('type', 'password')
     }
   })
+
+  it('points a forgotten password to the reset on the sign-in screen', async () => {
+    renderPage()
+    await screen.findByText('Dana Reception')
+
+    // Stage MR added the reset by emailed link; this hint once said there was none.
+    expect(
+      screen.getByText(/A forgotten password can be reset from the sign-in screen\./),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/password-reset endpoint/)).not.toBeInTheDocument()
+  })
 })
 
 describe('accessibility', () => {

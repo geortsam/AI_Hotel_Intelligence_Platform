@@ -418,6 +418,10 @@ def test_every_domain_collection_is_hotel_scoped_or_a_declared_global() -> None:
         "/api/v1/auth/session",
         "/api/v1/auth/session/refresh",
         "/api/v1/auth/session/end",
+        # Stage MR: a forgotten password is account state, and nobody is signed in to name a
+        # hotel.
+        "/api/v1/auth/password-reset",
+        "/api/v1/auth/password-reset/confirm",
     }
 
     for path in openapi()["paths"]:
@@ -476,7 +480,9 @@ def test_every_documented_422_is_the_envelope_the_handler_really_sends() -> None
     }
 
     # Issue H2: the departure's body and its preview's query are both validated: 95 -> 97.
-    assert len(documented) == 98
+    # Stage MR: the rate calendar's three operations and the two password-reset steps all
+    # take parameters or a body: 98 -> 103.
+    assert len(documented) == 103
     for key, refusal in documented.items():
         schema = refusal["content"]["application/json"]["schema"]
         assert schema == {"$ref": "#/components/schemas/ErrorResponse"}, key
@@ -655,6 +661,14 @@ NON_CREATING_POSTS = {
     # is not separately addressable. Starting a conversation DOES create one, and answers 201.
     "/api/v1/hotels/{hotel_public_id}/copilot/conversations/{conversation_public_id}"
     "/messages": "200",
+    # Stage MR. A rate change sets or clears nights of the calendar, which have no URLs of
+    # their own: 200 and the calendar over the changed range.
+    "/api/v1/hotels/{hotel_public_id}/rates/updates": "200",
+    # Stage MR. Asking for a reset link: 202, because the email goes out after the answer, and
+    # the answer is the same whether or not the address has an account.
+    "/api/v1/auth/password-reset": "202",
+    # Stage MR. Using the link changes a password and creates nothing: 204.
+    "/api/v1/auth/password-reset/confirm": "204",
 }
 
 
@@ -843,6 +857,11 @@ IDENTITY_AWARE = {
     # no role, reads no membership and raises no authorization error.
     "app.repositories.auth_session",
     "app.services.session",
+    # Stage MR. A password-reset link belongs to an account, exactly like a cookie session's
+    # refresh token: its row names the user it resets. Admitted on the same footing -- it
+    # compares no role, reads no membership and raises no authorization error.
+    "app.repositories.password_reset",
+    "app.services.password_reset",
 }
 
 
@@ -921,6 +940,10 @@ IDENTITY_AWARE_REPOSITORY_SKIP_REASONS = {
     "app.repositories.auth_session": (
         "app.repositories.auth_session is identity-aware by design (R1.1): a cookie session's "
         "refresh tokens belong to an account and a password change ends them by user_id"
+    ),
+    "app.repositories.password_reset": (
+        "app.repositories.password_reset is identity-aware by design (Stage MR): a reset link "
+        "belongs to an account, and asking again retires the account's earlier links by user_id"
     ),
 }
 

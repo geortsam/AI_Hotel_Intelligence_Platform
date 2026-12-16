@@ -419,6 +419,7 @@ def test_the_response_still_carries_every_documented_field(api: TestClient) -> N
         "hotel_public_id",
         "public_id",
         "guest_public_id",
+        "guest_name",
         "reference",
         "check_in_date",
         "check_out_date",
@@ -489,8 +490,11 @@ def test_no_internal_identifier_reaches_the_response(api: TestClient) -> None:
 
     walk(body)
     assert leaked == []
-    for banned in ("Lovelace", "guest_id", "room_id", "hotel_id", "SELECT", "rooms."):
+    for banned in ("guest_id", "room_id", "hotel_id", "SELECT", "rooms."):
         assert banned not in str(body), banned
+    # Market readiness (Stage MR): the booker's NAME is carried, as a front desk list needs it,
+    # and nothing else of the guest row.
+    assert body["guest_name"] == "Ada Lovelace"
 
 
 # ======================================================================================
@@ -955,8 +959,9 @@ def test_the_guest_public_id_is_still_the_right_guest(api: TestClient) -> None:
 
 def test_the_guest_row_itself_never_reaches_the_payload(api: TestClient) -> None:
     """The join loads the WHOLE guest -- name, email, phone -- where the lazy load
-    also did. None of it may appear: the response carries the public id and nothing
-    else about the person.
+    also did. Only the name may appear, as ``guest_name`` (Stage MR, market readiness: a
+    booking list without the booker's name is not one a front desk can use); the contact
+    details stay on the guest record.
     """
     hotel = build_hotel(api, "g30-leak", rooms=("101",))
     guest = api.post(
@@ -986,9 +991,11 @@ def test_the_guest_row_itself_never_reaches_the_payload(api: TestClient) -> None
     rendered = str(api.get(f"/api/v1/hotels/{hotel}/bookings/{booking}").json())
     listed = str(api.get(f"/api/v1/hotels/{hotel}/bookings").json())
 
-    for banned in ("Ada", "Lovelace", "ada@example.test", "guest_id"):
+    for banned in ("ada@example.test", "guest_id", "email", "phone"):
         assert banned not in rendered, banned
         assert banned not in listed, banned
+    assert "'guest_name': 'Ada Lovelace'" in rendered
+    assert "'guest_name': 'Ada Lovelace'" in listed
 
 
 def test_the_room_number_is_still_the_right_room(api: TestClient) -> None:

@@ -17,14 +17,17 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 
 from app.api.deps import (
     AuthServiceDep,
     CurrentUserDep,
+    MailerDep,
+    PasswordResetServiceDep,
     SessionServiceDep,
     change_password_rate_limit,
     login_rate_limit,
+    password_reset_rate_limit,
 )
 from app.api.session_cookies import (
     ACCESS_COOKIE,
@@ -33,9 +36,12 @@ from app.api.session_cookies import (
     clear_session_cookies,
     set_session_cookies,
 )
+from app.notifications.email import deliver
 from app.schemas.auth import (
     LoginRequest,
     PasswordChangeRequest,
+    PasswordResetConfirm,
+    PasswordResetRequest,
     RegistrationRequest,
     SessionResponse,
     TokenResponse,
@@ -248,3 +254,55 @@ def read_current_user(current_user: CurrentUserDep) -> UserResponse:
         created_at=current_user.created_at,
         last_login_at=current_user.last_login_at,
     )
+
+
+@router.post(
+    "/password-reset",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_class=Response,
+    summary="Email a password-reset link",
+    description="Accepted whatever the address: the response is identical whether or not it "
+    "has an account, and the email is sent after the response, so neither the answer nor its "
+    "timing says which. A link works once and expires. Rate limited per client address.",
+    responses={
+        status.HTTP_202_ACCEPTED: {"description": "If the address has an account, a link is sent."},
+        **RATE_LIMITED_RESPONSE,
+    },
+    dependencies=[Depends(password_reset_rate_limit)],
+)
+def request_password_reset(
+    payload: PasswordResetRequest,
+    service: PasswordResetServiceDep,
+    mailer: MailerDep,
+    background: BackgroundTasks,
+) -> Response:
+    """202 and no body, always; the email, when there is one, goes out in the background."""
+    message = service.request_reset(payload.email)
+    if message is not None:
+        background.add_task(deliver, mailer, message)
+    return Response(status_code=status.HTTP_202_ACCEPTED)
+
+
+@router.post(
+    "/password-reset/confirm",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Set a new password with a reset link",
+    description="Sets the password, signs every session of the account out and uses the link "
+    "up. An unknown, used or expired link is one 422 with one message. Rate limited per client "
+    "address.",
+    responses={
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {
+            "model": ErrorResponse,
+            "description": "The link is invalid or has expired, or the new password is too short.",
+        },
+        **RATE_LIMITED_RESPONSE,
+    },
+    dependencies=[Depends(password_reset_rate_limit)],
+)
+def confirm_password_reset(
+    payload: PasswordResetConfirm, service: PasswordResetServiceDep
+) -> Response:
+    """204: the account's password is changed; the person signs in with it next."""
+    service.confirm_reset(payload.token, payload.new_password)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

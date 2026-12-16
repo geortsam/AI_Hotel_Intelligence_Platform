@@ -151,6 +151,13 @@ APPROVED_RESOURCE_SEGMENTS = {
     # segment rather than a child of /rooms: the question is about the hotel's inventory as a
     # whole for a window, and it spans every room type.
     "availability",
+    # Stage MR. The rate calendar: what each night of each room type sells for. Its own segment
+    # beside /availability, which quotes from it. `updates` is the change a manager submits --
+    # a noun, like `extension` -- and `suggestions` the rule-based proposals for it. Not the
+    # banned "pricing" or "recommendations": a suggestion changes nothing until it is applied.
+    "rates",
+    "updates",
+    "suggestions",
     "analytics",
     "overview",
     "daily",
@@ -170,6 +177,9 @@ APPROVED_RESOURCE_SEGMENTS = {
     "session",
     "refresh",
     "end",
+    # Stage MR. A forgotten password: ask for a reset link, then confirm it with a new password.
+    "password-reset",
+    "confirm",
     # Stage 4.5.12. The property's own record of what was done to it. Hotel-scoped like the
     # data it describes, and read-only: the collection offers GET and nothing else.
     "audit-events",
@@ -235,6 +245,10 @@ IDENTITY_COLLECTIONS = {
     "/api/v1/auth/session",
     "/api/v1/auth/session/refresh",
     "/api/v1/auth/session/end",
+    # Stage MR. Resetting a forgotten password belongs to the account as well: nobody is
+    # signed in, so no hotel could be named.
+    "/api/v1/auth/password-reset",
+    "/api/v1/auth/password-reset/confirm",
 }
 
 #: Stage 4.5.13. Collections that sit outside the hotel hierarchy because their rows have no
@@ -326,6 +340,10 @@ def test_domain_surface_is_exactly_the_approved_hierarchy() -> None:
         "/api/v1/hotels/{hotel_public_id}/revenue",
         "/api/v1/hotels/{hotel_public_id}/expenses",
         "/api/v1/hotels/{hotel_public_id}/availability",
+        # Stage MR. The rate calendar, a change to it, and suggestions for it.
+        "/api/v1/hotels/{hotel_public_id}/rates",
+        "/api/v1/hotels/{hotel_public_id}/rates/updates",
+        "/api/v1/hotels/{hotel_public_id}/rates/suggestions",
         "/api/v1/hotels/{hotel_public_id}/analytics/overview",
         "/api/v1/hotels/{hotel_public_id}/analytics/daily",
         "/api/v1/hotels/{hotel_public_id}/analytics/revenue-by-category",
@@ -367,6 +385,9 @@ def test_domain_surface_is_exactly_the_approved_hierarchy() -> None:
         "/api/v1/auth/session",
         "/api/v1/auth/session/refresh",
         "/api/v1/auth/session/end",
+        # Stage MR. A forgotten password.
+        "/api/v1/auth/password-reset",
+        "/api/v1/auth/password-reset/confirm",
     }
 
 

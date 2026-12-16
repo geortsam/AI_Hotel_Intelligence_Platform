@@ -177,8 +177,8 @@ export function ChangePasswordForm() {
             }}
           />
           <span className={styles.hint}>
-            Typed twice because nothing can recover a mistyped one &mdash; the API has no
-            password-reset endpoint.
+            Typed twice, so a slip of the keyboard does not lock you out. A forgotten password
+            can be reset from the sign-in screen.
           </span>
         </div>
       </div>

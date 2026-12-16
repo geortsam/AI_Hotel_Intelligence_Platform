@@ -293,8 +293,9 @@ def test_this_route_is_present_and_is_a_read() -> None:
     # Stage 7.12 added the attention list: 63 / 98 -> 64 / 99.
     # Issue H2 added the early departure and its preview: 64 / 99 -> 65 / 101.
     # R1.1 added the cookie session's three routes, reaching no model: 65 / 101 -> 68 / 104.
-    assert len(schema["paths"]) == 68
-    assert operations == 104
+    # Stage MR added the rate calendar (3) and the password reset (2): 68 / 104 -> 73 / 109.
+    assert len(schema["paths"]) == 73
+    assert operations == 109
     assert SCHEMA_PATH in schema["paths"]
     assert set(schema["paths"][SCHEMA_PATH]) == {"get"}
 
@@ -670,8 +671,9 @@ def test_the_migration_chain_is_eleven_revisions() -> None:
     # R1.3a added 0021 (two audit actions for the platform-administrator command; no table).
     # R3.3 added 0022 (`updated_at` on the three global catalogues; no table).
     # R1.1 added 0023 (`auth_sessions`, the cookie sessions' refresh tokens).
-    assert len(revisions) == 23
-    assert revisions[-1] == "20261120_0023_auth_sessions.py"
+    # Stage MR added 0024 (`room_type_daily_rates`, `password_reset_tokens`).
+    assert len(revisions) == 24
+    assert revisions[-1] == "20261216_0024_market_readiness.py"
 
 
 # ======================================================================================

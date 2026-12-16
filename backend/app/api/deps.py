@@ -33,6 +33,7 @@ from app.llm.errors import LlmBudgetExhaustedError
 from app.llm.factory import build_chat_model
 from app.models.enums import HotelRole
 from app.models.user import User
+from app.notifications.email import Mailer, build_mailer
 from app.repositories.amenity import AmenityRepository, RoomTypeAmenityRepository
 from app.repositories.analytics import AnalyticsRepository
 from app.repositories.audit import AuditRepository
@@ -55,9 +56,11 @@ from app.repositories.membership import MembershipRepository
 from app.repositories.ml_demand import MlDemandRepository
 from app.repositories.ml_prediction import MlPredictionRepository
 from app.repositories.ml_prediction_removal import MlPredictionRemovalRepository
+from app.repositories.password_reset import PasswordResetRepository
 from app.repositories.payment import PaymentRepository
 from app.repositories.platform_admin import PlatformAdminRepository
 from app.repositories.pricing import PricingRepository
+from app.repositories.rate import RateRepository
 from app.repositories.review import ReviewRepository
 from app.repositories.room import RoomRepository
 from app.repositories.room_type import RoomTypeRepository
@@ -90,8 +93,10 @@ from app.services.ml_drift import DemandDistributionService
 from app.services.ml_performance import ForecastPerformanceService
 from app.services.ml_prediction_read import DemandPredictionReadService
 from app.services.ml_serving import DemandPredictionService
+from app.services.password_reset import PasswordResetService
 from app.services.payment import PaymentService
 from app.services.pricing import PricingService
+from app.services.rate import RateService
 from app.services.reconciliation import ReconciliationService
 from app.services.review import ReviewService
 from app.services.room import RoomService
@@ -293,10 +298,22 @@ def get_availability_service(db: DbSession, scope: ScopeResolverDep) -> Availabi
     It reuses the room repository: availability is a question about rooms, and the scoped
     access to them already exists rather than being duplicated for search.
     """
-    return AvailabilitySearchService(db, RoomRepository(db), scope)
+    return AvailabilitySearchService(db, RoomRepository(db), scope, RateRepository(db))
 
 
 AvailabilityServiceDep = Annotated[AvailabilitySearchService, Depends(get_availability_service)]
+
+
+def get_rate_service(db: DbSession, scope: ScopeResolverDep) -> RateService:
+    """Assemble the rate calendar and its suggestions (Stage MR) over a request-scoped session.
+
+    It writes -- a calendar update commits -- so it is handed the session, like every writing
+    service.
+    """
+    return RateService(db, RateRepository(db), scope)
+
+
+RateServiceDep = Annotated[RateService, Depends(get_rate_service)]
 
 
 PaymentServiceDep = Annotated[PaymentService, Depends(get_payment_service)]
@@ -549,6 +566,33 @@ def get_session_service(
 
 SessionServiceDep = Annotated[SessionService, Depends(get_session_service)]
 
+
+def get_password_reset_service(db: DbSession, settings: SettingsDep) -> PasswordResetService:
+    """Assemble the forgotten-password service (Stage MR).
+
+    An unbound audit trail, as for ``AuthService``: nobody is signed in when a reset link is
+    used, and the service binds the account the link names once the link has proved it.
+    """
+    return PasswordResetService(
+        db,
+        UserRepository(db),
+        PasswordResetRepository(db),
+        AuthSessionRepository(db),
+        get_unbound_audit_trail(db),
+        settings,
+    )
+
+
+PasswordResetServiceDep = Annotated[PasswordResetService, Depends(get_password_reset_service)]
+
+
+def get_mailer(settings: SettingsDep) -> Mailer:
+    """The mailer ``EMAIL_BACKEND`` names (Stage MR)."""
+    return build_mailer(settings)
+
+
+MailerDep = Annotated[Mailer, Depends(get_mailer)]
+
 #: Extracts `Authorization: Bearer <token>`. auto_error=False so a MISSING header reaches our
 #: own handler and produces the shared error envelope with our own message, rather than
 #: Starlette's default body -- one error shape across the whole API.
@@ -642,6 +686,14 @@ change_password_rate_limit = rate_limited(
     lambda s: RateLimit(
         s.auth_change_password_rate_limit,
         s.auth_change_password_rate_limit_window_seconds,
+    ),
+)
+#: Asking for a reset link and using one (Stage MR): one bucket per client address for both.
+password_reset_rate_limit = rate_limited(
+    "auth:password-reset",
+    lambda s: RateLimit(
+        s.auth_password_reset_rate_limit,
+        s.auth_password_reset_rate_limit_window_seconds,
     ),
 )
 
@@ -1052,10 +1104,13 @@ __all__ = [
     "IntelligenceServiceDep",
     "KnowledgeServiceDep",
     "LlmInvocationLogDep",
+    "MailerDep",
     "MembershipServiceDep",
+    "PasswordResetServiceDep",
     "PaymentServiceDep",
     "PlatformAccessPolicyDep",
     "PlatformAuditServiceDep",
+    "RateServiceDep",
     "ReconciliationServiceDep",
     "RevenueCategoryServiceDep",
     "RevenueServiceDep",
@@ -1111,6 +1166,7 @@ __all__ = [
     "get_tool_invocation_service",
     "get_unbound_audit_trail",
     "login_rate_limit",
+    "password_reset_rate_limit",
     "rate_limited",
     "require_copilot_member",
     "require_open_conversation",

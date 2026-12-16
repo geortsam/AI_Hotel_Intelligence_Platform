@@ -70,10 +70,11 @@ EXPECTED_FILENAMES = (
     "20261119_0021_audit_platform_grants.py",
     "20261120_0022_catalogue_versions.py",
     "20261120_0023_auth_sessions.py",
+    "20261216_0024_market_readiness.py",
 )
 
 #: sha256 of the canonicalised concatenation described in this module's docstring. Derived
-#: from the twenty-three files above; not a value chosen to make anything pass.
+#: from the twenty-four files above; not a value chosen to make anything pass.
 #:
 #: Moved on every migration. `0dc2f8b1...` over nine files was the value before Stage 6.8 added
 #: `demand_predictions`; `35162fde...` over ten was the value before Stage 6.11 added
@@ -98,13 +99,15 @@ EXPECTED_FILENAMES = (
 #: reproduced by the first twenty; and `dc753149...` over twenty-one was the value before 0022
 #: (R3.3) gave the three global catalogues an `updated_at`, still reproduced by the first
 #: twenty-one; and `bf415b16...` over twenty-two was the value before 0023 (R1.1) added
-#: `auth_sessions`, still reproduced by the first twenty-two. All fourteen are recorded rather
-#: than discarded,
+#: `auth_sessions`, still reproduced by the first twenty-two; and `794d256d...` over
+#: twenty-three was the value before 0024 (Stage MR) added `room_type_daily_rates` and
+#: `password_reset_tokens`, still reproduced by the first twenty-three. All fifteen are recorded
+#: rather than discarded,
 #: because "the digest changed" should always be answerable with "yes, in that commit, for
 #: that migration".
-CANONICAL_SHA256 = "794d256d068ca0c6ef36cbd31f25afe2ef8d169fce9031d76c5f3f00e66ea0a3"
+CANONICAL_SHA256 = "c6580c0f1fe619124d1429748189bdebf564295a3152d6bacaff442f9fbb9af9"
 
-EXPECTED_HEAD = "0023_auth_sessions"
+EXPECTED_HEAD = "0024_market_readiness"
 EXPECTED_ROOT = "0001_initial_schema"
 
 REVISION = re.compile(r'^revision: str = "([^"]+)"', re.MULTILINE)
@@ -253,6 +256,13 @@ def test_the_auth_sessions_table_left_every_earlier_migration_untouched() -> Non
     earlier = [path.read_bytes() for path in migration_files()[:22]]
 
     assert digest_of(earlier) == "bf415b16a63f2bc0a51e99c59184d5d9c262b86daa5bc4cc740721741866ea6e"
+
+
+def test_the_market_readiness_tables_left_every_earlier_migration_untouched() -> None:
+    """Adding 0024 moved the digest only because 0024 was added: 0001-0023 are byte-identical."""
+    earlier = [path.read_bytes() for path in migration_files()[:23]]
+
+    assert digest_of(earlier) == "794d256d068ca0c6ef36cbd31f25afe2ef8d169fce9031d76c5f3f00e66ea0a3"
 
 
 def test_the_digest_does_not_depend_on_how_git_checked_the_files_out() -> None:

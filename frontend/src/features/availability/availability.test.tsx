@@ -82,6 +82,8 @@ function result(overrides: Partial<AvailabilityResult> = {}): AvailabilityResult
         currency: 'EUR',
         available_count: 6,
         requested_count: null,
+        stay_total: '240.00',
+        average_nightly_rate: '120.00',
         rooms: [
           { room_number: '201', floor: 2 },
           { room_number: '202', floor: 2 },
@@ -438,6 +440,8 @@ describe('the answer', () => {
             currency: 'EUR',
             available_count: 6,
             requested_count: 2,
+            stay_total: '240.00',
+            average_nightly_rate: '120.00',
             rooms: [{ room_number: '201', floor: 2 }],
           },
           {
@@ -449,6 +453,8 @@ describe('the answer', () => {
             currency: 'EUR',
             available_count: 10,
             requested_count: 99,
+            stay_total: '240.00',
+            average_nightly_rate: '120.00',
             rooms: [{ room_number: '101', floor: 1 }],
           },
         ],
@@ -518,6 +524,8 @@ describe('the answer', () => {
             currency: 'EUR',
             available_count: 42,
             requested_count: null,
+            stay_total: '240.00',
+            average_nightly_rate: '120.00',
             rooms: [{ room_number: '201', floor: 2 }],
           },
         ],
@@ -666,6 +674,8 @@ describe('performance and safety', () => {
             currency: 'EUR',
             available_count: 1,
             requested_count: null,
+            stay_total: '240.00',
+            average_nightly_rate: '120.00',
             rooms: [{ room_number: PAYLOAD, floor: null }],
           },
         ],
@@ -782,5 +792,41 @@ describe('accessibility (A4)', () => {
     await runSearch(user)
     await screen.findByText('Could not reach the server')
     await expectNoAxeViolations()
+  })
+})
+
+/* --- the quote and the way to book it (Stage MR) ------------------------------------------ */
+
+describe('the quote', () => {
+  it('prices the stay per room type from the server’s figures, and links to book it', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText('Check-in')
+    await runSearch(user)
+
+    expect(await screen.findByText(/EUR\s240\.00/)).toBeInTheDocument()
+    expect(screen.getByText(/a night on average/)).toHaveTextContent(
+      /EUR\s240\.00 for 2 nights · EUR\s120\.00 a night on average/,
+    )
+    expect(screen.getByRole('link', { name: 'Book Deluxe Sea View for this stay' })).toHaveAttribute(
+      'href',
+      '/bookings/new?check_in=2027-05-03&check_out=2027-05-05&room_type=DLX',
+    )
+  })
+
+  it('offers no booking for a room type with nothing free', async () => {
+    const user = userEvent.setup()
+    const full = result()
+    fetchStub.on('GET', '/availability', {
+      body: result({
+        room_types: [{ ...full.room_types[0]!, available_count: 0, rooms: [] }],
+      }),
+    })
+    renderPage()
+    await screen.findByLabelText('Check-in')
+    await runSearch(user)
+
+    await screen.findByText(/EUR\s240\.00/)
+    expect(screen.queryByRole('link', { name: /^Book / })).toBeNull()
   })
 })

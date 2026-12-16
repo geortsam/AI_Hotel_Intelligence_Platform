@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/Badge'
+import { LinkButton } from '@/components/ui/LinkButton'
 import { formatCount, formatDate, formatMoney } from '@/lib/format'
 import type { AvailabilityResult } from '@/types/availability'
 
@@ -6,6 +7,11 @@ import styles from './AvailabilityResults.module.css'
 
 export interface AvailabilityResultsProps {
   readonly result: AvailabilityResult
+  /**
+   * Where "Book" leads for one room type -- the New Booking screen, carrying this stay.
+   * Omitted, no type offers to be booked.
+   */
+  readonly bookHref?: (roomTypeCode: string) => string
 }
 
 /**
@@ -36,7 +42,7 @@ export interface AvailabilityResultsProps {
  * be taken by another request a moment later. Only the booking transaction and the database's
  * exclusion constraint decide inventory.
  */
-export function AvailabilityResults({ result }: AvailabilityResultsProps) {
+export function AvailabilityResults({ result, bookHref }: AvailabilityResultsProps) {
   const mixed = result.room_types.some((type) => type.requested_count !== null)
 
   return (
@@ -106,6 +112,27 @@ export function AvailabilityResults({ result }: AvailabilityResultsProps) {
                   </div>
                 </div>
 
+                <div className={styles.quote}>
+                  <p className={styles.quoteText}>
+                    <span className={styles.quoteTotal}>
+                      {formatMoney(type.stay_total, type.currency)}
+                    </span>{' '}
+                    for {formatCount(result.nights)} {result.nights === 1 ? 'night' : 'nights'}
+                    <span aria-hidden="true"> · </span>
+                    {formatMoney(type.average_nightly_rate, type.currency)} a night on average
+                  </p>
+                  {bookHref !== undefined && type.available_count > 0 ? (
+                    <LinkButton
+                      to={bookHref(type.code)}
+                      variant="primary"
+                      size="sm"
+                      aria-label={`Book ${type.name} for this stay`}
+                    >
+                      Book
+                    </LinkButton>
+                  ) : null}
+                </div>
+
                 {shortfall ? (
                   <p className={styles.shortfall}>
                     This type cannot supply what was asked of it, so the whole request is
@@ -139,7 +166,8 @@ export function AvailabilityResults({ result }: AvailabilityResultsProps) {
       <p className={styles.caveat}>
         A result is not a reservation. Nothing is held by this search, and a room listed here
         can be taken by another booking a moment later &mdash; the booking itself is what
-        settles inventory.
+        settles inventory. Prices are one room for the whole stay, from the rate calendar, and
+        are what a booking made now would be charged.
       </p>
     </div>
   )

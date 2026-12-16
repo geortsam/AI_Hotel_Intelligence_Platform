@@ -31,6 +31,7 @@ from app.api.v1.endpoints import (
     payments,
     platform_audit,
     priorities,
+    rates,
     revenue,
     revenue_categories,
     reviews,
@@ -78,6 +79,9 @@ api_router.include_router(expenses.router)
 # Read-only analytics over everything above. Hotel-scoped: there is no portfolio-wide route,
 # because the hotel segment is where tenant isolation is established.
 api_router.include_router(availability.router)
+# The rate calendar and its suggestions (Stage MR). Hotel-scoped, beside availability: both
+# answer what a stay would cost.
+api_router.include_router(rates.router)
 api_router.include_router(analytics.router)
 # Statistical forecasting, trend and anomaly detection over the analytics series. Read-only
 # and hotel-scoped, like analytics itself; it adds no metric definitions of its own.

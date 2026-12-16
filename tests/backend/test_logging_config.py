@@ -58,6 +58,9 @@ APP_LOGGERS = [
     # exception TYPE only -- never a traceback, never an argument.
     "app.llm.circuit",
     "app.ml.artifact_store",
+    # Stage MR. Whether an email went out: the recipient masked, the failure by exception type
+    # only -- never a body, never a link, never the SMTP password.
+    "app.notifications.email",
     "app.services.amenity",
     "app.services.auth",
     "app.services.booking",
@@ -83,7 +86,11 @@ APP_LOGGERS = [
     "app.services.ml_drift",
     "app.services.ml_prediction_read",
     "app.services.ml_serving",
+    # Stage MR. Integrity-error SQLSTATEs and constraint names -- never an address or a token.
+    "app.services.password_reset",
     "app.services.payment",
+    # Stage MR. Integrity-error SQLSTATEs and constraint names -- never a rate or a date.
+    "app.services.rate",
     "app.services.retention",
     "app.services.review",
     "app.services.room",

@@ -69,10 +69,12 @@ AUDIT_REPOSITORY_QUALNAME = "app.repositories.audit.AuditRepository"
 #: Stage 7.6 added the eighth: `ToolInvocationService`, which records `tool.invoked` and
 #: therefore carries the same guard every other writer does.
 #: Stage 7.9 added the ninth: `KnowledgeService`, which records the three `document.*` actions.
-EXPECTED_WRITER_COUNT = 9
+#: Stage MR: 9 -> 10. Using a password-reset link records `auth.password_changed`.
+EXPECTED_WRITER_COUNT = 10
 EXPECTED_WRITER_MODULES = frozenset(
     {
         "auth",
+        "password_reset",
         "booking",
         "payment",
         "membership",

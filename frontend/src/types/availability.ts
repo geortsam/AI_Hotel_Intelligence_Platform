@@ -58,6 +58,14 @@ export interface AvailableRoomType {
    */
   readonly requested_count: number | null
   readonly rooms: readonly AvailableRoom[]
+  /**
+   * What ONE room of this type costs for the whole stay, night by night from the rate calendar
+   * and the base price -- the figure a booking made now would be priced at. A quote, not a
+   * hold: the calendar can change before the booking is made.
+   */
+  readonly stay_total: DecimalString
+  /** `stay_total` divided by the nights, to the cent. */
+  readonly average_nightly_rate: DecimalString
 }
 
 /** The answer to one availability search. */

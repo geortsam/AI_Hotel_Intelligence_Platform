@@ -25,8 +25,8 @@ import type { Guest } from '@/types/guest'
  * Mocked at `fetch`, so the method, the URL, **every query parameter** and **the exact request
  * body** are observable. Four things this file is mostly about:
  *
- * * the query surface is `page` and `page_size` and nothing else -- an invented `search` would
- *   be silently ignored by the backend and would look like it worked;
+ * * the query surface is `page`, `page_size` and -- only while something is typed -- `q`, the
+ *   search the endpoint has since Stage MR; an empty search sends no `q` at all;
  * * the difference between an **omitted** field and an **explicit null** on PATCH, which is
  *   the difference between leaving a value alone and erasing it;
  * * the three refusals a delete has, which are not the refusals an update has;
@@ -165,14 +165,94 @@ describe('the guest list', () => {
     expect(screen.getAllByRole('row')).toHaveLength(3) // header + two guests
   })
 
-  it('offers no search box, because the endpoint has no search', async () => {
+  it('searches name, email and phone through the endpoint’s own `q` (Stage MR)', async () => {
+    const user = userEvent.setup()
     renderList()
     await screen.findByText(/Papadakis/)
 
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/search/i)).not.toBeInTheDocument()
-    expect(screen.queryByPlaceholderText(/search/i)).not.toBeInTheDocument()
-    // And nothing resembling a filter or a sort, which the endpoint also lacks.
+    await user.type(screen.getByRole('searchbox', { name: 'Search guests' }), '  papa  ')
+    await waitFor(() => {
+      const url = new URL(lastRequestFor('/guests?page=')!.url, 'http://localhost')
+      // Trimmed, and sent with the two keys the list always has.
+      expect(url.searchParams.get('q')).toBe('papa')
+      expect([...url.searchParams.keys()].sort()).toEqual(['page', 'page_size', 'q'])
+    })
+    expect(await screen.findByText(/12 guests match the search/)).toBeInTheDocument()
+  })
+
+  it('waits for typing to settle instead of asking once per key', async () => {
+    const user = userEvent.setup()
+    renderList()
+    await screen.findByText(/Papadakis/)
+    const before = requestsFor('/guests?page=').length
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search guests' }), 'lind')
+    await waitFor(() => {
+      expect(
+        new URL(lastRequestFor('/guests?page=')!.url, 'http://localhost').searchParams.get('q'),
+      ).toBe('lind')
+    })
+    // Four keys, one search: the debounce asks for what was typed, not for each prefix.
+    const searched = requestsFor('/guests?page=')
+      .slice(before)
+      .map((call) => new URL(call.url, 'http://localhost').searchParams.get('q'))
+    expect(searched).toEqual(['lind'])
+  })
+
+  it('returns to the first page when the search changes', async () => {
+    const user = userEvent.setup()
+    fetchStub.on('GET', '/guests?page=', { body: page([guest(), secondGuest()], 60, 3) })
+    renderList()
+    await screen.findByText(/Page 1 of 3/)
+
+    await user.click(screen.getByRole('button', { name: /Next/ }))
+    await waitFor(() => {
+      expect(
+        new URL(lastRequestFor('/guests?page=')!.url, 'http://localhost').searchParams.get('page'),
+      ).toBe('2')
+    })
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search guests' }), 'elena')
+    await waitFor(() => {
+      const url = new URL(lastRequestFor('/guests?page=')!.url, 'http://localhost')
+      expect(url.searchParams.get('q')).toBe('elena')
+      expect(url.searchParams.get('page')).toBe('1')
+    })
+  })
+
+  it('says when nothing matches, which is not the same as an empty property', async () => {
+    const user = userEvent.setup()
+    renderList()
+    await screen.findByText(/Papadakis/)
+    fetchStub.on('GET', '/guests?page=', { body: page([], 0, 0) })
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search guests' }), 'zzz')
+    expect(await screen.findByText('No guest matches that search')).toBeInTheDocument()
+  })
+
+  it('sends no `q` once the search is cleared', async () => {
+    const user = userEvent.setup()
+    renderList()
+    await screen.findByText(/Papadakis/)
+    const box = screen.getByRole('searchbox', { name: 'Search guests' })
+
+    await user.type(box, 'elena')
+    await waitFor(() => {
+      expect(
+        new URL(lastRequestFor('/guests?page=')!.url, 'http://localhost').searchParams.get('q'),
+      ).toBe('elena')
+    })
+    await user.clear(box)
+    await waitFor(() => {
+      const url = new URL(lastRequestFor('/guests?page=')!.url, 'http://localhost')
+      expect([...url.searchParams.keys()].sort()).toEqual(['page', 'page_size'])
+    })
+  })
+
+  it('offers no filter or sort, which the endpoint lacks', async () => {
+    renderList()
+    await screen.findByText(/Papadakis/)
+
     expect(screen.queryByLabelText(/filter/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/sort/i)).not.toBeInTheDocument()
   })

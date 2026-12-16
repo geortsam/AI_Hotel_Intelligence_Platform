@@ -32,7 +32,7 @@ function leafFor(path: string) {
 describe('navigation and routes', () => {
   it('the test reads a real navigation and route tree', () => {
     // Guards everything below: an empty list would make every per-item check vacuous.
-    expect(NAV_ITEMS.length).toBe(13)
+    expect(NAV_ITEMS.length).toBe(15)
     expect(leafFor('/no-such-page')?.path).toBe('*')
   })
 
@@ -86,4 +86,13 @@ describe('navigation and routes', () => {
     expect(matches).toHaveLength(1)
     expect(matches[0]!.route.path).toBe(ROUTES.login)
   })
+
+  it.each([ROUTES.forgotPassword, ROUTES.resetPassword])(
+    'the password-reset screen %s stays outside the protected shell',
+    (path) => {
+      const matches = matchRoutes(APP_ROUTES, path)!
+      expect(matches).toHaveLength(1)
+      expect(matches[0]!.route.path).toBe(path)
+    },
+  )
 })

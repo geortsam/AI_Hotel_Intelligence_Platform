@@ -655,6 +655,10 @@ def test_the_response_shape_is_exactly_as_documented(api: TestClient, hotel: str
         # Stage 4.5.26: how many of this type a mixed request asked for. Null here,
         # because this search named no types and so made no per-type request.
         "requested_count",
+        # Stage MR: what one room of this type costs for the stay, from the rate calendar,
+        # and that total over the nights.
+        "stay_total",
+        "average_nightly_rate",
         "rooms",
     }
     assert set(body["room_types"][0]["rooms"][0]) == {"room_number", "floor"}

@@ -96,14 +96,10 @@ export interface BookingRoom {
 export interface Booking {
   readonly hotel_public_id: string
   readonly public_id: string
-  /**
-   * The booker's guest record.
-   *
-   * A UUID and nothing else: `BookingResponse` carries **no guest name, email or phone**.
-   * Resolving it needs `GET /hotels/{h}/guests/{g}`, which is one request per booking -- fine
-   * for a detail page, an N+1 for a list. See `BookingsPage` for what the list shows instead.
-   */
+  /** The booker's guest record. Contact details live there, never on the booking. */
   readonly guest_public_id: string
+  /** The booker's name, "First Last", as the guest record holds it. */
+  readonly guest_name: string
   /** The property's own human reference, e.g. `MH-00162`. What operations staff actually use. */
   readonly reference: string
   /** `YYYY-MM-DD`. Inclusive: the guest sleeps this night. */
@@ -167,7 +163,51 @@ export interface BookingReconciliation {
   readonly payment_state: PaymentState
 }
 
+/* --- list queries ---------------------------------------------------------------------- */
+
+/** The orders `GET /hotels/{h}/bookings` can return. `check_in_desc` is the default. */
+export type BookingSort = 'check_in_desc' | 'check_in_asc' | 'booked_desc'
+
+/**
+ * Server-side filters for the booking list. Every field is optional; an empty string or an
+ * empty list means "not filtered". Date bounds are inclusive `YYYY-MM-DD` dates; `stayFrom` and
+ * `stayTo` select stays occupying any night in that range.
+ */
+export interface BookingListFilters {
+  readonly q?: string
+  readonly statuses?: readonly BookingStatus[]
+  readonly sources?: readonly BookingSource[]
+  readonly checkInFrom?: string
+  readonly checkInTo?: string
+  readonly checkOutFrom?: string
+  readonly checkOutTo?: string
+  readonly stayFrom?: string
+  readonly stayTo?: string
+  readonly sort?: BookingSort
+}
+
 /* --- mutations ------------------------------------------------------------------------ */
+
+/**
+ * `POST /hotels/{h}/bookings`. The server prices every night; the reference, the contracted
+ * total and the currency are optional and default to a generated confirmation number, the
+ * priced sum and the property's currency.
+ */
+export interface BookingCreateRequest {
+  readonly guest_public_id: string
+  readonly reference?: string
+  readonly check_in_date: string
+  readonly check_out_date: string
+  readonly status?: BookingStatus
+  readonly adults?: number
+  readonly children?: number
+  readonly source?: BookingSource
+  readonly channel_reference?: string | null
+  readonly total_amount?: DecimalString
+  readonly currency?: string
+  readonly special_requests?: string | null
+  readonly rooms: readonly StayRoomRequest[]
+}
 
 /**
  * `PATCH /hotels/{h}/bookings/{b}` -- the `BookingUpdate` payload, narrowed.

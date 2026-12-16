@@ -25,6 +25,15 @@
   gap: var(--space-2);
 }
 
+/* Why a move is offered but not yet possible (Stage MR): read with the disabled button. */
+.notYet {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  line-height: var(--leading-normal);
+  max-width: 66ch;
+}
+
 .terminal {
   margin: 0;
   font-size: var(--text-sm);

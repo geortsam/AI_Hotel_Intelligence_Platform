@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 
 import { Skeleton } from '@/components/ui/Skeleton'
 import { BookingStatusBadge } from '@/features/bookings/BookingStatusBadge'
+import { otherOccupants } from '@/features/bookings/occupants'
 import { sourceLabel } from '@/features/bookings/vocabulary'
 import { formatCount, formatDate, formatMoney, UNAVAILABLE } from '@/lib/format'
 import { bookingPath } from '@/router/routes'
@@ -32,8 +33,7 @@ export interface BookingCardsProps {
  * ## The same honesty as the table
  *
  * "Contracted total" is labelled as such: `total_amount` is the client's figure and not what
- * the server can prove the stay is worth. "Occupant" is the name on the allocation, not the
- * booker, whom the list endpoint does not carry.
+ * the server can prove the stay is worth.
  */
 export function BookingCards({ bookings, isLoading = false, skeletonRows = 6 }: BookingCardsProps) {
   if (isLoading) {
@@ -54,9 +54,7 @@ export function BookingCards({ bookings, isLoading = false, skeletonRows = 6 }: 
     <ul className={styles.list}>
       {bookings.map((booking) => {
         const nights = booking.rooms[0]?.nights ?? null
-        const occupant = booking.rooms
-          .map((room) => room.guest_name)
-          .filter((name): name is string => name !== null && name.trim() !== '')[0]
+        const staying = otherOccupants(booking)
 
         return (
           <li key={booking.public_id} className={styles.card}>
@@ -97,8 +95,11 @@ export function BookingCards({ bookings, isLoading = false, skeletonRows = 6 }: 
                 </dd>
               </div>
               <div className={styles.fact}>
-                <dt>Occupant</dt>
-                <dd>{occupant ?? UNAVAILABLE}</dd>
+                <dt>Guest</dt>
+                <dd>
+                  {booking.guest_name}
+                  {staying !== null ? ` (staying: ${staying})` : ''}
+                </dd>
               </div>
               <div className={styles.fact}>
                 <dt>Contracted total</dt>

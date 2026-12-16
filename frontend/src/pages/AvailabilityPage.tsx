@@ -11,7 +11,9 @@ import { todayInZone } from '@/features/dashboard/period'
 import { StateMessage } from '@/features/dashboard/StateMessage'
 import { ApiError } from '@/services/api/ApiError'
 import { describeFailure } from '@/services/api/failures'
+import { newBookingPath } from '@/router/routes'
 import { useHotelContext } from '@/session/HotelProvider'
+import type { AvailabilityResult } from '@/types/availability'
 
 import styles from './AvailabilityPage.module.css'
 
@@ -171,7 +173,10 @@ export function AvailabilityPage() {
             <Skeleton height="8rem" label="Searching availability" />
           </div>
         ) : availability.result !== null ? (
-          <AvailabilityResults result={availability.result} />
+          <AvailabilityResults
+            result={availability.result}
+            bookHref={bookingLinkFor(availability.result)}
+          />
         ) : (
           <StateMessage
             icon={Search}
@@ -183,6 +188,12 @@ export function AvailabilityPage() {
       </section>
     </Frame>
   )
+}
+
+/** "Book" on an answer opens New Booking with this stay and that room type filled in. */
+function bookingLinkFor(result: AvailabilityResult): (roomTypeCode: string) => string {
+  return (roomTypeCode) =>
+    newBookingPath({ checkIn: result.check_in, checkOut: result.check_out, roomTypeCode })
 }
 
 /** The page heading, shared by every state so the frame never jumps. */

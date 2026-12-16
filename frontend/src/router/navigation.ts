@@ -4,6 +4,7 @@ import {
   BotMessageSquare,
   CalendarRange,
   CalendarSearch,
+  ConciergeBell,
   LayoutDashboard,
   Globe,
   Hotel,
@@ -11,6 +12,7 @@ import {
   Users,
   Settings,
   Sparkles,
+  Tags,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
@@ -55,6 +57,11 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   {
     label: 'Operations',
     items: [
+      {
+        label: 'Front desk',
+        to: ROUTES.frontDesk,
+        icon: ConciergeBell,
+      },
       {
         label: 'Bookings',
         to: ROUTES.bookings,
@@ -103,6 +110,12 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         label: 'Financials',
         to: ROUTES.financials,
         icon: Wallet,
+      },
+      {
+        /* What each room type sells for, night by night, and what demand suggests. */
+        label: 'Rates',
+        to: ROUTES.rates,
+        icon: Tags,
       },
     ],
   },

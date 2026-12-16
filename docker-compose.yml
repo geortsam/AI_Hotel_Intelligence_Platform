@@ -73,6 +73,29 @@ x-backend-environment: &backend-environment
   # by default and is not enabled here; it is close to irreversible.
   HSTS_INCLUDE_SUBDOMAINS: ${HSTS_INCLUDE_SUBDOMAINS:-false}
 
+  # Outgoing email (Stage MR): password-reset links. `console` writes each message to the API's
+  # log instead of sending it -- and, in production, writes only that a message was sent, never
+  # the link. `smtp` sends through any SMTP server, a free relay or a mailbox's own included.
+  # PUBLIC_APP_URL is the address a reset link points at: this stack's HTTPS port by default.
+  EMAIL_BACKEND: ${EMAIL_BACKEND:-console}
+  EMAIL_FROM: "${EMAIL_FROM:-AI Hotel Intelligence <no-reply@localhost>}"
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+  PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://localhost:8443}
+
+  # The copilot (Stage MR). Off unless LLM_ENABLED=true. Inside this stack the provider to use
+  # is `openrouter`: `ollama` must be on the API's own loopback, which a container's is not.
+  # LLM_API_KEY is then the OpenRouter key, and LLM_MODEL defaults to a model offered at no
+  # cost. Empty defaults on purpose -- the application checks the combination and refuses to
+  # start with an incoherent one, with its own message.
+  LLM_ENABLED: ${LLM_ENABLED:-false}
+  LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+  LLM_MODEL: ${LLM_MODEL:-}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+
 # ## No `container_name` anywhere below, and that is deliberate
 #
 # Compose names containers `<project>-<service>-<index>` and scopes that name to the PROJECT.
