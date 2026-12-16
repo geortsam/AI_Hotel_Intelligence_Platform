@@ -182,7 +182,7 @@ export function AvailabilityPage() {
             icon={Search}
             tone="status"
             title="No search has been run yet"
-            detail="Choose the dates and what you need, then search. Nothing is assumed about availability until the server has been asked."
+            detail="Choose the dates and what you need, then search."
           />
         )}
       </section>
@@ -203,7 +203,7 @@ function Frame({ children }: { children: ReactNode }) {
       <SectionHeader
         as="h1"
         title="Availability"
-        description="What this property could sell for a stay. The database decides what is free; this page asks it and shows the answer. A result holds nothing."
+        description="What this property can sell for a stay. Searching does not hold any rooms."
       />
       <div className={styles.page}>{children}</div>
     </PageContainer>

@@ -170,8 +170,7 @@ export function GuestsPage() {
 
       {guests.created ? (
         <p className={styles.success} role="status">
-          Guest created. The server recorded {guests.created.last_name}, {guests.created.first_name}
-          .
+          Guest created: {guests.created.last_name}, {guests.created.first_name}.
         </p>
       ) : null}
 
@@ -239,8 +238,7 @@ export function GuestsPage() {
         <>
           <p className={styles.count} role="status">
             {formatCount(guests.total)} {guests.total === 1 ? 'guest' : 'guests'}{' '}
-            {guests.searching ? 'match the search' : 'on file'}. Counted by the server across every
-            page.
+            {guests.searching ? 'match the search' : 'on file'}.
           </p>
 
           {isCompact ? (

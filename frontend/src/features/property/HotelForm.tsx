@@ -193,7 +193,7 @@ export function HotelForm({ hotel, onUpdate, onCancel, busy, onDirty }: HotelFor
             readOnly
           />
           <span className={styles.hint}>
-            The property&rsquo;s stable URL identity. The API does not allow changing it.
+            The property&rsquo;s permanent identifier in web addresses. It cannot be changed.
           </span>
         </div>
 
@@ -320,7 +320,7 @@ export function HotelForm({ hotel, onUpdate, onCancel, busy, onDirty }: HotelFor
               set('country_code', event.target.value)
             }}
           />
-          <span className={styles.hint}>Two letters. Stored upper-case by the server.</span>
+          <span className={styles.hint}>Two letters. Stored upper-case.</span>
         </div>
 
         <div className={styles.field}>

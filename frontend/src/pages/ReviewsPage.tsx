@@ -55,7 +55,7 @@ const SUMMARY_FAILURE_COPY = {
   serverFault: {
     title: 'Review statistics are temporarily unavailable',
     detail:
-      'The server could not summarise this period. The reviews below are unaffected — but they are one page of many, and nothing here totals or averages them.',
+      'The summary for this period could not be calculated just now. The reviews below are unaffected.',
     canRetry: true,
   },
 } as const
@@ -241,7 +241,7 @@ export function ReviewsPage() {
               Summary for this period
             </h2>
             <p className={styles.blockNote}>
-              Computed by the server over {describeRange(range)}, in{' '}
+              Over {describeRange(range)}, in{' '}
               {hotel?.name ?? 'this property'}&rsquo;s own calendar ({timeZone}). Averages use
               the normalized rating, which is the only figure comparable across channels that
               score out of five and out of ten. The list below is not limited to this period.
@@ -300,9 +300,9 @@ export function ReviewsPage() {
             {reviews.moderated.message}{' '}
             {reviews.moderated.field === 'response'
               ? reviews.moderated.review.responded_at === null
-                ? 'The server recorded it as not answered.'
-                : 'The server recorded the time it was answered.'
-              : `The server recorded it as ${reviews.moderated.review.is_published ? 'published' : 'hidden'}.`}
+                ? 'It is now marked as not answered.'
+                : 'It is now marked as answered.'
+              : `It is now ${reviews.moderated.review.is_published ? 'published' : 'hidden'}.`}
           </p>
         ) : null}
 
@@ -369,7 +369,7 @@ export function ReviewsPage() {
             }
             detail={
               hasActiveReviewFilters(reviews.filters)
-                ? 'The server searched every review for this property, not just this page. Clearing the filters will show them all.'
+                ? 'Every review for this property was searched, not just this page. Clearing the filters will show them all.'
                 : 'This property has no reviews recorded. Reviews arrive with a stay or are imported from a booking channel.'
             }
           />
@@ -377,8 +377,7 @@ export function ReviewsPage() {
           <>
             <p className={styles.count} role="status">
               {formatCount(reviews.total)} {reviews.total === 1 ? 'review' : 'reviews'}
-              {hasActiveReviewFilters(reviews.filters) ? ' matching the filters' : ''}. Counted
-              by the server across every page.
+              {hasActiveReviewFilters(reviews.filters) ? ' matching the filters' : ''}.
             </p>
 
             {/*

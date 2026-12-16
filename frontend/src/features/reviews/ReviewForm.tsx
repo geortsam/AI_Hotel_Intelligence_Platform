@@ -138,8 +138,7 @@ export function ReviewForm({ today, onSubmit, onCancel, busy, onDirty }: ReviewF
     <form className={styles.form} onSubmit={submit} noValidate>
       <p className={styles.intro}>
         Records a review against a stay &mdash; one received directly, or imported from a
-        channel. The reviewer is whoever the booking says stayed; there is no author field,
-        because the server takes the author from the booking.
+        channel. The reviewer is the guest on the booking, so there is no author field.
       </p>
 
       <div className={styles.grid}>

@@ -922,9 +922,9 @@ describe('the booking detail page', () => {
     mountRouted(bookingPath(makeBooking().public_id))
     await screen.findByText('Booking MH-00162')
 
-    expect(screen.getByText(/disagree/)).toBeInTheDocument()
-    // And says the server cannot explain it, which is the honest position.
-    expect(screen.getByText(/cannot explain it/)).toBeInTheDocument()
+    expect(screen.getByText(/accommodation total differ\./)).toBeInTheDocument()
+    // And says what can account for it, rather than smoothing it over.
+    expect(screen.getByText(/any of them can account for the/)).toBeInTheDocument()
   })
 
   it('never sums the nightly rates itself', async () => {

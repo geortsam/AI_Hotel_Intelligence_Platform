@@ -204,7 +204,7 @@ export function RoomForm({
           />
           <span className={styles.hint}>
             {editing
-              ? 'The room’s identity. Changing it is not something the API allows.'
+              ? 'The room’s identity. It cannot be changed once created.'
               : 'Unique across the whole property, not just this type — a number used by another type is refused. Stored upper-case.'}
           </span>
         </div>

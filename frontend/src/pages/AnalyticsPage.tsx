@@ -216,7 +216,7 @@ export function AnalyticsPage() {
       <section aria-label="Activity">
         <SectionHeader
           title="Activity"
-          description="Recorded per day, from the server's own series."
+          description="Recorded per day."
         />
         <div className={styles.chartGrid}>
           <Card>
@@ -261,7 +261,7 @@ export function AnalyticsPage() {
       <section aria-label="Revenue and expenses">
         <SectionHeader
           title="Revenue and expenses"
-          description="Grouped by category and currency by the server. No overall total is shown: adding currencies together would not produce money."
+          description="By category and currency. Amounts in different currencies are never added together."
         />
         <div className={styles.breakdownGrid}>
           <Card>

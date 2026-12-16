@@ -288,7 +288,7 @@ export function PlatformPage() {
           >
             {catalogue.saved ? (
               <p className={styles.success} role="status">
-                {catalogue.saved} The list below is the server&rsquo;s own copy.
+                {catalogue.saved} The list below is up to date.
               </p>
             ) : null}
 
@@ -433,8 +433,7 @@ export function PlatformPage() {
               <>
                 <p className={styles.count} role="status">
                   {formatCount(catalogue.total)}{' '}
-                  {catalogue.total === 1 ? 'entry' : 'entries'}. Counted by the server across
-                  every page.
+                  {catalogue.total === 1 ? 'entry' : 'entries'}.
                 </p>
                 <CatalogueList
                   kind={kind}
@@ -475,9 +474,8 @@ export function PlatformPage() {
                 Platform audit trail
               </h2>
               <p className={styles.blockNote}>
-                Password changes, and every change to the three catalogues above. Append-only:
-                no endpoint edits or deletes an event. Reading it needs a platform
-                administrator grant.
+                Password changes, and every change to the three catalogues above. Entries cannot
+                be edited or deleted. Reading it needs a platform administrator grant.
               </p>
             </div>
             {showAudit ? null : (

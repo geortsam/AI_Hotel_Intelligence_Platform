@@ -508,8 +508,8 @@ export function NewBookingPage() {
             </div>
           </dl>
           <p className={styles.note}>
-            The quote is the rate calendar&rsquo;s price now. The booking is charged what the server
-            prices when it is saved, and the booking page shows it.
+            The quote is today&rsquo;s price from the rate calendar. The booking is charged the
+            price at the moment it is saved, as the booking page then shows.
           </p>
 
           {saveFailure ? (

@@ -445,7 +445,7 @@ This step writes to the demo database.
 ### C12. Forecasting: the statistical layer
 
 - **Navigate:** **Intelligence → Forecasting** (`/intelligence`).
-- **Do:** change the horizon ("Starts tomorrow. The API allows at most 90 days.") and the
+- **Do:** change the horizon ("Starts tomorrow, up to 90 days ahead.") and the
   **Training history**.
 - **Expect:**
   - an occupancy forecast with its interval, shown *beside* what is already on the books, never

@@ -834,7 +834,7 @@ describe('deleting a guest', () => {
     await user.click(screen.getByRole('button', { name: 'Yes, delete this guest' }))
 
     expect(await screen.findByText('The guest was not deleted')).toBeInTheDocument()
-    expect(screen.getByText(/reservations still refer to this guest/)).toBeInTheDocument()
+    expect(screen.getByText(/This guest still has reservations/)).toBeInTheDocument()
     // The guest is still on screen, because they still exist.
     expect(screen.getByRole('heading', { level: 1, name: 'Elena Papadakis' })).toBeInTheDocument()
   })

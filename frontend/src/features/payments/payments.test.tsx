@@ -551,7 +551,7 @@ describe('recording a refund', () => {
      */
     const figures = (form.textContent ?? '').match(/\d[\d,]*\.\d{2}/g) ?? []
     expect(figures).toEqual(['200.00'])
-    expect(within(form).getByText(/decided by the server when the refund is posted/i)).toBeInTheDocument()
+    expect(within(form).getByText(/checked when the refund is recorded/i)).toBeInTheDocument()
   })
 
   it('requires a confirmation step, and posts nothing before it', async () => {

@@ -62,7 +62,7 @@ const FAILURE_COPY = {
   notFound: {
     title: 'Intelligence is not available for this property',
     detail:
-      'The property could not be found, or your access to it has been removed. The API answers the same way for both, so there is nothing more specific to say.',
+      'The property could not be found, or your access to it has been removed.',
     canRetry: false,
   },
   serverFault: {
@@ -224,7 +224,7 @@ export function IntelligencePage() {
               </option>
             ))}
           </select>
-          <span className={styles.hint}>Starts tomorrow. The API allows at most 90 days.</span>
+          <span className={styles.hint}>Starts tomorrow, up to 90 days ahead.</span>
         </div>
 
         <div className={styles.control}>
@@ -682,7 +682,7 @@ function Frame({ children }: { children: ReactNode }) {
       <SectionHeader
         as="h1"
         title="Forecasting"
-        description="Statistical forecasts, demand trend, anomalies and structured findings for this property. Every figure comes from the server; nothing on this page is calculated in your browser, and no text here is generated."
+        description="Statistical forecasts, demand trend, anomalies and findings for this property. No text on this page is written by a language model."
       />
       <div className={styles.page}>{children}</div>
     </PageContainer>

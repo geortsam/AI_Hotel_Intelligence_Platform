@@ -509,7 +509,7 @@ const DEPARTURE_FAILURE_COPY = {
   conflict: {
     title: 'The early departure was not recorded',
     detail:
-      'The booking may no longer be checked in, or the date is outside the range the server accepts. Nothing was changed. Reload the booking and try again.',
+      'The booking may no longer be checked in, or the date is outside the range allowed. Nothing was changed. Reload the booking and try again.',
     canRetry: false,
   },
 } as const
@@ -676,8 +676,8 @@ function RoomsSection({ booking }: { booking: Booking }) {
               <div className={styles.tableScroll}>
                 <table className={styles.nightsTable}>
                   <caption className={styles.tableCaption}>
-                    Nightly rates for room {room.room_number}, in {booking.currency}. These are
-                    the figures the server sums to reach the accommodation total.
+                    Nightly rates for room {room.room_number}, in {booking.currency}. Together
+                    they make the accommodation total.
                   </caption>
                   <thead>
                     <tr>
@@ -746,12 +746,12 @@ function FinancialSection({
           <p className={styles.unavailable} role="status">
             {mixedCurrency
               ? 'This booking cannot be reconciled: it holds payments in more than one currency, and no conversion is performed. The payments below are listed individually, each in its own currency.'
-              : 'The financial summary could not be loaded. It is derived by the server from the nightly rates and the payment ledger; no figure is shown here rather than an estimate.'}
+              : 'The financial summary could not be loaded. No estimate is shown in its place.'}
           </p>
           <p className={styles.note}>
             The contracted total recorded on this booking is{' '}
-            {formatMoney(booking.total_amount, booking.currency)}. That is the figure supplied
-            when the booking was taken, not what the server can prove the stay is worth.
+            {formatMoney(booking.total_amount, booking.currency)}, the figure agreed when the
+            booking was taken.
           </p>
         </CardBody>
       </Card>
@@ -804,9 +804,9 @@ function FinancialSection({
           <p className={styles.divergence} role="status">
             <Info size={15} aria-hidden="true" />
             <span>
-              The contracted total and the accommodation total disagree. The server reports
-              the difference but cannot explain it: the schema records no tax, fee or discount,
-              and any of those legitimately breaks the equality.
+              The contracted total and the accommodation total differ. Taxes, fees and
+              discounts are not recorded separately, so any of them can account for the
+              difference.
             </span>
           </p>
         ) : null}

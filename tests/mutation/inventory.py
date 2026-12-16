@@ -12464,6 +12464,7 @@ _MR_RATES = "src/features/rates/rates.test.tsx::"
 _MR_LINK = "if row is None or row.used_at is not None or row.expires_at <= now:"
 _MR_RESET_PAGE = "frontend/src/pages/ResetPasswordPage.tsx"
 _MR_RESET_SCREEN = "src/session/passwordReset.test.tsx::"
+_MR_WORDING = "src/pages/wording.node.test.ts::"
 _MR_BOOKING_SERVICE = "backend/app/services/booking.py"
 _MR_STATUS_ACTIONS = "frontend/src/features/bookings/StatusActions.tsx"
 _MR_ARRIVAL_API = "tests/integration/test_arrival_day.py::"
@@ -12946,6 +12947,32 @@ STAGE_MR = [
         "The API has no\n            password-reset endpoint.",
         "src/features/administration/administration.test.tsx::"
         "points a forgotten password to the reset on the sign-in screen",
+    ),
+    _mr(
+        55,
+        "the guest count says again that the server counted it",
+        "frontend/src/pages/GuestsPage.tsx",
+        "{guests.searching ? 'match the search' : 'on file'}.\n",
+        "{guests.searching ? 'match the search' : 'on file'}. Counted by the server across"
+        " every page.\n",
+        _MR_WORDING + "contains no work credited to the server",
+    ),
+    _mr(
+        56,
+        "the Rooms screen blames the API for listing rooms by type",
+        "frontend/src/pages/RoomsPage.tsx",
+        "Rooms are listed by room type.",
+        "Rooms are listed per type &mdash; the API has no property-wide room list.",
+        _MR_WORDING + "contains no mention of the API",
+    ),
+    _mr(
+        57,
+        "a refused guest delete is explained as the database's refusal",
+        "frontend/src/pages/GuestDetailPage.tsx",
+        "'This guest still has reservations. Remove or reassign them first. Nothing was changed.',",
+        "'Existing reservations still refer to this guest, and the database will not remove a"
+        " record those depend on. Remove or reassign them first. Nothing was changed.',",
+        _MR_WORDING + "contains no mention of the database",
     ),
 ]
 

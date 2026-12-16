@@ -79,7 +79,7 @@ const DELETE_FAILURE_COPY = {
   conflict: {
     title: 'The guest was not deleted',
     detail:
-      'Existing reservations still refer to this guest, and the database will not remove a record those depend on. Remove or reassign them first. Nothing was changed.',
+      'This guest still has reservations. Remove or reassign them first. Nothing was changed.',
     canRetry: false,
   },
   serverFault: {
@@ -205,7 +205,7 @@ export function GuestDetailPage() {
     <Frame name={`${guest.first_name} ${guest.last_name}`}>
       {detail.saved ? (
         <p className={styles.success} role="status">
-          {detail.saved} The record below is the server&rsquo;s own copy, not what was typed.
+          {detail.saved} The record below shows what was saved.
         </p>
       ) : null}
 
@@ -358,9 +358,8 @@ export function GuestDetailPage() {
         ) : (
           <>
             <p className={styles.dangerNote}>
-              The database refuses this while any reservation still refers to the guest, and
-              deleting needs the manager role. Neither is checked here &mdash; the server
-              decides, and says so if it refuses. Their reviews are kept, without their name.
+              A guest with reservations cannot be deleted, and deleting needs the manager role.
+              Their reviews are kept, without their name.
             </p>
             <Button
               variant="danger"

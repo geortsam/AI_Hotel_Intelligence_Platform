@@ -347,7 +347,7 @@ describe('the copilot switch, as the server reports it', () => {
       await screen.findByText('The copilot is switched off in this deployment'),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(/The server reports that its language model is not enabled/),
+      screen.getByText(/No language model is enabled, so questions cannot be sent/),
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Your question')).toBeDisabled()
     expect(screen.getByRole('button', { name: /^Ask$/ })).toBeDisabled()

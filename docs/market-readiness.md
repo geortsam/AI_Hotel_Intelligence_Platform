@@ -197,6 +197,13 @@ wrong there was fixed:
   while they load at desktop widths. The entrance rise was on the panel, which made the panel
   the containing block of the brand placed over the left half. Only the card rises now.
 - An applied rate suggestion says which room type and night it changed, not only the night.
+- **The screens speak to hotel staff, not to developers.** About sixty sentences explained the
+  implementation: a count was "counted by the server across every page", a refused delete was
+  what "the database" would not do, a read-only code was "not something the API allows". Each
+  now says what it means for the person using the screen. A source test
+  (`frontend/src/pages/wording.node.test.ts`) keeps the API, endpoints, the database and the
+  server's bookkeeping out of screen text; a network failure may still say the server could
+  not be reached.
 
 ## How it is held
 
@@ -211,7 +218,7 @@ wrong there was fixed:
   row and the rate limit.
 - **Vitest and axe-core** cover the front desk, New booking, Rates, the reset screens and the
   search boxes, and check each screen for accessibility violations.
-- **Mutation stage MR** (`tests/mutation/inventory.py`) takes back 54 of these guarantees one at
+- **Mutation stage MR** (`tests/mutation/inventory.py`) takes back 57 of these guarantees one at
   a time. CI requires a named test to fail for each.
 
 ## What this does not do
@@ -229,3 +236,7 @@ These are still out of scope:
 - **No account deactivation flow** beyond setting `is_active` directly.
 - **No email delivery guarantees:** no queue, no retry, no bounce handling. A failed send is
   logged and dropped.
+- **Some everyday views are missing.** Rooms are listed one room type at a time, with no
+  property-wide room list. Staff cannot change their own name or email address. A refund form
+  does not show how much of a charge is still refundable; an over-refund is refused when it is
+  recorded.

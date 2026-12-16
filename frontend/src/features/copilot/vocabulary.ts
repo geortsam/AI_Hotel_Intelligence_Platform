@@ -114,7 +114,7 @@ export const PROVIDER_DISCLOSURE =
   'Your question, and the results of the data lookups the assistant makes to answer it, are sent to an external language-model provider. Nothing about any other hotel is included.'
 
 export const ONE_OFF_DISCLOSURE =
-  'A one-off question is not stored. The question and its answer are kept only on this page; the server keeps an accounting record of the request with no text in it.'
+  'A one-off question is not stored. The question and its answer stay on this page only; the usage record kept for the hourly allowance holds none of the text.'
 
 export const CONVERSATION_DISCLOSURE =
   'A conversation is stored: your questions and the answers as shown are kept with this hotel. 30 days after the conversation was last used (the default retention; each conversation shows its own expiry date) it can no longer be opened, and it is permanently deleted by the next scheduled clean-up. Only you can read it, and you can delete it at any time.'
@@ -160,7 +160,7 @@ export function describeCopilotFailure(
       return {
         title: 'The copilot is switched off',
         detail:
-          'This deployment has no language model enabled, so questions cannot be answered here. Nothing was sent to a provider. Asking again will not change this; it is enabled in the server’s configuration.',
+          'This deployment has no language model enabled, so questions cannot be answered here. Nothing was sent to a provider. Asking again will not change this; an administrator enables it in the installation’s settings.',
         disablesInput: true,
       }
     case 'LLM_BUDGET_EXHAUSTED':
@@ -223,7 +223,7 @@ export function describeCopilotFailure(
   if (error.status === 504 || error.code === 'MALFORMED_RESPONSE') {
     return plain(
       'The answer did not arrive',
-      'The request took longer than the connection allows, or its response could not be read. It may still have been answered on the server and counted against the hourly allowance; in a conversation, reopen it to see whether the turn was stored.',
+      'The request took longer than the connection allows, or its response could not be read. It may still have been answered and counted against the hourly allowance; in a conversation, reopen it to see whether the turn was stored.',
     )
   }
   if (error.code === 'NETWORK_ERROR') {

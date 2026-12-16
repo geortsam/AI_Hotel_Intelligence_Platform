@@ -455,7 +455,7 @@ describe('creating a room', () => {
     await waitFor(() => {
       expect(requestsFor('/rooms?page=').length).toBeGreaterThan(before)
     })
-    expect(await screen.findByText(/Room created/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Room .+ created as /)).toBeInTheDocument()
   })
 
   it('never renders the backend’s own words on a refusal', async () => {
@@ -610,7 +610,7 @@ describe('updating a room', () => {
     const number = screen.getByLabelText('Room number')
     expect(number).toHaveValue('201')
     expect(number).toHaveAttribute('readonly')
-    expect(screen.getByText(/not something the API allows/)).toBeInTheDocument()
+    expect(screen.getByText(/It cannot be changed once created/)).toBeInTheDocument()
   })
 
   it('patches only the field that changed, of the four writable ones', async () => {

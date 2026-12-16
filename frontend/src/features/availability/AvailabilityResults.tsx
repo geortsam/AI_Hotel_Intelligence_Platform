@@ -70,7 +70,7 @@ export function AvailabilityResults({ result, bookHref }: AvailabilityResultsPro
             : `Asked for ${formatCount(result.rooms_required)} ${result.rooms_required === 1 ? 'room' : 'rooms'} of a single type.`}
         </p>
         <p className={styles.verdictDetail}>
-          The server reports {formatCount(result.available_rooms)}{' '}
+          {formatCount(result.available_rooms)}{' '}
           {result.available_rooms === 1 ? 'room' : 'rooms'} free across the types listed.
         </p>
       </div>
@@ -141,7 +141,7 @@ export function AvailabilityResults({ result, bookHref }: AvailabilityResultsPro
                 ) : null}
 
                 {type.rooms.length === 0 ? (
-                  <p className={styles.noRooms}>The server listed no individual rooms here.</p>
+                  <p className={styles.noRooms}>No individual rooms are listed for this type.</p>
                 ) : (
                   <>
                     <h4 className={styles.roomsTitle}>Rooms free for the whole stay</h4>

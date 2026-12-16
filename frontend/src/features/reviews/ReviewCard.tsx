@@ -178,8 +178,8 @@ export function ReviewCard({ review, timeZone, onModerate, busy = false }: Revie
         />
       ) : (
         <p className={styles.unmoderatable}>
-          This review is not attached to a stay, so it has no address of its own and cannot be
-          published, hidden or marked answered through the API.
+          This review is not attached to a stay, so it cannot be published, hidden or marked
+          answered here.
         </p>
       )}
     </article>

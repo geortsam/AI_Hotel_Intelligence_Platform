@@ -51,9 +51,9 @@ export function CategoryTotals(props: CategoryTotalsProps) {
   if (buckets.length === 0) {
     return (
       <p className={styles.empty} role="status">
-        The server reported no {kind === 'revenue' ? 'revenue' : 'expense'} lines between{' '}
-        {formatDate(range.date_from)} and {formatDate(range.date_to)}. That is a total of zero
-        lines, not a total of zero money &mdash; no amount is shown because none was reported.
+        No {kind === 'revenue' ? 'revenue' : 'expense'} lines were posted between{' '}
+        {formatDate(range.date_from)} and {formatDate(range.date_to)}, so there is no total to
+        show.
       </p>
     )
   }
@@ -62,8 +62,8 @@ export function CategoryTotals(props: CategoryTotalsProps) {
     <div className={styles.scroll}>
       <table className={styles.table}>
         <caption className={styles.caption}>
-          Totals computed by the server for {formatDate(range.date_from)} to{' '}
-          {formatDate(range.date_to)}, grouped by category and currency.
+          Totals for {formatDate(range.date_from)} to {formatDate(range.date_to)}, by category
+          and currency.
         </caption>
         <thead>
           <tr>

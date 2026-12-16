@@ -157,7 +157,7 @@ describe('the member list', () => {
     expect(within(table).getByText(TEST_USER.email)).toBeInTheDocument()
     expect(within(table).getByText('(you)')).toBeInTheDocument()
     expect(within(table).getByText('dana.reception@example.test')).toBeInTheDocument()
-    expect(screen.getByText('2 members. Counted by the server across every page.')).toBeInTheDocument()
+    expect(screen.getByText('2 members.')).toBeInTheDocument()
   })
 
   it('says the account is disabled, not the membership', async () => {
@@ -587,7 +587,9 @@ describe('your account', () => {
     expect(screen.queryByRole('button', { name: /edit (your )?account/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /delete (your )?account/i })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Full name')).not.toBeInTheDocument()
-    expect(screen.getByText(/no endpoint that changes them/)).toBeInTheDocument()
+    expect(
+      screen.getByText('Your name and email address cannot be changed here.'),
+    ).toBeInTheDocument()
   })
 
   it('offers no way to reset somebody else’s password', async () => {

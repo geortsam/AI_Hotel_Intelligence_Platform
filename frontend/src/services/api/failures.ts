@@ -159,7 +159,7 @@ export function describeFailure(
   if (error.code === ApiError.MALFORMED_CODE) {
     return {
       title: 'Unexpected response',
-      detail: 'The server returned something this page could not read. Try again shortly.',
+      detail: 'The response could not be read. Try again shortly.',
       canRetry: true,
     }
   }

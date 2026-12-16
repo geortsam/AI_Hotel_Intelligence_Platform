@@ -527,7 +527,7 @@ describe('editing a catalogue entry', () => {
     const code = screen.getByLabelText('Code')
     expect(code).toHaveValue('WIFI')
     expect(code).toHaveAttribute('readonly')
-    expect(screen.getByText(/not something the API allows/)).toBeInTheDocument()
+    expect(screen.getByText(/It cannot be changed once created/)).toBeInTheDocument()
 
     await user.clear(screen.getByLabelText('Name'))
     await user.type(screen.getByLabelText('Name'), 'Wi-Fi')
@@ -770,7 +770,7 @@ describe('the platform audit trail', () => {
 
     const trail = screen.getByRole('table', { name: /Changes to the resources every property/ })
     expect(within(trail).queryAllByRole('button')).toHaveLength(0)
-    expect(screen.getByText(/append-only/)).toBeInTheDocument()
+    expect(screen.getByText(/entries cannot be edited or deleted/)).toBeInTheDocument()
   })
 
   it('renders an empty result as a state', async () => {

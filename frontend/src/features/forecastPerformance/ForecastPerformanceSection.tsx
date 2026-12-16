@@ -56,7 +56,7 @@ const MEMBER_FAILURE_COPY = {
   notFound: {
     title: 'Not available for this property',
     detail:
-      'The property could not be found, or your access to it has been removed. The API answers the same way for both, so there is nothing more specific to say.',
+      'The property could not be found, or your access to it has been removed.',
     canRetry: false,
   },
   serverFault: {

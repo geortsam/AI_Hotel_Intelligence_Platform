@@ -249,7 +249,7 @@ export function RevenueForm({
           )}
           <span className={styles.hint}>
             {categoriesUnavailable
-              ? 'The shared catalogue could not be read, so the code is typed here. The server checks it and refuses an unknown one.'
+              ? 'The category list could not be loaded, so type the category code. An unknown code is refused when you save.'
               : 'From the platform’s shared catalogue. Categories are managed by a platform administrator, not per property.'}
           </span>
         </div>
@@ -345,7 +345,7 @@ export function RevenueForm({
               touched()
             }}
           />
-          <span className={styles.hint}>Never negative. Left blank, the server records zero.</span>
+          <span className={styles.hint}>Never negative. Left blank, it is recorded as zero.</span>
         </div>
 
         <div className={styles.field}>
