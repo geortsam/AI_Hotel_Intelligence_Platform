@@ -544,14 +544,17 @@ jobs:
   # 2026-10-29; it varies -- happens beside quality-gates rather than after it. It needs both
   # toolchains (the mutations span Python and Vitest) and its own disposable PostgreSQL for the
   # mutations whose killers are integration tests.
-  # The limit is 90 minutes: the mutation step took 32m20s for 389 mutations (2026-11-05), and
+  # The limit is 120 minutes: the mutation step took 32m20s for 389 mutations (2026-11-05), and
   # at 606 it outgrew the earlier 45-minute limit and was cancelled (run 42885849036, 2026-11-10).
+  # At 1194 the next limit, 90 minutes, was too close: the step took from 54m17s to 80m01s on
+  # four runs of the same mutations on 2026-12-17 -- the spread is the runner's speed -- and the
+  # whole job 81m09s (run 50075512693).
   # `--require-all` makes a mutation that could not run a failure, not a skip. Nothing here
   # builds or touches an image.
   mutation-checks:
     name: Mutation checks
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
 
     services:
       # Same image, digest and credentials as quality-gates; see the comments there.
