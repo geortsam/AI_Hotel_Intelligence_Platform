@@ -228,8 +228,7 @@ export function AdministrationPage() {
                   </Field>
                 </dl>
                 <p className={styles.note}>
-                  Your name and email address are not editable here: the API has no endpoint
-                  that changes them.
+                  Your name and email address cannot be changed here.
                 </p>
               </>
             )}
@@ -273,7 +272,7 @@ export function AdministrationPage() {
 
           {members.saved ? (
             <p className={styles.success} role="status">
-              {members.saved} The list below is the server&rsquo;s own copy.
+              {members.saved} The list below is up to date.
             </p>
           ) : null}
 
@@ -377,8 +376,7 @@ export function AdministrationPage() {
             <>
               <p className={styles.count} role="status">
                 {formatCount(members.total)}{' '}
-                {members.total === 1 ? 'member' : 'members'}. Counted by the server across
-                every page.
+                {members.total === 1 ? 'member' : 'members'}.
               </p>
               <MemberList
                 members={members.members}

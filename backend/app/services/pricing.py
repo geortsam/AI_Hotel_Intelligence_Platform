@@ -2,12 +2,11 @@
 
 Stage 4.5.23, and the first version is deliberately the smallest one that is *correct*.
 
-**What determines a nightly rate.** ``room_types.base_price``, the published rack rate, in
-``room_types.currency``. That column has existed since migration 0001 and its own comment
-already described this design -- "the INPUT to pricing, never what a guest actually paid" --
-so this stage adds no schema, only the engine that finally reads it. A night flagged
-complimentary prices at zero; every other night prices at the base rate. That is the whole
-rule set, and it is flat on purpose: a rule nobody can state is a rule nobody can audit.
+**What determines a nightly rate.** The rate calendar's entry for that night of that room type
+(``room_type_daily_rates``, Stage MR), or, for a night the calendar does not set,
+``room_types.base_price``, the published rack rate -- both in ``room_types.currency``. A night
+flagged complimentary prices at zero. That is the whole rule set, and it is flat on purpose: a
+rule nobody can state is a rule nobody can audit.
 
 **Current pricing is not contractual pricing.** What a room type costs *today* is
 configuration; what a guest agreed to pay is history, and it lives in
@@ -20,17 +19,18 @@ night rows untouched.
 **Currency is preserved, never converted.** The engine reports the room type's own currency.
 If that is not the currency the booking is being written in, the booking is refused with the
 project's ordinary validation error. There is no FX here, no rate table and no provider: a
-conversion this platform cannot source is a number it should not invent.
+conversion this platform cannot source is a number it should not invent. The calendar is in
+the room type's currency too, so it changes the amount and never the currency.
 
 **Decimal throughout.** Money is ``Decimal`` from the column to the response, quantised to two
 places with ``ROUND_HALF_UP``. No float touches a rate at any point.
 
-**Deliberately NOT implemented, and future scope:** dynamic or AI-driven pricing, demand
-forecasting, competitor rates, occupancy-based optimisation, length-of-stay and day-of-week
-rules, seasonal calendars, rate plans as first-class rows, promotions, coupons, taxes, and
-repricing of bookings that already exist. The engine is shaped so those arrive as new rules
-inside :class:`PricingPolicy` rather than as a second pricing path: everything above it asks
-for a quote and is handed one rate per night.
+**Deliberately NOT implemented, and future scope:** automatic (unattended) repricing,
+competitor rates, length-of-stay rules, rate plans as first-class rows, promotions, coupons,
+taxes, and repricing of bookings that already exist. Seasonal and day-of-week pricing is the
+calendar's job, set by a person; occupancy-based suggestions are offered by
+:mod:`app.services.rate` and applied only when someone applies them. Everything above the
+engine asks for a quote and is handed one rate per night.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ from __future__ import annotations
 import datetime as dt
 import decimal
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.core.errors import NotFoundError, ValidationError
 from app.repositories.pricing import PricingRepository
@@ -62,6 +62,9 @@ class RoomTypeRate:
     room_type_code: str
     base_price: decimal.Decimal
     currency: str
+    #: The rate calendar's nights for this room type (Stage MR): a night listed here sells at
+    #: this rate instead of the base price. Empty for a type the calendar does not touch.
+    daily_rates: Mapping[dt.date, decimal.Decimal] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,8 +132,16 @@ class PricingPolicy:
         """
         if configured.base_price < 0:
             raise ValueError("a room type's base price cannot be negative")
+        calendar_rate = configured.daily_rates.get(request.stay_date)
+        if calendar_rate is not None and calendar_rate < 0:
+            raise ValueError("a calendar rate cannot be negative")
 
-        amount = COMPLIMENTARY_RATE if request.is_complimentary else configured.base_price
+        if request.is_complimentary:
+            amount = COMPLIMENTARY_RATE
+        elif calendar_rate is not None:
+            amount = calendar_rate
+        else:
+            amount = configured.base_price
         return NightlyRate(
             stay_date=request.stay_date,
             amount=amount.quantize(MONEY_QUANTUM, rounding=decimal.ROUND_HALF_UP),
@@ -187,6 +198,10 @@ class PricingService:
             return {}
 
         configured = self._repository.room_type_rates_for_rooms(hotel_id, list(requests))
+        # The calendar for exactly the nights asked about, in one more query for the whole
+        # booking -- still not one per night.
+        nights_asked = sorted({night.stay_date for nights in requests.values() for night in nights})
+        calendar = self._repository.daily_rates_for_rooms(hotel_id, list(requests), nights_asked)
 
         quotes: dict[int, StayQuote] = {}
         for room_id, nights in requests.items():
@@ -204,7 +219,12 @@ class PricingService:
                 )
 
             quotes[room_id] = self._policy.quote_stay(
-                RoomTypeRate(room_type_code=code, base_price=base_price, currency=room_currency),
+                RoomTypeRate(
+                    room_type_code=code,
+                    base_price=base_price,
+                    currency=room_currency,
+                    daily_rates=calendar.get(room_id, {}),
+                ),
                 nights,
             )
         return quotes

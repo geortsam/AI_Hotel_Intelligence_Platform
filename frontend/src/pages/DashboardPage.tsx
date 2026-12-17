@@ -567,13 +567,13 @@ function Board({ hotel, overview, previous, daily, periodLabel }: BoardProps) {
                     ? 'current active room count'
                     : overview.occupancy.available_room_nights_basis}
                 </strong>
-                . The database keeps no history of room activation, so capacity for a past
+                . Room activations are not dated, so capacity for a past
                 period is exact only if the inventory has not changed since.
               </li>
               <li>
                 Room revenue comes from the nightly rates stored on each stay night, not from
                 the ledger. A ledger entry posted to a room-revenue category is reported
-                separately by the API and is not added here.
+                separately and is not added here.
               </li>
               <li>
                 Comparisons are against the{' '}

@@ -29,7 +29,7 @@ const PREVIEW_FAILURE_COPY = {
   conflict: {
     title: "This departure cannot be recorded",
     detail:
-      "The booking may no longer be checked in, or this date is outside what the server accepts. Choose a date in the range shown.",
+      "The booking may no longer be checked in, or this date is outside the range allowed. Choose a date in the range shown.",
     canRetry: false,
   },
   notFound: {
@@ -177,7 +177,7 @@ export function EarlyDepartureForm({
       <div id={summaryId} aria-live="polite">
         {loading ? (
           <p className={styles.hint}>
-            Checking this departure with the server…
+            Checking this departure…
           </p>
         ) : null}
         {ready ? (

@@ -65,8 +65,8 @@ export function AuditTrail({ events, timeZone }: AuditTrailProps) {
     <div className={styles.scroll}>
       <table className={styles.table}>
         <caption className={styles.caption}>
-          Changes to the resources every property shares, newest first. Read-only: the trail
-          is append-only and no endpoint alters it.
+          Changes to the resources every property shares, newest first. Read-only: entries
+          cannot be edited or deleted.
         </caption>
         <thead>
           <tr>

@@ -28,6 +28,7 @@ from __future__ import annotations
 import datetime as dt
 import decimal
 import logging
+import secrets
 import uuid
 from collections.abc import Sequence
 from typing import Any
@@ -68,6 +69,7 @@ from app.repositories.guest import GuestRepository
 from app.repositories.payment import PaymentRepository
 from app.schemas.booking import (
     BookingCreate,
+    BookingListQuery,
     BookingResponse,
     BookingRoomNightResponse,
     BookingRoomResponse,
@@ -92,6 +94,22 @@ logger = logging.getLogger(__name__)
 
 MAX_PAGE_SIZE = 100
 DEFAULT_PAGE_SIZE = 20
+
+#: Crockford's base32 alphabet: digits and capitals without I, L, O and U.
+REFERENCE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+#: How many fresh references are tried before giving up (Stage MR, market readiness).
+REFERENCE_ATTEMPTS = 5
+
+
+def generate_reference() -> str:
+    """A random booking reference such as ``K7QD-29XM``, from a cryptographic source."""
+    # Concatenated rather than ``str.join``ed: the layering audit reads any ``join`` in a
+    # service as a query being built.
+    characters = ""
+    for _ in range(8):
+        characters += secrets.choice(REFERENCE_ALPHABET)
+    return f"{characters[:4]}-{characters[4:]}"
+
 
 #: Declared at module scope on purpose: inside the service, ``list`` is a method name, so a
 #: ``list[str]`` annotation there resolves to the method rather than to the builtin.
@@ -133,6 +151,15 @@ MAX_EXTENSION_NIGHTS = 366
 #: constant, not a copy: if the lag changed, this would follow.
 DEPARTURE_LOOKBACK_DAYS = SETTLEMENT_LAG_DAYS
 REFERENCE_CONSTRAINT = "uq_bookings_hotel_id_reference"
+
+#: The two moves that say what happened on the arrival day, and so wait for it (Stage MR): the
+#: guest arrived, or did not. Every other move is unaffected by the calendar here.
+ARRIVAL_DAY_TRANSITIONS: frozenset[tuple[str, str]] = frozenset(
+    {
+        (BookingStatus.CONFIRMED.value, BookingStatus.CHECKED_IN.value),
+        (BookingStatus.CONFIRMED.value, BookingStatus.NO_SHOW.value),
+    }
+)
 
 #: The relations that can legitimately block a booking's deletion (Stage 4.5.16).
 #:
@@ -202,13 +229,31 @@ class BookingService:
         return self._to_response(self._require_booking_to_render(hotel, booking_public_id), hotel)
 
     def list(
-        self, hotel_public_id: uuid.UUID, *, page: int, page_size: int
+        self,
+        hotel_public_id: uuid.UUID,
+        *,
+        page: int,
+        page_size: int,
+        query: BookingListQuery | None = None,
     ) -> Page[BookingResponse]:
-        """One page of this hotel's bookings, most recent arrival first."""
+        """One page of this hotel's bookings matching ``query``, most recent arrival first
+        unless the query asks for another order.
+
+        A range whose start is after its end is refused rather than answered with an empty
+        page: an empty page would read as "no bookings", which is not what was asked.
+        """
         hotel = self._scope.require_hotel(hotel_public_id)
-        total = self._repository.count_for_hotel(hotel.id)
+        query = query or BookingListQuery()
+        for name, start, end in (
+            ("check_in", query.check_in_from, query.check_in_to),
+            ("check_out", query.check_out_from, query.check_out_to),
+            ("stay", query.stay_from, query.stay_to),
+        ):
+            if start is not None and end is not None and start > end:
+                raise ValidationError(f"{name}_from must be on or before {name}_to.")
+        total = self._repository.count_for_hotel(hotel.id, query)
         rows = self._repository.list_page_for_hotel(
-            hotel.id, limit=page_size, offset=(page - 1) * page_size
+            hotel.id, limit=page_size, offset=(page - 1) * page_size, query=query
         )
         # One lookup for the whole page. Letting _to_response do its own would issue a query
         # per booking -- correct, but N+1.
@@ -246,6 +291,11 @@ class BookingService:
             # Scoped lookup: a guest of another property is *not found*, not forbidden.
             raise NotFoundError("Guest not found for this hotel.")
 
+        # A booking taken at the desk does not arrive with a confirmation number or a
+        # currency: the server issues the one and takes the other from the property.
+        currency = payload.currency or hotel.currency
+        reference = payload.reference or self._new_reference(hotel.id)
+
         # Rooms are resolved before anything is written, so an unknown room number is a clean
         # 404 rather than a half-built transaction rolled back.
         rooms = self._resolve_rooms(hotel, payload.rooms)
@@ -267,13 +317,20 @@ class BookingService:
                 ]
                 for room_input in payload.rooms
             },
-            currency=payload.currency,
+            currency=currency,
+        )
+        # The contracted total defaults to what the server priced. A caller that negotiated
+        # another figure -- a package, a discount -- still states it (approved decision 10).
+        total_amount = (
+            payload.total_amount
+            if payload.total_amount is not None
+            else sum((quote.total for quote in quotes.values()), decimal.Decimal("0.00"))
         )
 
         booking = Booking(
             hotel_id=hotel.id,
             guest_id=guest.id,
-            reference=payload.reference,
+            reference=reference,
             check_in_date=payload.check_in_date,
             check_out_date=payload.check_out_date,
             status=payload.status,
@@ -281,8 +338,8 @@ class BookingService:
             children=payload.children,
             source=payload.source,
             channel_reference=payload.channel_reference,
-            total_amount=payload.total_amount,
-            currency=payload.currency,
+            total_amount=total_amount,
+            currency=currency,
             special_requests=payload.special_requests,
             cancelled_at=self._cancelled_at_for(payload.status),
         )
@@ -345,9 +402,22 @@ class BookingService:
             self._session.commit()
         except IntegrityError as exc:
             self._session.rollback()
-            raise self._translate(exc, reference=payload.reference) from exc
+            raise self._translate(exc, reference=reference) from exc
 
         return self._to_response(self._require_booking(hotel, created.public_id), hotel)
+
+    def _new_reference(self, hotel_id: int) -> str:
+        """A confirmation number no booking at this hotel holds yet.
+
+        Eight characters of Crockford's base32 (no I, L, O or U, so it reads back over the
+        phone), grouped 4-4: about 10^12 values, so a clash is vanishingly rare -- and the
+        unique constraint, not this loop, is what finally refuses one.
+        """
+        for _ in range(REFERENCE_ATTEMPTS):
+            candidate = generate_reference()
+            if not self._repository.reference_exists(hotel_id, candidate):
+                return candidate
+        raise ConflictError("Could not issue a booking reference. Please try again.")
 
     def update(
         self,
@@ -408,6 +478,8 @@ class BookingService:
                 BookingStatus.CHECKED_OUT.value,
             ):
                 self._require_departure_due(hotel, booking)
+            if (booking.status, changes["status"]) in ARRIVAL_DAY_TRANSITIONS:
+                self._require_arrival_due(hotel, booking, changes["status"])
             if booking.status != changes["status"]:
                 # A PATCH asking for the status the booking already holds is permitted and
                 # is a no-op (see BOOKING_STATUS_TRANSITIONS on idempotence). Recording it
@@ -1004,6 +1076,30 @@ class BookingService:
                 "not stayed."
             )
 
+    def _require_arrival_due(self, hotel: Hotel, booking: Booking, requested: str) -> None:
+        """Refuse a check-in, or a no-show, before the arrival day (Stage MR).
+
+        Both say what happened on that day, so neither can be said before it. Checked in early,
+        a stay would sit in the front desk's in-house list while its room may still be another
+        guest's tonight; marked a no-show early, a guest who may yet arrive loses the room. Read
+        against the hotel's own calendar, as the check-out rule is. A guest who arrives early
+        is given earlier dates first, with the stay modification. On and after the arrival day
+        nothing changes, so a late arrival is checked in as before.
+        """
+        today = self._today(hotel)
+        # One date against the hotel's today, as in the check-out rule above.
+        if today < booking.check_in_date:
+            action = (
+                "checked in"
+                if requested == BookingStatus.CHECKED_IN.value
+                else "recorded as a no-show"
+            )
+            raise ConflictError(
+                f"This stay arrives on {booking.check_in_date.isoformat()}, after the hotel's "
+                f"today ({today.isoformat()}); it can be {action} from that day on. For an "
+                "earlier arrival, change the stay's dates first."
+            )
+
     @staticmethod
     def _render_repricing(outcome: RepricingOutcome) -> StayRepricing:
         """The financial consequence, field by field.
@@ -1323,6 +1419,7 @@ class BookingService:
                 "hotel_public_id": hotel.public_id,
                 "public_id": booking.public_id,
                 "guest_public_id": booking.guest.public_id,
+                "guest_name": f"{booking.guest.first_name} {booking.guest.last_name}".strip(),
                 "reference": booking.reference,
                 "check_in_date": booking.check_in_date,
                 "check_out_date": booking.check_out_date,

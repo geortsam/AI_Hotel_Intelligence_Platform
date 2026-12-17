@@ -2,8 +2,21 @@
  * The bookings list page.
  *
  * Almost everything here belongs to the table, the cards or the filter bar, each of which
- * owns its own stylesheet. What is left is the page's own loading line.
+ * owns its own stylesheet. What is left is the page header and the loading line.
  */
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.header > :first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
 
 .loadingNote {
   margin: 0 0 var(--space-4);

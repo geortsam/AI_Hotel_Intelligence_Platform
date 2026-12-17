@@ -693,6 +693,9 @@ describe('the sign-in form', () => {
     expect(screen.getByLabelText('Password')).toHaveFocus()
     await user.tab()
     expect(screen.getByRole('button', { name: 'Sign in' })).toHaveFocus()
+    // The way to a reset link comes after the button, never between the password and it.
+    await user.tab()
+    expect(screen.getByRole('link', { name: 'Forgot your password?' })).toHaveFocus()
   })
 
   it('marks an invalid field for assistive technology', async () => {

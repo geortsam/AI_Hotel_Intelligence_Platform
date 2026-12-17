@@ -40,6 +40,7 @@ function makeBooking(overrides: Partial<Booking> = {}): Booking {
     hotel_public_id: TEST_HOTEL.public_id,
     public_id: BOOKING_ID,
     guest_public_id: GUEST_ID,
+    guest_name: 'Elena Papadakis',
     reference: 'MH-00162',
     check_in_date: '2026-09-17',
     check_out_date: '2026-09-19',
@@ -550,7 +551,7 @@ describe('recording a refund', () => {
      */
     const figures = (form.textContent ?? '').match(/\d[\d,]*\.\d{2}/g) ?? []
     expect(figures).toEqual(['200.00'])
-    expect(within(form).getByText(/decided by the server when the refund is posted/i)).toBeInTheDocument()
+    expect(within(form).getByText(/checked when the refund is recorded/i)).toBeInTheDocument()
   })
 
   it('requires a confirmation step, and posts nothing before it', async () => {

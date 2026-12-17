@@ -50,7 +50,7 @@ PARTS = (
 )
 
 #: The fourteen core steps, each a screen or a capability that exists.
-CORE_STEPS = 14
+CORE_STEPS = 17
 
 #: Paths it names that are not in the repository, on purpose, each with the reason.
 NOT_COMMITTED = {

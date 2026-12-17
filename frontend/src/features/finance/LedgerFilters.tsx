@@ -105,7 +105,7 @@ export function LedgerFilters({
           {categoriesUnavailable ? (
             <span className={styles.hint}>
               The category list could not be read, so only a date range narrows the journal.
-              Each line still shows the category the server recorded.
+              Each line still shows its recorded category.
             </span>
           ) : null}
         </div>

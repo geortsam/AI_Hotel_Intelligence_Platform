@@ -16,12 +16,14 @@ repository may not import a service -- so the rows are mapped there rather than 
 
 from __future__ import annotations
 
+import datetime as dt
 import decimal
 from collections.abc import Sequence
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.rate import RoomTypeDailyRate
 from app.models.room import Room, RoomType
 
 
@@ -54,6 +56,32 @@ class PricingRepository:
         return {
             room_id: (code, base_price, currency) for room_id, code, base_price, currency in rows
         }
+
+    def daily_rates_for_rooms(
+        self, hotel_id: int, room_ids: Sequence[int], nights: Sequence[dt.date]
+    ) -> dict[int, dict[dt.date, decimal.Decimal]]:
+        """Map room id -> {night -> calendar rate} for the nights the calendar sets (Stage MR).
+
+        A room or a night absent from the result has no calendar rate and sells at its room
+        type's base price. One query for every room and night of a booking.
+        """
+        if not room_ids or not nights:
+            return {}
+
+        rows = self._session.execute(
+            select(Room.id, RoomTypeDailyRate.stay_date, RoomTypeDailyRate.rate)
+            .join(RoomTypeDailyRate, RoomTypeDailyRate.room_type_id == Room.room_type_id)
+            .where(
+                Room.hotel_id == hotel_id,
+                RoomTypeDailyRate.hotel_id == hotel_id,
+                Room.id.in_(room_ids),
+                RoomTypeDailyRate.stay_date.in_(list(nights)),
+            )
+        ).all()
+        found: dict[int, dict[dt.date, decimal.Decimal]] = {}
+        for room_id, stay_date, rate in rows:
+            found.setdefault(room_id, {})[stay_date] = rate
+        return found
 
 
 __all__ = ["PricingRepository"]

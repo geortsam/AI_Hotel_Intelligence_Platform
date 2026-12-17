@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -17,6 +17,7 @@ import {
   stubCompactViewport,
 } from '@/test/harness'
 import { expectNoAxeViolations } from '@/test/axe'
+import { todayInZone } from '@/features/dashboard/period'
 import type { Booking, BookingStatus } from '@/types/booking'
 
 /**
@@ -43,6 +44,7 @@ function makeBooking(overrides: Partial<Booking> = {}): Booking {
     hotel_public_id: TEST_HOTEL.public_id,
     public_id: 'e5b72bf8-11a1-456b-9755-5a5ac5219782',
     guest_public_id: GUEST_ID,
+    guest_name: 'Elena Papadakis',
     reference: 'MH-00162',
     check_in_date: '2026-09-17',
     check_out_date: '2026-09-18',
@@ -223,13 +225,11 @@ describe('the bookings list request', () => {
     expect(params.get('page_size')).toBe('20')
   })
 
-  it('sends only the two parameters the endpoint accepts', async () => {
+  it('sends only page and page_size while nothing is filtered', async () => {
     mountList()
     await screen.findByText('MH-00162')
 
-    // The backend ignores unrecognised query parameters silently -- `?status=confirmed`
-    // returns everything with a 200 -- so an invented one would look like it worked. This is
-    // the assertion that stops one being added.
+    // The default order is the server's default, so it is not restated either.
     const params = new URL(listCalls()[0]!.url, 'http://localhost').searchParams
     expect([...params.keys()].sort()).toEqual(['page', 'page_size'])
   })
@@ -280,7 +280,7 @@ describe('the bookings table', () => {
     await screen.findByText('MH-00162')
 
     const table = screen.getByRole('table')
-    for (const header of ['Reference', 'Occupant', 'Stay', 'Rooms', 'Status', 'Booked']) {
+    for (const header of ['Reference', 'Guest', 'Stay', 'Rooms', 'Status', 'Booked']) {
       expect(within(table).getByRole('columnheader', { name: header })).toBeInTheDocument()
     }
   })
@@ -338,14 +338,31 @@ describe('the bookings table', () => {
     expect(screen.getByText('1 night')).toBeInTheDocument()
   })
 
-  it('shows the occupant column as a dash when the allocation names nobody', async () => {
+  it('names the booker in the Guest column', async () => {
     mountList()
     await screen.findByText('MH-00162')
 
-    // `guest_name` is null on this fixture, as it is on most real bookings. The column must
-    // not silently show the booker instead -- the list endpoint does not carry them.
-    expect(screen.getByRole('columnheader', { name: 'Occupant' })).toBeInTheDocument()
-    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+    expect(screen.getByRole('columnheader', { name: 'Guest' })).toBeInTheDocument()
+    expect(screen.getByText('Elena Papadakis')).toBeInTheDocument()
+    // Nobody else is allocated a room, so no "Staying" line.
+    expect(screen.queryByText(/Staying:/)).not.toBeInTheDocument()
+  })
+
+  it('names anyone else the rooms are allocated to', async () => {
+    fetchStub.on('GET', '/bookings?', {
+      body: bookingsPage(
+        [
+          makeBooking({
+            rooms: [{ ...makeBooking().rooms[0]!, guest_name: 'Nikos Papadakis' }],
+          }),
+        ],
+        1,
+      ),
+    })
+    mountList()
+    await screen.findByText('MH-00162')
+
+    expect(screen.getByText('Staying: Nikos Papadakis')).toBeInTheDocument()
   })
 })
 
@@ -394,56 +411,139 @@ describe('status presentation', () => {
   })
 })
 
-/* --- filtering ------------------------------------------------------------------------- */
+/* --- search and filters ------------------------------------------------------------- */
 
-describe('filtering', () => {
+describe('searching and filtering', () => {
+  const lastParams = () => new URL(listCalls().at(-1)!.url, 'http://localhost').searchParams
+
   beforeEach(() => {
     stubSession()
-    fetchStub.on('GET', '/bookings?', {
-      body: bookingsPage(
-        [
-          makeBooking({ public_id: 'a', reference: 'MH-00001', status: 'confirmed' }),
-          makeBooking({ public_id: 'b', reference: 'MH-00002', status: 'cancelled' }),
-          makeBooking({ public_id: 'c', reference: 'MH-00003', status: 'checked_in' }),
-        ],
-        3,
-      ),
+    fetchStub.on('GET', '/bookings?', ({ url }) => {
+      const params = new URL(url, 'http://localhost').searchParams
+      if (params.get('q') === 'nothing-matches-this') {
+        return { body: bookingsPage([], 0) }
+      }
+      const page = Number(params.get('page'))
+      return {
+        body: bookingsPage(
+          [
+            makeBooking({
+              public_id: `a${page}`,
+              reference: page === 1 ? 'MH-00001' : `MH-PAGE-${page}`,
+              status: 'confirmed',
+            }),
+            makeBooking({ public_id: `b${page}`, reference: 'MH-00002', status: 'cancelled' }),
+            makeBooking({ public_id: `c${page}`, reference: 'MH-00003', status: 'checked_in' }),
+          ],
+          63,
+          page,
+        ),
+      }
     })
   })
 
-  it('narrows by status without issuing a request', async () => {
+  it('sends the status filter to the server', async () => {
+    const user = userEvent.setup()
+    mountList()
+    await screen.findByText('MH-00001')
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'cancelled')
+
+    await waitFor(() => {
+      expect(lastParams().getAll('status')).toEqual(['cancelled'])
+    })
+  })
+
+  it('sends the search once typing stops, not once per keystroke', async () => {
     const user = userEvent.setup()
     mountList()
     await screen.findByText('MH-00001')
     const before = listCalls().length
 
-    await user.selectOptions(screen.getByLabelText('Status'), 'cancelled')
+    await user.type(screen.getByLabelText('Search'), 'Papadakis')
 
-    expect(screen.getByText('MH-00002')).toBeInTheDocument()
-    expect(screen.queryByText('MH-00001')).not.toBeInTheDocument()
-    // No request, because there is no server-side filter to ask for.
-    expect(listCalls()).toHaveLength(before)
+    await waitFor(() => {
+      expect(lastParams().get('q')).toBe('Papadakis')
+    })
+    // Nine keystrokes, one settled search.
+    expect(listCalls().length - before).toBe(1)
   })
 
-  it('narrows by free text', async () => {
+  it('takes "today" from the hotel\'s own time zone for the date shortcuts', async () => {
+    const user = userEvent.setup()
+    mountList()
+    await screen.findByText('MH-00001')
+    const today = todayInZone(TEST_HOTEL.timezone)
+
+    await user.selectOptions(screen.getByLabelText('Dates'), 'arriving_today')
+
+    await waitFor(() => {
+      expect(lastParams().get('check_in_from')).toBe(today)
+    })
+    expect(lastParams().get('check_in_to')).toBe(today)
+  })
+
+  it('sends a custom range as the nights the stay must occupy', async () => {
     const user = userEvent.setup()
     mountList()
     await screen.findByText('MH-00001')
 
-    await user.type(screen.getByLabelText('Search this page'), 'MH-00003')
+    await user.selectOptions(screen.getByLabelText('Dates'), 'custom')
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-09-12' } })
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-09-09' } })
 
-    expect(screen.getByText('MH-00003')).toBeInTheDocument()
-    expect(screen.queryByText('MH-00001')).not.toBeInTheDocument()
+    // Entered backwards, read the right way round.
+    await waitFor(() => {
+      expect(lastParams().get('stay_from')).toBe('2026-09-09')
+    })
+    expect(lastParams().get('stay_to')).toBe('2026-09-12')
   })
 
-  it('states that the filter reaches this page only', async () => {
+  it('sends the chosen order', async () => {
+    const user = userEvent.setup()
     mountList()
     await screen.findByText('MH-00001')
 
-    // The scope has to be visible, every time. An operator who searches a reference held on
-    // page 3 and is told "no bookings" has been misled by the interface.
-    expect(screen.getByText(/Filters apply to this page only/)).toBeInTheDocument()
-    expect(screen.getByText(/no server-side search/)).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Sort by'), 'check_in_asc')
+
+    await waitFor(() => {
+      expect(lastParams().get('sort')).toBe('check_in_asc')
+    })
+  })
+
+  it('returns to the first page when a filter changes', async () => {
+    const user = userEvent.setup()
+    mountList()
+    await screen.findByText('MH-00001')
+    await user.click(screen.getByRole('button', { name: /Next/ }))
+    await screen.findByText('MH-PAGE-2')
+    await waitFor(() => {
+      expect(lastParams().get('page')).toBe('2')
+    })
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'confirmed')
+
+    await waitFor(() => {
+      expect(lastParams().get('status')).toBe('confirmed')
+    })
+    expect(lastParams().get('page')).toBe('1')
+    // No request was ever sent for page 2 of the new result.
+    const stale = listCalls().filter((call) => {
+      const params = new URL(call.url, 'http://localhost').searchParams
+      return params.get('status') === 'confirmed' && params.get('page') !== '1'
+    })
+    expect(stale).toHaveLength(0)
+  })
+
+  it('reports the count the server matched, across every page', async () => {
+    const user = userEvent.setup()
+    mountList()
+    await screen.findByText('MH-00001')
+    expect(screen.getByText('63 bookings in total.')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'cancelled')
+
+    expect(await screen.findByText('63 bookings match.')).toBeInTheDocument()
   })
 
   it('distinguishes "nothing matched" from "no bookings"', async () => {
@@ -451,11 +551,26 @@ describe('filtering', () => {
     mountList()
     await screen.findByText('MH-00001')
 
-    await user.type(screen.getByLabelText('Search this page'), 'nothing-matches-this')
+    await user.type(screen.getByLabelText('Search'), 'nothing-matches-this')
 
-    expect(screen.getByText('No bookings on this page match')).toBeInTheDocument()
+    expect(await screen.findByText('No bookings match')).toBeInTheDocument()
     expect(screen.queryByText('No bookings yet')).not.toBeInTheDocument()
-    expect(screen.getByText(/Filters apply to the current page only/)).toBeInTheDocument()
+  })
+
+  it('keeps the search box, and its text, while the results reload', async () => {
+    const user = userEvent.setup()
+    mountList()
+    await screen.findByText('MH-00001')
+
+    const box = screen.getByLabelText('Search')
+    await user.type(box, 'MH-0')
+    await waitFor(() => {
+      expect(lastParams().get('q')).toBe('MH-0')
+    })
+
+    expect(screen.getByLabelText('Search')).toBe(box)
+    expect(box).toHaveFocus()
+    expect(box).toHaveValue('MH-0')
   })
 
   it('offers a way back once a filter is active', async () => {
@@ -464,20 +579,33 @@ describe('filtering', () => {
     await screen.findByText('MH-00001')
 
     await user.selectOptions(screen.getByLabelText('Status'), 'cancelled')
-    await user.click(screen.getByRole('button', { name: /Clear/ }))
+    await waitFor(() => {
+      expect(lastParams().get('status')).toBe('cancelled')
+    })
+    await user.click(screen.getByRole('button', { name: /Clear filters/ }))
 
-    expect(screen.getByText('MH-00001')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(lastParams().has('status')).toBe(false)
+    })
   })
 
   it('preserves the backend ordering rather than re-sorting', async () => {
     mountList()
     await screen.findByText('MH-00001')
 
-    // Sorting is not something the API offers, and a client-side sort of one page would
-    // claim an ordering the other pages do not share.
     const refs = screen.getAllByRole('rowheader').map((cell) => cell.textContent)
     expect(refs[0]).toContain('MH-00001')
     expect(refs[2]).toContain('MH-00003')
+  })
+
+  it('links to taking a new booking', async () => {
+    mountList()
+    await screen.findByText('MH-00001')
+
+    expect(screen.getByRole('link', { name: /New booking/ })).toHaveAttribute(
+      'href',
+      ROUTES.newBooking,
+    )
   })
 })
 
@@ -794,9 +922,9 @@ describe('the booking detail page', () => {
     mountRouted(bookingPath(makeBooking().public_id))
     await screen.findByText('Booking MH-00162')
 
-    expect(screen.getByText(/disagree/)).toBeInTheDocument()
-    // And says the server cannot explain it, which is the honest position.
-    expect(screen.getByText(/cannot explain it/)).toBeInTheDocument()
+    expect(screen.getByText(/accommodation total differ\./)).toBeInTheDocument()
+    // And says what can account for it, rather than smoothing it over.
+    expect(screen.getByText(/any of them can account for the/)).toBeInTheDocument()
   })
 
   it('never sums the nightly rates itself', async () => {

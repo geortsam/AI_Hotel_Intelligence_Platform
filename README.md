@@ -19,7 +19,7 @@ language-model copilot
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker%20Compose-runtime--verified-2496ED?logo=docker&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-run%20in%20CI-success)
-![API](https://img.shields.io/badge/API-68%20paths%20%C2%B7%20104%20operations-informational)
+![API](https://img.shields.io/badge/API-73%20paths%20%C2%B7%20109%20operations-informational)
 
 </div>
 
@@ -35,16 +35,20 @@ What this repository demonstrates, with the evidence one click away.
 
 - **A complete product, not a notebook.** A property-management core — hotels, rooms, guests,
   bookings, payments, reviews and a financial ledger — and the analytics layer that reads it, in
-  one codebase: 29 application tables, 68 API paths / 104 operations in a typed FastAPI service,
-  and a React + TypeScript front end covering every area. See [Architecture](#architecture).
+  one codebase: 31 application tables, 73 API paths / 109 operations in a typed FastAPI service,
+  and a React + TypeScript front end covering every area. A front desk runs the day (arrivals,
+  departures, in house), New booking takes a reservation from a priced choice of free rooms, and
+  a rate calendar with occupancy-based suggestions sets what each night costs. See
+  [Architecture](#architecture) and [docs/market-readiness.md](docs/market-readiness.md).
 - **Business rules enforced by the database, not just the code.** A double booking cannot be
   stored: a PostgreSQL GiST exclusion constraint over half-open date ranges rejects any
   overlapping room allocation. Financial journals are append-only, and amounts in different
   currencies are never added together. See [the schema design](database/README.md#schema-design).
 - **Security designed in from the start.** Argon2id password hashing; `HttpOnly` cookie sessions
-  with refresh-token rotation and CSRF protection; a four-level role hierarchy scoped to each
-  hotel, so every query is tenant-scoped; rate limits, request-size limits, `If-Match`
-  optimistic concurrency and an append-only audit trail. See
+  with refresh-token rotation and CSRF protection; self-service password reset by a single-use,
+  short-lived emailed link whose request never reveals whether an account exists; a four-level
+  role hierarchy scoped to each hotel, so every query is tenant-scoped; rate limits, request-size
+  limits, `If-Match` optimistic concurrency and an append-only audit trail. See
   [docs/architecture.md](docs/architecture.md).
 - **Machine learning with an honest boundary.** Demand models for the 7-, 14- and 28-day
   horizons are fitted offline with scikit-learn and served behind one authenticated,
@@ -55,8 +59,9 @@ What this repository demonstrates, with the evidence one click away.
 - **A grounded, bounded language-model copilot.** It answers questions about a single hotel using
   seven read-only tools, and cites the hotel's own documents found by PostgreSQL full-text search;
   every citation is checked against what that request actually retrieved. Providers sit behind
-  one interface (a local Ollama model or the Anthropic API), the feature is off by default, and
-  its retrieval is measured against a pinned baseline. See
+  one interface (a local Ollama model, OpenRouter — a model offered at no cost by default — or
+  the Anthropic API), the feature is off by default, and its retrieval is measured against a
+  pinned baseline. See
   [docs/copilot-evaluation.md](docs/copilot-evaluation.md).
 - **Verified, not only tested.** Every push runs linting, formatting and type checks; the backend
   suite in three shards against real PostgreSQL; the frontend suite with automated accessibility
@@ -77,15 +82,23 @@ What this repository demonstrates, with the evidence one click away.
 > and a closed item is never counted as built. This is an academic and professional portfolio
 > project; it is **not** claimed to be production ready, and all demo data is synthetic.
 >
-> **What exists.** Eleven domains over a 29-table PostgreSQL 18.6 schema, reachable as
-> **68 API paths / 104 operations**, of which **96 require authentication**; a four-level hotel
+> **What exists.** Eleven domains over a 31-table PostgreSQL 18.6 schema, reachable as
+> **73 API paths / 109 operations**, of which **99 require authentication**; a four-level hotel
 > role hierarchy beside a separate platform-administrator capability; a React front end of
-> thirteen navigation areas; an append-only audit trail with verified archival; and a
+> fifteen navigation areas; an append-only audit trail with verified archival; and a
 > TLS-terminated Docker Compose deployment whose topology, backup/restore and image
 > reproducibility are exercised on real containers by CI on every push.
 >
 > **The backend and frontend suites run in CI on every push.** Schema head is
-> `0023_auth_sessions` across 23 linear migrations.
+> `0024_market_readiness` across 24 linear migrations.
+>
+> **Stage MR (2026-12-16)** reopened three closed decisions — R1.2 (password reset and email),
+> R2.3 (the copilot's provider) and R5 (product reach) — and built what a hotel would look for
+> first: a front desk, New booking, a rate calendar with suggestions, search, password reset and
+> OpenRouter as a copilot provider. Check-in and no-show now wait for the arrival day, as
+> check-out already waited for the departure day. The roadmap counts above are the 71 tracked items as closed;
+> [docs/market-readiness.md](docs/market-readiness.md) records what changed and what is still out
+> of scope.
 >
 > **Implemented is not the same as validated.** A transparent statistical baseline and three
 > served scikit-learn demand models (7, 14 and 28 days) are implemented and tested. Their
@@ -254,7 +267,7 @@ flowchart LR
         S["<b>React SPA</b><br/>static bundle<br/>route-level code splitting"]
         A["<b>FastAPI</b><br/>api → services → repositories"]
         M["<b>demand models</b><br/>7, 14 and 28 days, one each<br/>verified before load, loaded once"]
-        D[("<b>PostgreSQL 18.6</b><br/>29 application tables<br/>constraints carry the rules")]
+        D[("<b>PostgreSQL 18.6</b><br/>31 application tables<br/>constraints carry the rules")]
     end
 
     B -- "HTTPS" --> N
@@ -343,9 +356,9 @@ Full detail: **[docs/architecture.md](docs/architecture.md)**.
 |---|---|---|
 | Backend | Python 3.14, FastAPI, Uvicorn | Async HTTP API, OpenAPI generated from types |
 | Validation | Pydantic v2, pydantic-settings | Request/response schemas, environment config |
-| ORM | SQLAlchemy 2.1 | Data mapping across 18 model modules |
+| ORM | SQLAlchemy 2.1 | Data mapping across 20 model modules |
 | Database | PostgreSQL 18.7 (the Compose stack; the pytest suite runs 18.6) | System of record. No SQLite fallback — the schema needs exclusion constraints, deferred triggers and generated columns |
-| Migrations | Alembic | 23 linear revisions, head `0023_auth_sessions` |
+| Migrations | Alembic | 24 linear revisions, head `0024_market_readiness` |
 | Auth | argon2-cffi, PyJWT | Argon2id hashing, HS256 access tokens |
 | Frontend | React 18, TypeScript 5.9, Vite 6 | Dashboard SPA, route-level code splitting |
 | Intelligence (V1) | Python standard library | Deterministic statistical baseline — no NumPy or pandas on its path |
@@ -367,7 +380,7 @@ Five areas at the top level, with one-way dependencies between them.
 |---|---|---|
 | **`backend/`** | The FastAPI application and its Dockerfile | `database/`, and `ml/`'s reading half |
 | **`frontend/`** | React + TypeScript SPA and its nginx production image | the API over HTTP, nothing else |
-| **`database/`** | Alembic migrations — 23 linear revisions, head `0023_auth_sessions` — and the init SQL | — |
+| **`database/`** | Alembic migrations — 24 linear revisions, head `0024_market_readiness` — and the init SQL | — |
 | **`ml/`** | Offline dataset, backtest, acceptance, artifact. Records committed, payloads never | `app.ml.dataset` only — the Stage 6.1 contract |
 | **`docs/`** | Architecture, roadmap, design records, model card, deployment runbooks. Start at [`docs/README.md`](docs/README.md) | — |
 
@@ -375,20 +388,21 @@ Each figure is the package's `.py` files, `__init__.py` included:
 
 ```
 backend/app/
-├── api/            38  HTTP layer: v1 routers, dependency wiring
-├── services/       41  domain rules, transaction boundaries
-├── schemas/        29  Pydantic request and response types
-├── repositories/   26  query construction — no commits, ever
-├── models/         20  SQLAlchemy ORM mapping
+├── api/            39  HTTP layer: v1 routers, dependency wiring
+├── services/       43  domain rules, transaction boundaries
+├── schemas/        30  Pydantic request and response types
+├── repositories/   28  query construction — no commits, ever
+├── models/         22  SQLAlchemy ORM mapping
 ├── ml/             10  statistical layer, artifact store, serving,
 │                       accuracy and distribution protocols
-├── llm/            12  the provider boundary: providers, circuit breaker, registry
+├── llm/            13  the provider boundary: providers, circuit breaker, registry
 ├── copilot/        16  the copilot's loop, tools, grounding and citations
 ├── knowledge/       2  document chunking for full-text search
 ├── jobs/            8  operator commands: retention, platform admin, scheduler
 ├── core/           10  config, errors, security, logging, rate limits, metrics
 ├── db/              3  engine and request-scoped session
 ├── middleware/      5  request id, security headers, body size cap, metrics
+├── notifications/   2  outgoing email: console or SMTP, never raises into a request
 └── main.py             app factory
 
 tests/              backend/, integration/, evaluation/, ml/ and mutation/ (tests/README.md)
@@ -452,6 +466,7 @@ one began.
 | A9 | The CI responsive audit: UI-10's 51 checks in a pinned Playwright Chromium against the seeded stack, and, since the expenses-table clipping it reported was fixed on 2026-11-27, five table checks of the Analytics breakdown tables ([Known limitations](#known-defects-and-gaps)) | **done** |
 | R6.1 | The six stage-snapshot documents consolidated into maintained documents ([docs/architecture.md](docs/architecture.md), [database/README.md](database/README.md), [docs/roadmap-v2.0-execution.md](docs/roadmap-v2.0-execution.md) §5); their old paths are redirects | **done** |
 | R5 | Product reach: **decided** by the project owner, 2026-11-25 — Academic / Professional Portfolio. A scope decision, not a build: none of R5's features is built, and the pilot- and production-only items are deferred ([decision record](docs/roadmap-v2.0-execution.md#313-product-reach-r5)) | decided |
+| MR | Market readiness: the front desk, New booking (a priced choice of free rooms, guest search or creation), **Book** from an availability answer, the rate calendar (`0024_market_readiness`) with occupancy-based suggestions and a Rates screen, guest and booking search, check-in and no-show held to the arrival day, password reset by emailed link (console or SMTP), OpenRouter as a third copilot provider, and screen text written for hotel staff rather than about the server; R1.2, R2.3 and R5 reopened — [docs/market-readiness.md](docs/market-readiness.md) | **done** |
 
 Nothing remains open; the count is in
 [docs/project-completion-audit.md](docs/project-completion-audit.md) §5 and
@@ -462,7 +477,8 @@ about one hotel through seven read-only tools — `get_hotel_kpis`, `get_daily_s
 `get_revenue_breakdown`, `get_demand_forecast`, `get_forecast_accuracy`,
 `search_hotel_knowledge` and `get_hotel_priorities` — and cites the hotel's own documents, found
 by PostgreSQL full-text search. It is off by default (`503 LLM_DISABLED`) and calls a model only
-through the provider the operator configures: a local Ollama model or the Anthropic API. It takes
+through the provider the operator configures: a local Ollama model, OpenRouter or the Anthropic
+API. It takes
 no autonomous action and changes no booking, payment, membership or catalogue row; its one
 declared write is that `get_demand_forecast` records the prediction it serves, idempotently, so
 the accuracy protocol can score it later.
@@ -510,7 +526,7 @@ Start the API:
 | http://localhost:8000/health | `{"status":"ok", ...}` |
 | http://localhost:8000/health/db | `{"status":"ok","database":"reachable", ...}`, or 503 when it is not |
 | http://localhost:8000/metrics | request counts and latencies in the Prometheus text format (A5); internal only, see [Security posture](#security-posture) |
-| http://localhost:8000/docs | Swagger UI — 68 paths, 104 operations. Disabled when `ENVIRONMENT=production` |
+| http://localhost:8000/docs | Swagger UI — 73 paths, 109 operations. Disabled when `ENVIRONMENT=production` |
 
 ### Frontend
 
@@ -641,7 +657,7 @@ branch**.
 | `Frontend quality gates` | `npm ci`, the Vitest suite, both TypeScript projects, the production build |
 | `Docker runtime verification` | builds both images, **runs the real Compose stack**, and **backs it up and restores it** |
 | `Image reproducibility` | builds each image **twice with `--no-cache`** and requires every shipped file to be byte-identical; then catalogues both builds of each image with Syft 1.57.1 (checksum-verified) into a **CycloneDX 1.6 SBOM**, validates it against the schema, requires every locked backend package at its exact version and the pinned nginx, requires the two builds' SBOMs to list the same components, rejects any host path or credential in them, and keeps one SBOM per image as the `sbom-<run>-<attempt>` artifact ([`scripts/sbom_check.py`](scripts/sbom_check.py)) |
-| `Mutation checks` | re-applies the 1131 deliberate breaks the V2 stage reports recorded, in a throwaway copy, and requires each to fail its named tests (`python -m tests.mutation`; see [tests/README.md](tests/README.md#mutation-checks)) |
+| `Mutation checks` | re-applies the 1194 deliberate breaks the V2 stage reports recorded, in a throwaway copy, and requires each to fail its named tests (`python -m tests.mutation`; see [tests/README.md](tests/README.md#mutation-checks)) |
 | `Responsive audit` | builds and starts the Compose stack, seeds it with the synthetic demo data, and runs UI-10's **51 checks** (17 routes at 375, 768 and 1440px: no sideways scroll, no escaping element, exactly one `h1`) in the pinned Playwright image's Chromium; any failing check fails the run and is named. Five **table checks** fail it too: the Analytics breakdown tables at 375, 768, 1024, 1280 and 1440px must fit their cards from 768px, and on a phone may scroll only in a focusable region that the keyboard scrolls to the last column ([`frontend/e2e/`](frontend/e2e/)) |
 
 | Workflow | Job | What it runs |
@@ -651,7 +667,7 @@ branch**.
 `Docker runtime verification` is the one worth knowing about. It starts the real stack in a
 disposable Compose project and asserts, among other things:
 
-- `migrate` exits 0 and leaves the schema at `0023_auth_sessions`, a second upgrade is a no-op,
+- `migrate` exits 0 and leaves the schema at `0024_market_readiness`, a second upgrade is a no-op,
   and **a deliberately broken migration prevents the API from starting at all**;
 - nginx serves the SPA, proxies `/api/v1/` to FastAPI, and still returns a real 404 for an
   unknown `/api/` path; no secret reaches a frontend container or served asset;
@@ -676,19 +692,28 @@ environment only — never hard-coded — so one artifact runs in every environm
 | `DATABASE_URL` | *(empty)* | Empty: built from the `POSTGRES_*` settings for a direct local run |
 | `SECRET_KEY` | *(empty)* | Signs authentication tokens; the API refuses to start in production without it |
 | `LLM_ENABLED` | `false` | Switches the copilot on; reported to clients as `copilot_enabled` on `GET /api/v1/`. Off, no provider is ever called |
-| `LLM_PROVIDER` | `ollama` | `ollama` (a local model on this machine) or `anthropic` (a paid API). Only the selected provider is called; there is no fallback between them |
-| `LLM_MODEL` | *(provider default)* | Unset: `qwen3.5:4b` for `ollama`, `claude-sonnet-5` for `anthropic` |
+| `LLM_PROVIDER` | `ollama` | `ollama` (a local model on this machine), `openrouter` (OpenRouter's API; free models available) or `anthropic` (a paid API). Only the selected provider is called; there is no fallback between them |
+| `LLM_MODEL` | *(provider default)* | Unset: `qwen3.5:4b` for `ollama`, `nvidia/nemotron-3.5-super-vl:free` for `openrouter`, `claude-sonnet-5` for `anthropic` |
 | `LLM_THINKING` | `disabled` | `disabled` or `provider_default`; tool use with thinking on is not supported |
 | `LLM_TIMEOUT_SECONDS` | `30` | Per-attempt deadline, at most 300; a cold local model may need more |
 | `LLM_MAX_OUTPUT_TOKENS` | `1024` | Per-request output ceiling, 1 to 32000 |
-| ***Anthropic only*** (`LLM_PROVIDER=anthropic`) | | |
-| `LLM_API_KEY` | *(empty)* | Required when `LLM_ENABLED=true` with `anthropic`: the API refuses to start without it. Not used by `ollama`. With `LLM_ENABLED=true`, a non-blank key requires `LLM_PROVIDER` to be set explicitly, or the API refuses to start. Never logged or returned |
-| `LLM_BASE_URL` | *(empty)* | Optional `https://` gateway; unset means `https://api.anthropic.com`. Refused beside an enabled `ollama` |
+| ***Anthropic or OpenRouter*** (`LLM_PROVIDER=anthropic` or `openrouter`) | | |
+| `LLM_API_KEY` | *(empty)* | Required when `LLM_ENABLED=true` with `anthropic` or `openrouter` (the provider's own key): the API refuses to start without it. Not used by `ollama`. With `LLM_ENABLED=true`, a non-blank key requires `LLM_PROVIDER` to be set explicitly, or the API refuses to start. Never logged or returned |
+| `LLM_BASE_URL` | *(empty)* | Anthropic only: an optional `https://` gateway; unset means `https://api.anthropic.com`. Refused beside an enabled `ollama` or `openrouter` |
 | ***Ollama only*** (`LLM_PROVIDER=ollama`) | | No API key is needed or sent |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Must be http(s) on `127.0.0.1`, `localhost` or `[::1]`, checked when the copilot is enabled on `ollama`. No proxy is used and no redirect followed |
 | `OLLAMA_NUM_CTX` | `16384` | Context window sent with every request, 4096 to 262144 |
 | `OLLAMA_TEMPERATURE` | `0.0` | Sampling temperature, 0.0 to 2.0 |
 | `OLLAMA_SEED` | `7151` | Sampling seed, 0 or more |
+| ***Email*** (password-reset links) | | |
+| `EMAIL_BACKEND` | `console` | `console` writes each message to the API's log (the link only outside production) instead of sending it; `smtp` sends through any SMTP server |
+| `EMAIL_FROM` | AI Hotel Intelligence &lt;no-reply@localhost&gt; | The sender of every message |
+| `SMTP_HOST` / `SMTP_PORT` | *(empty)* / `587` | Required with `smtp`: the API refuses to start without a host |
+| `SMTP_USERNAME` / `SMTP_PASSWORD` | *(empty)* | Sent only when a username is set, and only after STARTTLS; never logged |
+| `SMTP_STARTTLS` | `true` | Upgrade the connection before signing in, checking the server's certificate and host name. `false` is for a local relay: a username beside it is refused at start-up |
+| `PUBLIC_APP_URL` | `http://localhost:5173` | Where a reset link points: the address people open the application at |
+| `PASSWORD_RESET_TTL_MINUTES` | `30` | How long a reset link works, 5 to 1440 |
+| `PASSWORD_RESET_COOLDOWN_SECONDS` | `180` | While an account's newest link still works and is younger than this, asking again sends nothing. 0 to 3600; 0 turns it off |
 
 **Upgrading from before R2.7O:** the default provider is now `ollama`, so a configuration that
 enables the copilot and sets `LLM_API_KEY` without `LLM_PROVIDER` is refused at start-up rather than silently switching
@@ -760,8 +785,9 @@ start with the [model card](docs/ml-model-card.md).
 by default (`503 LLM_DISABLED`), and a repository-wide test asserts the SDK is imported in exactly
 one module.
 
-- **Provider boundary (Stages 7.5–7.8).** A `ChatModel` protocol with two adapters (the Anthropic
-  API, and a local Ollama model since R2.7O), versioned checksummed prompts, six declared failure
+- **Provider boundary (Stages 7.5–7.8).** A `ChatModel` protocol with three adapters (the
+  Anthropic API, a local Ollama model since R2.7O, and OpenRouter since Stage MR, over plain
+  `urllib` with no proxy and no redirect followed), versioned checksummed prompts, six declared failure
   modes, the read-only tools, the single-turn `POST …/copilot/ask`, and an evaluation harness that
   replays recorded exchanges.
 - **Knowledge documents and grounded answers (7.9–7.10).** Hotel documents are uploaded,
@@ -877,6 +903,21 @@ What remains missing is operational rather than functional:
   `TRUSTED_PROXIES` move together.
 - **No platform-administrator API**, by an owner decision of 2026-12-01 (R1.3b): an API would let
   a compromised administrator create more.
+
+### Product scope
+
+What a hotel system on the market usually has and this one does not (Stage MR,
+[docs/market-readiness.md](docs/market-readiness.md#what-this-does-not-do)):
+
+- no booking engine for guests, and no channel manager — OTA bookings are recorded with their
+  source and channel reference, not exchanged with the channel;
+- no payment processing — payments are recorded, not taken;
+- no housekeeping board, folio or night audit, and no rate plans or restrictions (minimum stay,
+  closed to arrival);
+- email is sent once, with no queue, retry or bounce handling, and the console backend only
+  writes it to the log;
+- free models on OpenRouter can change or be withdrawn, and their providers may keep what is
+  sent; no hosted model's answer quality has been measured.
 
 ### Known defects and gaps
 

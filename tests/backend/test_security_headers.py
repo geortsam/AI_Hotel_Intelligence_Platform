@@ -373,8 +373,9 @@ def test_the_openapi_document_is_unchanged() -> None:
     # Stage 7.12 added the attention list: 63 / 98 -> 64 / 99.
     # Issue H2 added the early departure and its preview: 64 / 99 -> 65 / 101.
     # R1.1 added the cookie session's three routes, reaching no model: 65 / 101 -> 68 / 104.
-    assert len(spec["paths"]) == 68
-    assert len(operations) == 104
+    # Stage MR added the rate calendar (3) and the password reset (2): 68 / 104 -> 73 / 109.
+    assert len(spec["paths"]) == 73
+    assert len(operations) == 109
     # Built from the real factory, so the middleware is present -- and contributes nothing.
     assert not any("security" in path.lower() for path in spec["paths"])
 

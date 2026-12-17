@@ -2,6 +2,8 @@ import { api } from '@/services/api/client'
 import type { Page } from '@/types/api'
 import type {
   Booking,
+  BookingCreateRequest,
+  BookingListFilters,
   BookingReconciliation,
   BookingStatusUpdate,
   StayDeparturePreview,
@@ -12,34 +14,20 @@ import type {
 } from '@/types/booking'
 
 /**
- * The booking calls this application makes: three reads, and three operational mutations.
+ * The booking calls this application makes: reads, search, creation and the operational
+ * mutations.
  *
- * ## What the backend offers, and what is deliberately absent here
+ * `DELETE` is deliberately absent: destroying a booking is not an operational act, it requires
+ * `MANAGER`, and the domain's way to end a booking is `cancelled`, which the status workflow
+ * already does.
  *
- * Six of the router's methods are wrapped: three reads (Stage 5.5) and the three operational
- * mutations (Stage 5.6). Still absent, and deliberately:
+ * The reads require **membership only**; creation and the mutations require `HotelRole.STAFF`.
  *
- * * `POST` (create a booking) -- there is no booking-creation screen;
- * * `DELETE` -- destroying a booking is not an operational act, it requires `MANAGER`, and
- *   the domain's way to end a booking is `cancelled`, which the status workflow already does.
+ * ## Search and filters run on the server
  *
- * A typed client method for an endpoint with no interface behind it is an invitation to
- * build one in the wrong stage, so neither is here.
- *
- * The three reads require **membership only**. The three mutations require `HotelRole.STAFF`,
- * declared on the router -- verified live: a `viewer` receives 403 on all three and 200 on
- * all reads.
- *
- * ## The filtering that does not exist
- *
- * `GET /bookings` accepts exactly two query parameters -- `page` and `page_size` -- verified
- * against the live OpenAPI document, not inferred. There is no status filter, no date filter,
- * no guest search and no sort parameter, on this endpoint or on `/guests`.
- *
- * **And unsupported parameters are silently ignored.** Sending `?status=confirmed` returns
- * all 165 bookings with a 200, exactly as if the filter had been applied to a set where
- * everything matched. That is measured, not assumed, and it is the reason this module sends
- * only the two parameters that exist: an invented one would appear to work.
+ * `GET /bookings` takes `q`, repeated `status` and `source`, inclusive arrival, departure and
+ * stay date bounds, and `sort`, and its `total` counts every match. Only the filters that are
+ * set are sent, so an unfiltered list asks for exactly `page` and `page_size`.
  */
 
 /** The page size the backend defaults to. Restated so the UI can show what it asked for. */
@@ -54,7 +42,46 @@ export const DEFAULT_PAGE_SIZE = 20
  */
 export const MAX_PAGE_SIZE = 100
 
+/** Only the filters that are set, as the API's query parameters. */
+export function listQuery(
+  filters: BookingListFilters | undefined,
+): Record<string, string | readonly string[]> {
+  if (filters === undefined) {
+    return {}
+  }
+  const query: Record<string, string | readonly string[]> = {}
+  const text = filters.q?.trim() ?? ''
+  if (text !== '') {
+    query.q = text
+  }
+  if (filters.statuses !== undefined && filters.statuses.length > 0) {
+    query.status = filters.statuses
+  }
+  if (filters.sources !== undefined && filters.sources.length > 0) {
+    query.source = filters.sources
+  }
+  const dates: readonly (readonly [string, string | undefined])[] = [
+    ['check_in_from', filters.checkInFrom],
+    ['check_in_to', filters.checkInTo],
+    ['check_out_from', filters.checkOutFrom],
+    ['check_out_to', filters.checkOutTo],
+    ['stay_from', filters.stayFrom],
+    ['stay_to', filters.stayTo],
+  ]
+  for (const [key, value] of dates) {
+    if (value !== undefined && value !== '') {
+      query[key] = value
+    }
+  }
+  if (filters.sort !== undefined && filters.sort !== 'check_in_desc') {
+    query.sort = filters.sort
+  }
+  return query
+}
+
 export interface BookingPageQuery {
+  /** Server-side filters; omitted or empty, the whole list. */
+  readonly filters?: BookingListFilters
   /** 1-based. The backend rejects 0 with a 422. */
   readonly page: number
   /** 1..100. */
@@ -75,11 +102,32 @@ export const bookingService = {
    */
   listForHotel(
     hotelPublicId: string,
-    { page, pageSize }: BookingPageQuery,
+    { page, pageSize, filters }: BookingPageQuery,
     signal?: AbortSignal,
   ): Promise<Page<Booking>> {
     return api.get<Page<Booking>>(`/hotels/${hotelPublicId}/bookings`, {
-      query: { page, page_size: pageSize },
+      query: { page, page_size: pageSize, ...listQuery(filters) },
+      ...(signal ? { signal } : {}),
+    })
+  },
+
+  /**
+   * Take a reservation: `POST /hotels/{h}/bookings`.
+   *
+   * The server prices every night from the rate in force for it, issues the confirmation
+   * number and takes the currency from the property unless the request states them.
+   *
+   * Throws `ApiError`: **409** when a room is already held for overlapping dates or is out of
+   * service, **404** for an unknown guest or room, **403** without the staff role, **422** for
+   * a malformed stay.
+   */
+  create(
+    hotelPublicId: string,
+    payload: BookingCreateRequest,
+    signal?: AbortSignal,
+  ): Promise<Booking> {
+    return api.post<Booking>(`/hotels/${hotelPublicId}/bookings`, {
+      body: payload,
       ...(signal ? { signal } : {}),
     })
   },

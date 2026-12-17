@@ -247,7 +247,7 @@ const TOTALS_FAILURE_COPY = {
   serverFault: {
     title: 'Totals are temporarily unavailable',
     detail:
-      'The server could not total this period. The journal below is unaffected — but it is a page of lines, not a total, and nothing here adds it up.',
+      'The totals for this period could not be calculated just now. The journal below is unaffected; it lists lines and does not add them up.',
     canRetry: true,
   },
 } as const
@@ -304,10 +304,8 @@ function LedgerChrome<TEntry, TBucket, TCreate, TCategory>({
           Totals for this period
         </h2>
         <p className={styles.blockNote}>
-          Computed by the server, grouped by category and currency. The journal&rsquo;s filters
-          below do not narrow them &mdash; the totals endpoint accepts a date range and nothing
-          else &mdash; and no overall figure is shown, because none is reported and adding
-          currencies together would not produce money.
+          By category and currency, for the whole period: the journal&rsquo;s filters below do
+          not change them. Amounts in different currencies are never added together.
         </p>
         {totalsFailure ? (
           <div className={styles.failure} role="alert">
@@ -349,7 +347,7 @@ function LedgerChrome<TEntry, TBucket, TCreate, TCategory>({
 
         {ledger.posted ? (
           <p className={styles.success} role="status">
-            {ledger.posted.message} The server recorded {postedSummary}.
+            {ledger.posted.message} Recorded: {postedSummary}.
             {ledger.posted.outsideRange
               ? ' It falls outside the period shown, so it does not appear in the journal below.'
               : ''}
@@ -400,8 +398,8 @@ function LedgerChrome<TEntry, TBucket, TCreate, TCategory>({
             }
             detail={
               hasActiveFilters(ledger.filters)
-                ? `Between ${formatDate(range.dateFrom)} and ${formatDate(range.dateTo)}, no line matches. The server searched the whole period, not just this page.`
-                : `The server reported no lines between ${formatDate(range.dateFrom)} and ${formatDate(range.dateTo)}. That is a period with no entries, not a period totalling zero.`
+                ? `Between ${formatDate(range.dateFrom)} and ${formatDate(range.dateTo)}, no line matches. The whole period was searched, not just this page.`
+                : `Nothing was posted between ${formatDate(range.dateFrom)} and ${formatDate(range.dateTo)}.`
             }
           />
         ) : (

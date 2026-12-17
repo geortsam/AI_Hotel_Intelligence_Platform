@@ -90,7 +90,7 @@ def build_chat_model(settings: Settings) -> ChatModel:
     if not settings.llm_enabled:
         return GuardedChatModel(_UnreachableModel(), enabled=False)
 
-    if settings.llm_provider == "anthropic" and not settings.llm_api_key:
+    if settings.llm_provider in ("anthropic", "openrouter") and not settings.llm_api_key:
         raise ValueError(
             "llm_enabled is true but llm_api_key is not set. Set the key, or set "
             "llm_enabled=false to run without a provider."
@@ -129,6 +129,14 @@ def _build_provider(settings: Settings) -> ChatModel:
             num_ctx=settings.ollama_num_ctx,
             temperature=settings.ollama_temperature,
             seed=settings.ollama_seed,
+            thinking=settings.llm_thinking,
+        )
+    if settings.llm_provider == "openrouter":
+        from app.llm.providers.openrouter_provider import OpenRouterChatModel
+
+        return OpenRouterChatModel(
+            api_key=settings.llm_api_key or "",
+            model=settings.effective_llm_model,
             thinking=settings.llm_thinking,
         )
     if settings.llm_provider == "anthropic":

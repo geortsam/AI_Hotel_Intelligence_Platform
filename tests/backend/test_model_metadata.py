@@ -28,9 +28,13 @@ APPROVED_TABLES = {
     "platform_admins",
     # R1.1: the server side of a browser's cookie session.
     "auth_sessions",
+    # Stage MR (migration 0024): an emailed password-reset link, stored as a hash.
+    "password_reset_tokens",
     # operational (11)
     "hotels",
     "room_types",
+    # Stage MR (migration 0024): the rate calendar -- one room type's price for one night.
+    "room_type_daily_rates",
     "rooms",
     "amenities",
     "room_type_amenities",

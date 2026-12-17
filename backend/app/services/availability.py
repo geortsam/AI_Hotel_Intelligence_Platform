@@ -33,6 +33,7 @@ state machine is what moves a booking in and out of it.
 from __future__ import annotations
 
 import datetime as dt
+import decimal
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -42,12 +43,14 @@ from sqlalchemy.orm import Session
 from app.core.errors import ValidationError
 from app.models.hotel import Hotel
 from app.models.room import Room, RoomType
+from app.repositories.rate import RateRepository
 from app.repositories.room import RoomRepository
 from app.schemas.availability import (
     AvailabilityResult,
     AvailableRoom,
     AvailableRoomType,
 )
+from app.services.pricing import MONEY_QUANTUM, NightRequest, PricingPolicy, RoomTypeRate
 from app.services.scope import HotelScopeResolver
 
 #: An upper bound on the stay a single search may ask about, mirroring the spirit of the
@@ -133,10 +136,12 @@ class AvailabilitySearchService:
         session: Session,
         rooms: RoomRepository,
         scope: HotelScopeResolver,
+        rates: RateRepository | None = None,
     ) -> None:
         self._session = session
         self._rooms = rooms
         self._scope = scope
+        self._rates = rates
 
     def search(
         self,
@@ -203,6 +208,8 @@ class AvailabilitySearchService:
             room_types = [entry for entry in grouped if entry.available_count >= rooms_required]
             sufficient = bool(room_types)
 
+        self._price(hotel, room_types, check_in, check_out)
+
         return AvailabilityResult(
             hotel_public_id=hotel.public_id,
             check_in=check_in,
@@ -215,6 +222,51 @@ class AvailabilitySearchService:
         )
 
     # --- internals ----------------------------------------------------------------------
+
+    def _price(
+        self,
+        hotel: Hotel,
+        room_types: list[AvailableRoomType],
+        check_in: dt.date,
+        check_out: dt.date,
+    ) -> None:
+        """Quote one room of each type for the stay, as a booking made now would be priced.
+
+        Through the pricing engine itself -- the calendar where it sets a night, the base price
+        where it does not -- so the figure shown before booking and the figure the booking is
+        written at come from one rule. One query for every type and night.
+        """
+        if not room_types:
+            return
+        nights = [
+            check_in + dt.timedelta(days=offset) for offset in range((check_out - check_in).days)
+        ]
+        calendar = (
+            self._rates.calendar_by_code(
+                hotel.id,
+                [entry.code for entry in room_types],
+                check_in,
+                check_out - dt.timedelta(days=1),
+            )
+            if self._rates is not None
+            else {}
+        )
+        policy = PricingPolicy()
+        requests = [NightRequest(stay_date=night) for night in nights]
+        for entry in room_types:
+            quote = policy.quote_stay(
+                RoomTypeRate(
+                    room_type_code=entry.code,
+                    base_price=entry.base_price,
+                    currency=entry.currency,
+                    daily_rates=calendar.get(entry.code, {}),
+                ),
+                requests,
+            )
+            entry.stay_total = quote.total
+            entry.average_nightly_rate = (quote.total / len(nights)).quantize(
+                MONEY_QUANTUM, rounding=decimal.ROUND_HALF_UP
+            )
 
     @staticmethod
     def _require_stay(check_in: dt.date, check_out: dt.date) -> int:

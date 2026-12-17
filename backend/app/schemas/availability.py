@@ -64,6 +64,12 @@ class AvailableRoomType(BaseModel):
     #: no per-type request to report.
     requested_count: int | None = None
     rooms: list[AvailableRoom]
+    #: What ONE room of this type costs for the whole stay, night by night from the rate
+    #: calendar and the base price -- the figure a booking made now would be priced at
+    #: (Stage MR). A quote, not a hold: the calendar can change before the booking is made.
+    stay_total: decimal.Decimal = decimal.Decimal("0.00")
+    #: ``stay_total`` divided by the nights, to the cent.
+    average_nightly_rate: decimal.Decimal = decimal.Decimal("0.00")
 
 
 class AvailabilityResult(BaseModel):

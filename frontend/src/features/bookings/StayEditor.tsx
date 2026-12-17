@@ -104,8 +104,8 @@ export function StayEditor({ booking, onSubmit, onCancel, busy }: StayEditorProp
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
       <p className={styles.intro}>
-        Moving the stay rewrites every night at the server&rsquo;s own rates. The rooms
-        allocated to this booking are kept as they are.
+        Moving the stay reprices every night at the current rates. The rooms allocated to
+        this booking are kept as they are.
       </p>
 
       <div className={styles.fields}>

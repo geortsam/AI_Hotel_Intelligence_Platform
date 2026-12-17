@@ -60,6 +60,11 @@ PUBLIC_PATHS = frozenset(
         "/api/v1/auth/session",
         "/api/v1/auth/session/refresh",
         "/api/v1/auth/session/end",
+        # Stage MR. Asking for a password-reset link, and using one: the person cannot sign in,
+        # which is why they are here. Rate limited per client address, and the link is the
+        # credential.
+        "/api/v1/auth/password-reset",
+        "/api/v1/auth/password-reset/confirm",
     }
 )
 

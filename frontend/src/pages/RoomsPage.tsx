@@ -200,7 +200,7 @@ export function RoomsPage() {
             ))}
           </select>
           <span className={styles.hint}>
-            Rooms are listed per type &mdash; the API has no property-wide room list.
+            Rooms are listed by room type.
           </span>
         </div>
 
@@ -255,7 +255,7 @@ export function RoomsPage() {
 
       {rooms.created ? (
         <p className={styles.success} role="status">
-          Room created. The server recorded {rooms.created.room_number} as{' '}
+          Room {rooms.created.room_number} created as{' '}
           {rooms.created.status.replace('_', ' ')}.
         </p>
       ) : null}
@@ -313,7 +313,6 @@ export function RoomsPage() {
         <>
           <p className={styles.count} role="status">
             {formatCount(rooms.total)} {rooms.total === 1 ? 'room' : 'rooms'} of this type.
-            Counted by the server across every page.
           </p>
 
           {isCompact ? (

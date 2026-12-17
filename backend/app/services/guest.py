@@ -76,16 +76,23 @@ class GuestService:
         hotel = self._scope.require_hotel(hotel_public_id)
         return self._to_response(self._require_guest(hotel, guest_public_id), hotel)
 
-    def list(self, hotel_public_id: uuid.UUID, *, page: int, page_size: int) -> Page[GuestResponse]:
-        """One page of this hotel's guests, ordered by surname.
+    def list(
+        self,
+        hotel_public_id: uuid.UUID,
+        *,
+        page: int,
+        page_size: int,
+        text: str | None = None,
+    ) -> Page[GuestResponse]:
+        """One page of this hotel's guests matching ``text``, ordered by surname.
 
         A missing hotel is a 404 rather than an empty page: "this hotel has no guests" and
         "this hotel does not exist" are different answers.
         """
         hotel = self._scope.require_hotel(hotel_public_id)
-        total = self._repository.count_for_hotel(hotel.id)
+        total = self._repository.count_for_hotel(hotel.id, text=text)
         rows = self._repository.list_page_for_hotel(
-            hotel.id, limit=page_size, offset=(page - 1) * page_size
+            hotel.id, limit=page_size, offset=(page - 1) * page_size, text=text
         )
         return Page.build(
             items=[self._to_response(row, hotel) for row in rows],

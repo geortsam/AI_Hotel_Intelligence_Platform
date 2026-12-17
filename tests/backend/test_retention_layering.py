@@ -525,7 +525,7 @@ def test_the_migration_chain_is_linear_and_ends_at_0008() -> None:
         assert revision and down, path.name
         chain[revision.group(1)] = None if down.group(1) == "None" else down.group(1).strip('"')
 
-    assert len(chain) == 23
+    assert len(chain) == 24
     heads = [rev for rev in chain if rev not in set(chain.values())]
     # Stage 4.5.15 added 0009 and Stage 6.8 added 0010. What this file is responsible for is
     # 0008's own position, which is unchanged; the head moves because the chain grew past it.
@@ -537,11 +537,12 @@ def test_the_migration_chain_is_linear_and_ends_at_0008() -> None:
     # R1.3a added 0021, which widens the audit action CHECK and touches no archive.
     # R3.3 added 0022, which versions the three catalogues and touches no audit table.
     # R1.1 added 0023, the cookie sessions' table; no audit table.
-    assert heads == ["0023_auth_sessions"]
+    # Stage MR added 0024, the rate calendar and password-reset links; no audit table.
+    assert heads == ["0024_market_readiness"]
     assert chain["0008_audit_retention_archive"] == "0007_audit_events"
 
     parents = [down for down in chain.values() if down is not None]
-    assert len(parents) == len(set(parents)) == 22
+    assert len(parents) == len(set(parents)) == 23
 
 
 def test_no_earlier_migration_mentions_the_archive() -> None:

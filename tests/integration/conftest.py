@@ -190,10 +190,11 @@ def stand_after_every_stay(monkeypatch: pytest.MonkeyPatch) -> None:
     """Read the booking service's "now" as :data:`AFTER_EVERY_STAY`.
 
     Issue H2 refuses a plain ``checked_in -> checked_out`` before the planned check-out: that
-    is an early departure, recorded on its own route. A suite that walks the lifecycle over
-    stays dated in the future therefore stands after all of them, so its check-outs are on
-    time; what it asserts about the lifecycle is unchanged. ``test_early_departure.py`` is
-    where the date rule itself is tested.
+    is an early departure, recorded on its own route. Stage MR refuses a check-in or a no-show
+    before the arrival day. A suite that walks the lifecycle over stays dated in the future
+    therefore stands after all of them, so its arrivals are due and its check-outs on time;
+    what it asserts about the lifecycle is unchanged. ``test_early_departure.py`` and
+    ``test_arrival_day.py`` are where the two date rules themselves are tested.
     """
     import app.services.booking as booking_module
 

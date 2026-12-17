@@ -676,10 +676,10 @@ describe('moderation', () => {
 
     // The review is published and stays published -- but this change was about the answered
     // mark, so the confirmation must not report the publication state. Found in a browser,
-    // where clearing an answered mark announced "recorded it as hidden".
+    // where clearing an answered mark announced the review as hidden.
     const banner = await screen.findByText(/Review marked answered/)
-    expect(banner).toHaveTextContent('The server recorded the time it was answered.')
-    expect(banner).not.toHaveTextContent(/recorded it as (?:published|hidden)/)
+    expect(banner).toHaveTextContent('It is now marked as answered.')
+    expect(banner).not.toHaveTextContent(/It is now (?:published|hidden)/)
   })
 
   it('offers no moderation for a review with no stay, and says why', async () => {
@@ -695,7 +695,7 @@ describe('moderation', () => {
 
     expect(screen.queryByRole('button', { name: 'Hide review' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mark answered' })).not.toBeInTheDocument()
-    expect(screen.getByText(/no address of its own/)).toBeInTheDocument()
+    expect(screen.getByText(/not attached to a stay, so it cannot be published/)).toBeInTheDocument()
   })
 
   it('offers no delete anywhere, because the API has none', async () => {

@@ -26,10 +26,10 @@ it names the stage.
 
 ## Current state
 
-**Twenty-three migrations, head `0023_auth_sessions`,** applied by `alembic upgrade
-head`. They build **29 tables** and the `historical_room_overlaps` view; with Alembic's own
-`alembic_version`, a migrated database reports 31 entries in `information_schema.tables`. Every
-one of the 29 is ORM-mapped -- `tests/backend/test_model_metadata.py` pins the list, so a table
+**Twenty-four migrations, head `0024_market_readiness`,** applied by `alembic upgrade
+head`. They build **31 tables** and the `historical_room_overlaps` view; with Alembic's own
+`alembic_version`, a migrated database reports 33 entries in `information_schema.tables`. Every
+one of the 31 is ORM-mapped -- `tests/backend/test_model_metadata.py` pins the list, so a table
 that exists in one place and not the other fails the suite. The models live in
 `backend/app/models/`; this directory
 holds the migration history and the raw SQL that is not expressible through the ORM -- the
@@ -43,7 +43,7 @@ canonical SHA-256 over every revision file with line endings normalised to LF, s
 cannot be edited unnoticed on any platform:
 
 ```
-794d256d068ca0c6ef36cbd31f25afe2ef8d169fce9031d76c5f3f00e66ea0a3
+c6580c0f1fe619124d1429748189bdebf564295a3152d6bacaff442f9fbb9af9
 ```
 
 Editing any shipped revision changes that digest and fails
@@ -65,8 +65,8 @@ is not portable to SQLite and is not intended to be.
 
 ### The tables, and where each is described
 
-The schema has 29 application tables: the sixteen of the Stage 2 design, all built by
-`0001_initial_schema` and described under [Schema design](#schema-design) below, and thirteen
+The schema has 31 application tables: the sixteen of the Stage 2 design, all built by
+`0001_initial_schema` and described under [Schema design](#schema-design) below, and fifteen
 added by later migrations, each described where it was introduced.
 
 | Tables | Migration | Described in |
@@ -82,6 +82,7 @@ added by later migrations, each described where it was introduced.
 | `copilot_conversations`, `copilot_messages` | `0015` | [../docs/copilot-conversations.md](../docs/copilot-conversations.md) |
 | `demand_observation_periods` | `0016` | [The declared observation period](#the-declared-observation-period), and [../docs/architecture.md §5](../docs/architecture.md#5-data-and-intelligence-architecture) |
 | `auth_sessions` | `0023` | [../docs/architecture.md §7.1](../docs/architecture.md#71-session-handling-and-its-limitation) |
+| `room_type_daily_rates` — the rate calendar; `password_reset_tokens` — emailed reset links, stored as hashes | `0024` | [../docs/market-readiness.md](../docs/market-readiness.md) |
 
 The other migrations change existing tables and create none: `0018`–`0020` (Issues H3, H4,
 H7) and `0022` (R3.3) are described in the design sections they changed, below.
@@ -1612,13 +1613,13 @@ alembic.ini                                    script_location = database/migrat
 database/migrations/env.py                     URL resolution, autogenerate filters
 database/migrations/versions/
     20260828_0001_initial_schema.py            the Stage 2 schema
-    20260828_0002_payments_public_id.py … 20261120_0023_auth_sessions.py
+    20260828_0002_payments_public_id.py … 20261216_0024_market_readiness.py
 ```
 
 The environment lives under `database/`, not `backend/`, because the architecture keeps the
 database-as-a-database separate from the application that queries it.
 
-Twenty-two migrations have been added after `0001_initial_schema`, each a new revision rather
+Twenty-three migrations have been added after `0001_initial_schema`, each a new revision rather
 than an edit; the table under [Current state](#the-tables-and-where-each-is-described) says
 which created which tables.
 

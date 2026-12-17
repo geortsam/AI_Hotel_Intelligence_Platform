@@ -75,7 +75,7 @@ export function statusPresentation(status: PaymentStatus): StatusPresentation {
     STATUS[status] ?? {
       label: status,
       tone: 'neutral' as BadgeTone,
-      description: `Status reported by the server as "${status}"`,
+      description: `Unrecognised status "${status}"`,
     }
   )
 }

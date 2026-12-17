@@ -332,7 +332,7 @@ export function GuestForm({
               set('country_code', event.target.value)
             }}
           />
-          <span className={styles.hint}>Two letters. Stored upper-case by the server.</span>
+          <span className={styles.hint}>Two letters. Stored upper-case.</span>
         </div>
 
         <div className={styles.field}>
@@ -352,7 +352,7 @@ export function GuestForm({
               set('preferred_language', event.target.value)
             }}
           />
-          <span className={styles.hint}>Two letters. Stored lower-case by the server.</span>
+          <span className={styles.hint}>Two letters. Stored lower-case.</span>
         </div>
 
         <div className={styles.field}>

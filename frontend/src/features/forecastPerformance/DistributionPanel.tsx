@@ -76,7 +76,7 @@ function SegmentFields({
         <table className={styles.table}>
           <caption className={styles.caption}>
             {signed
-              ? `${label}: change from the baseline window, per field. Target minus baseline, as the server computed it.`
+              ? `${label}: change from the baseline window, per field. Target minus baseline.`
               : `${label}: distribution of each model input and of the prediction, over the observed window.`}
           </caption>
           <thead>

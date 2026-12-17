@@ -473,8 +473,8 @@ EXCLUDED = (
         f"backend/app/models/{name}.py"
         for name in (
             "audit", "booking", "copilot_conversation", "demand_observation", "finance",
-            "guest", "hotel", "llm_invocation", "membership", "metrics", "payment",
-            "platform", "prediction", "review", "room", "user",
+            "guest", "hotel", "llm_invocation", "membership", "metrics", "password_reset",
+            "payment", "platform", "prediction", "rate", "review", "room", "user",
         )
     ),
     *(
@@ -504,7 +504,7 @@ EXCLUDED = (
             "auth", "hotels", "amenities", "analytics", "audit", "availability",
             "bookings", "copilot", "copilot_conversations", "expense_categories",
             "expenses", "guests", "intelligence", "members", "meta", "ml_performance",
-            "ml_predictions", "payments", "platform_audit", "priorities", "revenue",
+            "ml_predictions", "payments", "platform_audit", "priorities", "rates", "revenue",
             "revenue_categories", "reviews", "room_type_amenities", "room_types",
             "rooms",
         )
@@ -547,6 +547,12 @@ EXCLUDED = (
         )
     ),
     *(
+        f"backend/app/notifications/{name}.py"
+        for name in (
+            "__init__", "email",
+        )
+    ),
+    *(
         f"backend/app/ml/{name}.py"
         for name in (
             "__init__", "accuracy", "accuracy_protocol", "artifact_store", "dataset",
@@ -559,8 +565,8 @@ EXCLUDED = (
             "user", "membership", "audit", "room_type", "ml_prediction_removal",
             "amenity", "analytics", "booking", "copilot_conversation",
             "demand_observation", "finance", "guest", "health", "llm_invocation",
-            "ml_demand", "ml_prediction", "payment", "platform_admin", "pricing",
-            "review", "room",
+            "ml_demand", "ml_prediction", "password_reset", "payment", "platform_admin",
+            "pricing", "rate", "review", "room",
         )
     ),
     *(
@@ -568,7 +574,7 @@ EXCLUDED = (
         for name in (
             "audit", "availability", "copilot", "copilot_conversation", "insight",
             "membership", "ml_accuracy", "ml_drift", "ml_performance",
-            "ml_prediction_read", "ml_serving", "reconciliation",
+            "ml_prediction_read", "ml_serving", "rate", "reconciliation",
         )
     ),
     *(
@@ -578,9 +584,9 @@ EXCLUDED = (
             "availability", "booking", "business_day", "concurrency", "copilot",
             "copilot_conversation", "finance", "guest", "health", "insight",
             "intelligence", "llm_invocation_log", "membership", "ml_accuracy",
-            "ml_drift", "ml_performance", "ml_prediction_read", "ml_serving", "payment",
-            "pricing", "reconciliation", "repricing", "review", "room", "room_type",
-            "tool_invocation",
+            "ml_drift", "ml_performance", "ml_prediction_read", "ml_serving",
+            "password_reset", "payment", "pricing", "rate", "reconciliation", "repricing",
+            "review", "room", "room_type", "tool_invocation",
         )
     ),
 )  # fmt: skip
@@ -639,7 +645,7 @@ def test_the_canonical_sources_have_no_duplicate_and_no_overlap_with_the_exclusi
 
 def test_the_exclusions_are_exactly_12_3s_each_with_a_reason() -> None:
     assert sorted(fp.EXCLUDED_SOURCES) == sorted(EXCLUDED)
-    assert len(fp.EXCLUDED_SOURCES) == 170
+    assert len(fp.EXCLUDED_SOURCES) == 180
     assert all(reason.strip() for reason in fp.EXCLUDED_SOURCES.values())
     # §12.3 once named this path; the declarative base lives in app/db/base.py.
     assert "backend/app/models/base.py" not in fp.EXCLUDED_SOURCES

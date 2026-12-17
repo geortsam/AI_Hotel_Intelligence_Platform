@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '@/services/api/ApiError'
 import { bookingService } from '@/services/bookings/bookingService'
 import type { Page } from '@/types/api'
-import type { Booking } from '@/types/booking'
+import type { Booking, BookingListFilters } from '@/types/booking'
 
 /**
  * One page of a hotel's bookings.
@@ -32,11 +32,13 @@ export function useBookingList(
   hotelPublicId: string | null,
   page: number,
   pageSize: number,
+  filters?: BookingListFilters,
 ): BookingListState {
   const [status, setStatus] = useState<BookingListStatus>('idle')
   const [result, setResult] = useState<Page<Booking> | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const filterKey = JSON.stringify(filters ?? {})
 
   useEffect(() => {
     if (hotelPublicId === null) {
@@ -52,7 +54,11 @@ export function useBookingList(
     setError(null)
 
     bookingService
-      .listForHotel(hotelPublicId, { page, pageSize }, controller.signal)
+      .listForHotel(
+        hotelPublicId,
+        { page, pageSize, ...(filters === undefined ? {} : { filters }) },
+        controller.signal,
+      )
       .then((fetched) => {
         if (cancelled) {
           return
@@ -100,7 +106,9 @@ export function useBookingList(
       cancelled = true
       controller.abort()
     }
-  }, [hotelPublicId, page, pageSize, attempt])
+    // `filters` is compared by value: a new object with the same filters is not a new query.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hotelPublicId, page, pageSize, filterKey, attempt])
 
   const retry = useCallback(() => {
     setAttempt((n) => n + 1)

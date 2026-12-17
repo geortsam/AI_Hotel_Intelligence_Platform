@@ -47,17 +47,21 @@ export const guestService = {
   /**
    * One page of a hotel's guests, ordered by surname then forename.
    *
+   * `q` searches the name, e-mail address and phone number, case-insensitively; blank, it is
+   * not sent, and the whole list comes back.
+   *
    * Throws `ApiError`: **404** for an unknown hotel or one the caller cannot reach --
    * distinct from a known hotel with no guests, which is a 200 with an empty page; **422**
-   * for a `page_size` above 100.
+   * for a `page_size` above 100 or a search over 100 characters.
    */
   list(
     hotelPublicId: string,
-    { page, pageSize }: { page: number; pageSize: number },
+    { page, pageSize, q }: { page: number; pageSize: number; q?: string },
     signal?: AbortSignal,
   ): Promise<Page<Guest>> {
+    const text = q?.trim() ?? ''
     return api.get<Page<Guest>>(`/hotels/${hotelPublicId}/guests`, {
-      query: { page, page_size: pageSize },
+      query: { page, page_size: pageSize, ...(text === '' ? {} : { q: text }) },
       ...(signal ? { signal } : {}),
     })
   },

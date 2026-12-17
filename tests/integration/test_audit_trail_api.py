@@ -42,9 +42,17 @@ from tests.integration.conftest import (
     grant_platform_admin,
     register_and_login,
     requires_postgres,
+    stand_after_every_stay,
 )
 
 pytestmark = requires_postgres
+
+
+@pytest.fixture(autouse=True)
+def arrivals_due(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every check-in and no-show here is on or after its stay's arrival day (Stage MR)."""
+    stand_after_every_stay(monkeypatch)
+
 
 SUITE_EMAIL = "audit-trail@example.test"
 OTHER_EMAIL = "audit-trail-other@example.test"

@@ -38,7 +38,13 @@ PROVIDER_HEADERS_REFUSAL = (
 )
 
 #: The model each provider uses when `LLM_MODEL` is not set (`Settings.effective_llm_model`).
-DEFAULT_MODELS: dict[str, str] = {"ollama": "qwen3.5:4b", "anthropic": "claude-sonnet-5"}
+#: The openrouter default is a model offered at no cost that can call tools (Stage MR); free
+#: models come and go, so `LLM_MODEL` names another when it does.
+DEFAULT_MODELS: dict[str, str] = {
+    "ollama": "qwen3.5:4b",
+    "anthropic": "claude-sonnet-5",
+    "openrouter": "nvidia/nemotron-3.5-super-vl:free",
+}
 
 #: The only hosts an `OLLAMA_BASE_URL` may name: this machine (R2.7O).
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
@@ -53,7 +59,14 @@ LLM_BASE_URL_WITH_OLLAMA_REFUSAL = (
 #: Fixed text: no configured value is ever echoed.
 IMPLICIT_PROVIDER_REFUSAL = (
     "LLM_ENABLED is true and LLM_API_KEY is set, but LLM_PROVIDER is not. Set LLM_PROVIDER "
-    "explicitly to ollama or anthropic: the default, ollama, does not use the key."
+    "explicitly to ollama, anthropic or openrouter: the default, ollama, does not use the key."
+)
+
+#: Why `LLM_BASE_URL` was refused beside `LLM_PROVIDER=openrouter` (Stage MR): that adapter
+#: calls one fixed endpoint, so the setting would be ignored. Fixed text, value never echoed.
+LLM_BASE_URL_WITH_OPENROUTER_REFUSAL = (
+    "LLM_BASE_URL configures the anthropic provider and is not used by openrouter, which calls "
+    "one fixed endpoint. Unset it."
 )
 
 #: Why an `OLLAMA_BASE_URL` was refused. Fixed text: the value itself is never echoed.
@@ -191,6 +204,37 @@ class Settings(BaseSettings):
     #: change their password five times a minute.
     auth_change_password_rate_limit: int = Field(default=5, ge=1)
     auth_change_password_rate_limit_window_seconds: int = Field(default=60, ge=1)
+    #: Forgotten-password requests and confirmations (Stage MR), per client address. Asking for
+    #: a link sends an email, so the window is long: five links in fifteen minutes is plenty
+    #: for a person and useless for flooding someone's inbox.
+    auth_password_reset_rate_limit: int = Field(default=5, ge=1)
+    auth_password_reset_rate_limit_window_seconds: int = Field(default=900, ge=1)
+
+    # --- Email (Stage MR) ----------------------------------------------------
+    #
+    # How the application sends mail -- today, only password-reset links. `console` writes the
+    # message to the server log instead of sending it (in production, without its body, so a
+    # reset link never lands in a log there); `smtp` sends it through any SMTP server, which is
+    # free with most mail providers. Neither needs a paid service.
+    email_backend: Literal["console", "smtp"] = "console"
+    email_from: str = Field(default="AI Hotel Intelligence <no-reply@localhost>", min_length=3)
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65_535)
+    smtp_username: str | None = None
+    #: Read from the environment and never logged.
+    smtp_password: str | None = None
+    #: Upgrade the connection with STARTTLS before authenticating (port 587). Off only for a
+    #: local relay that speaks plain SMTP.
+    smtp_starttls: bool = True
+    smtp_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+    #: Where people open the web application: the base of every link an email carries.
+    public_app_url: str = "http://localhost:5173"
+    #: How long a password-reset link works.
+    password_reset_ttl_minutes: int = Field(default=30, ge=5, le=1440)
+    #: How long an account's newest link holds back another email while it still works. The
+    #: per-address rate limit alone would let anyone with a few addresses to send from fill one
+    #: person's inbox; this caps it at one email per window per account. 0 turns it off.
+    password_reset_cooldown_seconds: int = Field(default=180, ge=0, le=3600)
 
     # --- Trusted proxies (Stage 4.5.6) -------------------------------------
     #: IP addresses or CIDR blocks of reverse proxies whose forwarding headers may be read.
@@ -259,9 +303,10 @@ class Settings(BaseSettings):
     llm_enabled: bool = False
     #: Which adapter the factory builds. Never read by a service: §5.1 requires that no caller
     #: names a vendor, so the name is resolved here and nowhere above `app.llm`. `ollama` -- a
-    #: local model on this machine -- is the default since R2.7O; the paid `anthropic` provider
-    #: is used ONLY when selected explicitly, and neither ever falls back to the other.
-    llm_provider: Literal["ollama", "anthropic"] = "ollama"
+    #: local model on this machine -- is the default since R2.7O; `openrouter` (Stage MR) is the
+    #: hosted option, whose default model is free; the paid `anthropic` provider is used ONLY
+    #: when selected explicitly. None ever falls back to another.
+    llm_provider: Literal["ollama", "anthropic", "openrouter"] = "ollama"
     #: The model id. None means the provider's default (`DEFAULT_MODELS`); read it through
     #: `effective_llm_model`, never directly, so every consumer resolves it the same way.
     llm_model: str | None = None
@@ -404,6 +449,28 @@ class Settings(BaseSettings):
         return self
 
     @model_validator(mode="after")
+    def _smtp_needs_a_host(self) -> Settings:
+        """Refuse `EMAIL_BACKEND=smtp` without `SMTP_HOST`: there would be nowhere to send."""
+        if self.email_backend == "smtp" and not (self.smtp_host or "").strip():
+            raise ValueError("EMAIL_BACKEND is smtp but SMTP_HOST is not set.")
+        return self
+
+    @model_validator(mode="after")
+    def _no_smtp_login_in_clear(self) -> Settings:
+        """Refuse SMTP credentials without STARTTLS: the login would cross the network
+        unencrypted. A local relay that speaks plain SMTP takes no login."""
+        if (
+            self.email_backend == "smtp"
+            and (self.smtp_username or "").strip()
+            and not self.smtp_starttls
+        ):
+            raise ValueError(
+                "SMTP_USERNAME is set but SMTP_STARTTLS is false: the login would be sent "
+                "unencrypted. Turn STARTTLS on, or drop the login for a local relay."
+            )
+        return self
+
+    @model_validator(mode="after")
     def _llm_key_required_when_enabled(self) -> Settings:
         """Refuse to load a configuration that switches the copilot on without an API key.
 
@@ -414,7 +481,7 @@ class Settings(BaseSettings):
         """
         if (
             self.llm_enabled
-            and self.llm_provider == "anthropic"
+            and self.llm_provider in ("anthropic", "openrouter")
             and not (self.llm_api_key or "").strip()
         ):
             raise ValueError(
@@ -473,6 +540,17 @@ class Settings(BaseSettings):
         """
         if self.llm_enabled and self.llm_provider == "ollama" and self.llm_base_url is not None:
             raise ValueError(LLM_BASE_URL_WITH_OLLAMA_REFUSAL)
+        return self
+
+    @model_validator(mode="after")
+    def _no_base_url_for_openrouter(self) -> Settings:
+        """Refuse `LLM_BASE_URL` while an enabled copilot uses OpenRouter (Stage MR).
+
+        The adapter calls one fixed endpoint and never reads the setting; set beside it, the
+        setting would say one thing while the application did another.
+        """
+        if self.llm_enabled and self.llm_provider == "openrouter" and self.llm_base_url is not None:
+            raise ValueError(LLM_BASE_URL_WITH_OPENROUTER_REFUSAL)
         return self
 
     @model_validator(mode="after")

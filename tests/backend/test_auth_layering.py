@@ -672,6 +672,10 @@ PUBLIC_OPERATIONS = {
     "POST /api/v1/auth/session/refresh",
     "POST /api/v1/auth/session/end",
     "POST /api/v1/auth/register",
+    # Stage MR. A forgotten password: whoever asks for a link has, by definition, no way to
+    # sign in, and the link itself is the credential that sets the new one.
+    "POST /api/v1/auth/password-reset",
+    "POST /api/v1/auth/password-reset/confirm",
 }
 
 

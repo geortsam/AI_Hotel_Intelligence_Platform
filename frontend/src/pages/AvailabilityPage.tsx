@@ -11,7 +11,9 @@ import { todayInZone } from '@/features/dashboard/period'
 import { StateMessage } from '@/features/dashboard/StateMessage'
 import { ApiError } from '@/services/api/ApiError'
 import { describeFailure } from '@/services/api/failures'
+import { newBookingPath } from '@/router/routes'
 import { useHotelContext } from '@/session/HotelProvider'
+import type { AvailabilityResult } from '@/types/availability'
 
 import styles from './AvailabilityPage.module.css'
 
@@ -171,18 +173,27 @@ export function AvailabilityPage() {
             <Skeleton height="8rem" label="Searching availability" />
           </div>
         ) : availability.result !== null ? (
-          <AvailabilityResults result={availability.result} />
+          <AvailabilityResults
+            result={availability.result}
+            bookHref={bookingLinkFor(availability.result)}
+          />
         ) : (
           <StateMessage
             icon={Search}
             tone="status"
             title="No search has been run yet"
-            detail="Choose the dates and what you need, then search. Nothing is assumed about availability until the server has been asked."
+            detail="Choose the dates and what you need, then search."
           />
         )}
       </section>
     </Frame>
   )
+}
+
+/** "Book" on an answer opens New Booking with this stay and that room type filled in. */
+function bookingLinkFor(result: AvailabilityResult): (roomTypeCode: string) => string {
+  return (roomTypeCode) =>
+    newBookingPath({ checkIn: result.check_in, checkOut: result.check_out, roomTypeCode })
 }
 
 /** The page heading, shared by every state so the frame never jumps. */
@@ -192,7 +203,7 @@ function Frame({ children }: { children: ReactNode }) {
       <SectionHeader
         as="h1"
         title="Availability"
-        description="What this property could sell for a stay. The database decides what is free; this page asks it and shows the answer. A result holds nothing."
+        description="What this property can sell for a stay. Searching does not hold any rooms."
       />
       <div className={styles.page}>{children}</div>
     </PageContainer>

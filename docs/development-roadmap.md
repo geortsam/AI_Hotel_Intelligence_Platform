@@ -42,7 +42,7 @@ PostgreSQL **18.6**. At the V1 boundary, nine linear Alembic migrations at head
 `0009_audit_booking_deleted`, no branch points. *(Stages 6.8 and 6.11 have since added two more,
 Stage 7.6 a third, Stage 7.7 a fourth, Stage 7.9 a fifth, Stage 7.11 a sixth, Issue 1 a seventh,
 Issue 4 an eighth, Issue H3 a ninth, Issue H4 a tenth, Issue H7 an eleventh, R1.3a a
-twelfth, R3.3 a thirteenth and R1.1 a fourteenth: head is now `0023_auth_sessions` across 23 linear revisions, still with no branch points.)* The schema carries its rules rather than delegating them to application code:
+twelfth, R3.3 a thirteenth, R1.1 a fourteenth and Stage MR a fifteenth: head is now `0024_market_readiness` across 24 linear revisions, still with no branch points.)* The schema carries its rules rather than delegating them to application code:
 63 CHECK constraints and 28 foreign keys — 17 `ON DELETE RESTRICT`, 8 `ON DELETE CASCADE`,
 3 `ON DELETE SET NULL` — a GiST exclusion constraint over half-open date ranges for room
 allocation, a deferred trigger asserting night-completeness, a database-level append-only trigger

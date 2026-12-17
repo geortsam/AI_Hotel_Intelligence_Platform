@@ -91,6 +91,12 @@
   white-space: nowrap;
 }
 
+.guest {
+  display: block;
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+}
+
 .nights {
   display: block;
   margin-top: var(--space-1);

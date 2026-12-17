@@ -18,18 +18,26 @@ export const ROUTES = {
    * "which routes are public" is answerable by reading one file.
    */
   login: '/login',
+  /** Public as well: asking for a reset link, and using one. Neither needs a session. */
+  forgotPassword: '/forgot-password',
+  resetPassword: '/reset-password',
 
   /** Overview. The application's landing route. */
   dashboard: '/',
 
   /* Operations */
+  frontDesk: '/front-desk',
   bookings: '/bookings',
+  /** Taking a reservation. Static, so it outranks the booking detail pattern below. */
+  newBooking: '/bookings/new',
   guests: '/guests',
   rooms: '/rooms',
   availability: '/availability',
 
   /* Finance */
   financials: '/financials',
+  /** The rate calendar and its demand-based suggestions (Stage MR). */
+  rates: '/rates',
 
   /* Intelligence */
   analytics: '/analytics',
@@ -105,6 +113,33 @@ export const GUEST_DETAIL_PATTERN = '/guests/:guestPublicId'
  */
 export function guestPath(guestPublicId: string): string {
   return `${ROUTES.guests}/${encodeURIComponent(guestPublicId)}`
+}
+
+/** What the New Booking screen can be opened with, e.g. from an availability answer. */
+export interface NewBookingPrefill {
+  readonly checkIn?: string
+  readonly checkOut?: string
+  readonly roomTypeCode?: string
+  readonly adults?: number
+}
+
+/** `/bookings/new`, carrying a stay to start from in its query string. */
+export function newBookingPath(prefill: NewBookingPrefill = {}): string {
+  const query = new URLSearchParams()
+  if (prefill.checkIn) {
+    query.set('check_in', prefill.checkIn)
+  }
+  if (prefill.checkOut) {
+    query.set('check_out', prefill.checkOut)
+  }
+  if (prefill.roomTypeCode) {
+    query.set('room_type', prefill.roomTypeCode)
+  }
+  if (prefill.adults !== undefined) {
+    query.set('adults', String(prefill.adults))
+  }
+  const text = query.toString()
+  return text === '' ? ROUTES.newBooking : `${ROUTES.newBooking}?${text}`
 }
 
 /**

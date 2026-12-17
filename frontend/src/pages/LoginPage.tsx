@@ -1,6 +1,6 @@
-import { AlertCircle, Hotel } from 'lucide-react'
+import { AlertCircle, CalendarCheck, Hotel, LineChart, Tags } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -142,6 +142,26 @@ export function LoginPage() {
             <Hotel size={18} strokeWidth={2.25} />
           </span>
           <span className={styles.brandText}>Hotel Intelligence</span>
+          {/* Wide screens only: what the product does, beside the form that opens it. */}
+          <div className={styles.pitch}>
+            <p className={styles.tagline}>
+              Run the front desk, price every night and see what is coming &mdash; in one place.
+            </p>
+            <ul className={styles.points}>
+              <li className={styles.point}>
+                <CalendarCheck size={16} aria-hidden="true" />
+                <span>Arrivals, departures, bookings and guests for each property</span>
+              </li>
+              <li className={styles.point}>
+                <Tags size={16} aria-hidden="true" />
+                <span>A rate calendar with suggestions from your own demand</span>
+              </li>
+              <li className={styles.point}>
+                <LineChart size={16} aria-hidden="true" />
+                <span>Forecasts, analytics and a copilot that cites its sources</span>
+              </li>
+            </ul>
+          </div>
         </div>
 
         <Card>
@@ -225,6 +245,12 @@ export function LoginPage() {
             >
               {isSubmitting ? 'Signing in…' : 'Sign in'}
             </Button>
+
+            {/* After the button, not between the password and it: Tab from the password still
+                lands on Sign in, which is what someone who knows their password wants. */}
+            <Link className={styles.forgot} to={ROUTES.forgotPassword}>
+              Forgot your password?
+            </Link>
           </form>
         </Card>
 

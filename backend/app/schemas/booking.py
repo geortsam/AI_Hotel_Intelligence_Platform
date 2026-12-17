@@ -23,6 +23,7 @@ from __future__ import annotations
 import datetime as dt
 import decimal
 import uuid
+from dataclasses import dataclass
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -35,6 +36,32 @@ BookingStatusLiteral = Literal[
 BookingSourceLiteral = Literal[
     "direct", "website", "phone", "walk_in", "booking_com", "expedia", "airbnb", "agoda", "other"
 ]
+
+#: The orders a booking list can be read in. ``check_in_desc`` is the historical default.
+BookingSort = Literal["check_in_desc", "check_in_asc", "booked_desc"]
+
+
+@dataclass(frozen=True, slots=True)
+class BookingListQuery:
+    """What a booking list is narrowed by. Every field is optional; the default is everything.
+
+    Plain data, so the router can build it and the repository can read it without either
+    knowing how the other works. Date bounds are inclusive calendar dates.
+    ``stay_from``/``stay_to`` select bookings occupying any night in ``[stay_from, stay_to]``:
+    a stay occupies the nights from its check-in up to, but not including, its check-out day.
+    """
+
+    text: str | None = None
+    statuses: tuple[str, ...] = ()
+    sources: tuple[str, ...] = ()
+    check_in_from: dt.date | None = None
+    check_in_to: dt.date | None = None
+    check_out_from: dt.date | None = None
+    check_out_to: dt.date | None = None
+    stay_from: dt.date | None = None
+    stay_to: dt.date | None = None
+    sort: BookingSort = "check_in_desc"
+
 
 ReferenceField = Annotated[str, Field(min_length=1, max_length=50)]
 CurrencyField = Annotated[str, Field(min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")]
@@ -132,7 +159,9 @@ class BookingCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     guest_public_id: uuid.UUID
-    reference: ReferenceField
+    #: The confirmation number. Omitted, the server issues one, unique at this hotel, such as
+    #: ``K7QD-29XM``; a channel's own number belongs in ``channel_reference``.
+    reference: ReferenceField | None = None
     check_in_date: dt.date
     check_out_date: dt.date
     #: Defaults to the database default. `pending` holds no inventory, so it cannot collide
@@ -143,9 +172,11 @@ class BookingCreate(BaseModel):
     source: BookingSourceLiteral = "direct"
     channel_reference: Annotated[str, Field(max_length=100)] | None = None
     #: The contracted total. NOT defined as the sum of the nightly rates: discounts, taxes
-    #: and packages legitimately break that equality (approved decision 10).
-    total_amount: MoneyField
-    currency: CurrencyField
+    #: and packages legitimately break that equality (approved decision 10). Omitted, it is
+    #: the sum the server priced -- what the guest is quoted when nothing else was agreed.
+    total_amount: MoneyField | None = None
+    #: Omitted, the property's own currency.
+    currency: CurrencyField | None = None
     special_requests: str | None = None
     rooms: Annotated[list[BookingRoomRequest], Field(min_length=1)]
 
@@ -436,6 +467,9 @@ class BookingResponse(BaseModel):
     hotel_public_id: uuid.UUID
     public_id: uuid.UUID
     guest_public_id: uuid.UUID
+    #: The booker's name as the guest record holds it, "First Last" -- what a front desk list
+    #: shows. Contact details stay on the guest record.
+    guest_name: str
     reference: str
     check_in_date: dt.date
     check_out_date: dt.date

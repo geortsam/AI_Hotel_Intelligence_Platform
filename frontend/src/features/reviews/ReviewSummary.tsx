@@ -77,7 +77,7 @@ export function ReviewSummary({ analytics }: ReviewSummaryProps) {
           </h3>
           <p className={styles.panelNote}>
             Five equal bands of the normalized rating (rating divided by its scale), so a
-            five-point and a ten-point score fall in comparable bands. Bucketed by the server.
+            five-point and a ten-point score fall in comparable bands.
           </p>
           <table className={styles.table}>
             <caption className={styles.caption}>
@@ -123,8 +123,8 @@ export function ReviewSummary({ analytics }: ReviewSummaryProps) {
             By channel
           </h3>
           <p className={styles.panelNote}>
-            Each channel&rsquo;s own count and average, grouped by the server. Channels with no
-            reviews in this period are absent because the server did not report them.
+            Each channel&rsquo;s own count and average. Channels with no reviews in this period
+            are not listed.
           </p>
           {bySource.length === 0 ? (
             <p className={styles.empty} role="status">

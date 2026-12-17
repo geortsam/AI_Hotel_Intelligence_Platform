@@ -265,7 +265,7 @@ describe('the revenue journal', () => {
     expect(
       await screen.findByText('No revenue was posted in this period'),
     ).toBeInTheDocument()
-    expect(screen.getByText(/not a period totalling zero/)).toBeInTheDocument()
+    expect(screen.getByText(/^Nothing was posted between /)).toBeInTheDocument()
     // The distinction the dashboard stage established: an absence is not a measurement.
     expect(visibleText()).not.toMatch(/EUR 0\.00 total/)
   })
@@ -314,7 +314,7 @@ describe('the shared category catalogue', () => {
     // A text field rather than an empty dropdown, so a posting is still possible.
     const field = screen.getByLabelText('Category')
     expect(field.tagName).toBe('INPUT')
-    expect(screen.getByText(/server checks it and refuses an unknown one/)).toBeInTheDocument()
+    expect(screen.getByText(/An unknown code is refused when you save/)).toBeInTheDocument()
   })
 
   it('posts a typed code unchanged, and renders the server’s refusal of an unknown one', async () => {
@@ -352,7 +352,7 @@ describe('the totals for the period', () => {
     renderFinancials()
 
     const totals = await screen.findByRole('table', {
-      name: /Totals computed by the server/,
+      name: /^Totals for .*, by category and currency\.$/,
     })
     expect(within(totals).getByText('EUR 750.00')).toBeInTheDocument()
     expect(within(totals).getByText('USD 80.00')).toBeInTheDocument()
@@ -373,7 +373,7 @@ describe('the totals for the period', () => {
     renderFinancials()
 
     expect(
-      await screen.findByText(/The journal.s filters below do not narrow them/),
+      await screen.findByText(/the journal.s filters below do not change them/),
     ).toBeInTheDocument()
   })
 

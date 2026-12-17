@@ -83,7 +83,7 @@ export function StayExtensionForm({ booking, onSubmit, onCancel, busy }: StayExt
       <p className={styles.intro}>
         The guest is in the property. Extending moves the departure later and keeps the same
         room; the nights already stayed keep the rates they were sold at, and the added nights
-        are priced by the server.
+        are priced at the current rates.
       </p>
 
       <div className={styles.fields}>

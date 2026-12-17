@@ -200,8 +200,8 @@ export function AvailabilityForm({
           ))}
         </div>
         <p className={styles.modeNote}>
-          The two cannot be combined &mdash; naming types and counts already says how many of
-          each, so the server refuses a request that does both.
+          The two cannot be combined: choosing several types already says how many rooms of
+          each are needed.
         </p>
       </fieldset>
 

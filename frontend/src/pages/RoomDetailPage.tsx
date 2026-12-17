@@ -212,7 +212,7 @@ export function RoomDetailPage() {
     <Frame name={`Room ${room.room_number}`}>
       {detail.saved ? (
         <p className={styles.success} role="status">
-          {detail.saved} The record below is the server&rsquo;s own copy.
+          {detail.saved} The record below shows what was saved.
         </p>
       ) : null}
 
@@ -374,9 +374,8 @@ export function RoomDetailPage() {
         ) : (
           <>
             <p className={styles.dangerNote}>
-              The database refuses this while any reservation still refers to the room, and no
-              cascade is performed &mdash; so a room that has ever been sold cannot be deleted.
-              Withdrawing it from service takes it out of use and keeps its history.
+              A room that has ever been sold cannot be deleted. Withdrawing it from service
+              takes it out of use and keeps its history.
             </p>
             <Button
               variant="danger"

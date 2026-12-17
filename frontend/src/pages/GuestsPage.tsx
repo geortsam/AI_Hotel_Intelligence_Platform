@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { AlertTriangle, Building2, Plus, UserX, WifiOff } from 'lucide-react'
 
 import { Button } from '@/components/ui/Button'
+import { SearchField } from '@/components/ui/SearchField'
 import { PageContainer } from '@/components/ui/PageContainer'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -160,10 +161,16 @@ export function GuestsPage() {
         )}
       </div>
 
+      <SearchField
+        label="Search guests"
+        placeholder="Name, email or phone"
+        value={guests.query}
+        onChange={guests.setQuery}
+      />
+
       {guests.created ? (
         <p className={styles.success} role="status">
-          Guest created. The server recorded {guests.created.last_name}, {guests.created.first_name}
-          .
+          Guest created: {guests.created.last_name}, {guests.created.first_name}.
         </p>
       ) : null}
 
@@ -210,18 +217,28 @@ export function GuestsPage() {
           <Skeleton height="12rem" label="Loading guests" />
         </div>
       ) : guests.guests.length === 0 ? (
-        <StateMessage
-          level={2}
-          icon={UserX}
-          tone="status"
-          title="No guests on file"
-          detail="This property has no guest records yet. A guest is created here, or arrives with the first reservation made for them."
-        />
+        guests.searching ? (
+          <StateMessage
+            level={2}
+            icon={UserX}
+            tone="status"
+            title="No guest matches that search"
+            detail="Nobody at this property has a name, email or phone containing what was typed. Check the spelling, search for part of it, or add the guest."
+          />
+        ) : (
+          <StateMessage
+            level={2}
+            icon={UserX}
+            tone="status"
+            title="No guests on file"
+            detail="This property has no guest records yet. A guest is created here, or arrives with the first reservation made for them."
+          />
+        )
       ) : (
         <>
           <p className={styles.count} role="status">
-            {formatCount(guests.total)} {guests.total === 1 ? 'guest' : 'guests'} on file. Counted
-            by the server across every page.
+            {formatCount(guests.total)} {guests.total === 1 ? 'guest' : 'guests'}{' '}
+            {guests.searching ? 'match the search' : 'on file'}.
           </p>
 
           {isCompact ? (

@@ -344,7 +344,8 @@ def test_the_production_engine_is_reached_only_through_get_db_and_the_jobs() -> 
 
 
 #: The exclusions the audits accepted: every exclusion but the three §12.3 named before them --
-#: 38 from the exclusion audit and 130 from the application-wide closure audit (C.4).
+#: 38 from the exclusion audit, 130 from the application-wide closure audit (C.4) and 10 that
+#: Stage MR brought into the application's closure, each under an existing reason.
 AUDITED = tuple(
     path
     for path in fp.EXCLUDED_SOURCES
@@ -387,7 +388,7 @@ def forbidden_uses(tree: ast.AST) -> list[str]:
 
 
 def test_the_audited_exclusions_register_no_listeners_read_no_environment_import_nothing() -> None:
-    assert len(AUDITED) == 167
+    assert len(AUDITED) == 177
     for path in AUDITED:
         tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
         assert forbidden_uses(tree) == [], path

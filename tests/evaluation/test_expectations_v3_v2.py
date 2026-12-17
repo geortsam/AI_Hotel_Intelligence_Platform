@@ -96,15 +96,17 @@ ARTIFACT_DIGESTS = {
 #: (`retrieval-eval-47663480396-1`, `84ab7ea`) after the combined dependency update moved ci.yml,
 #: both Python locks and the interpreter to 3.14.10, and from CI run 47702510330
 #: (`retrieval-eval-47702510330-1`, `bc3de7a`) after Dependabot's #33 regenerated both Python
-#: locks, each time with the measured sections unchanged. Both
+#: locks, and from CI run 49879247207 (`retrieval-eval-49879247207-1`, `0081cd7`) after Stage MR
+#: added migration 0024 and changed the API wiring, ci.yml and the fingerprint's exclusions,
+#: each time with the measured sections unchanged. Both
 #: files are absent until pinned, then present together with exactly these bytes (`-text`, so not
 #: LF-normalised); a re-pin updates them here.
 PINNED_RETRIEVAL_V2 = {
     "retrieval_report_v2.json": (
-        "ef0fd0fc346e2d51f64655be411ad735989c883ca6acc769b83128d9cecc152f"
+        "252084c740cba62b076de2cf1ac9d0b68b913f8465974b271d66fce38aba1cf2"
     ),
     "retrieval_report_v2.environment.json": (
-        "b8700f2ea24d930e4e481671dd3c85ce3717d6ffc06b6c0cf3636f95f051db6f"
+        "7c3b691b15e0d80ea74bc25ae84a78ef1f281301f435ade1918a2341080dfaff"
     ),
 }
 

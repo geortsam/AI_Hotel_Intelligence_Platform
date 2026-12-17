@@ -265,7 +265,7 @@ describe('editing the property', () => {
     const slug = screen.getByLabelText('Slug')
     expect(slug).toHaveValue('meridian-harbour')
     expect(slug).toBeDisabled()
-    expect(screen.getByText(/does not allow changing it/)).toBeInTheDocument()
+    expect(screen.getByText(/web addresses\. It cannot be changed\./)).toBeInTheDocument()
   })
 
   it('patches the hotel without the slug, sending only what changed', async () => {
@@ -554,7 +554,7 @@ describe('editing a room type', () => {
     const code = screen.getByLabelText('Code')
     expect(code).toHaveValue('DLX')
     expect(code).toHaveAttribute('readonly')
-    expect(screen.getByText(/not something the API allows/)).toBeInTheDocument()
+    expect(screen.getByText(/It cannot be changed once created/)).toBeInTheDocument()
   })
 
   it('patches without the code, sending only what changed', async () => {

@@ -200,7 +200,7 @@ export function CatalogueForm({
           />
           <span className={styles.hint}>
             {editing
-              ? 'The identity every property references. Changing it is not something the API allows.'
+              ? 'The code every property refers to. It cannot be changed once created.'
               : 'Unique across the whole installation. Stored upper-case.'}
           </span>
         </div>
@@ -243,7 +243,7 @@ export function CatalogueForm({
               }}
             />
             <span className={styles.hint}>
-              Free text used to group amenities for display. The API does not filter by it.
+              Free text used to group amenities for display.
             </span>
           </div>
         ) : null}

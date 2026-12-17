@@ -26,7 +26,11 @@ from app.api.preconditions import STALE_UPDATE_RESPONSE, IfMatch
 from app.models.enums import HotelRole
 from app.schemas.booking import (
     BookingCreate,
+    BookingListQuery,
     BookingResponse,
+    BookingSort,
+    BookingSourceLiteral,
+    BookingStatusLiteral,
     BookingUpdate,
     StayDeparture,
     StayDeparturePreview,
@@ -67,12 +71,14 @@ SALE_CONFLICT_RESPONSE: dict[int | str, dict[str, Any]] = {
     }
 }
 #: A status change can also be refused for checking a guest out before the planned
-#: check-out: that is an early departure, recorded on its own route (Issue H2).
+#: check-out: that is an early departure, recorded on its own route (Issue H2). And for
+#: checking a guest in, or recording a no-show, before the arrival day (Stage MR).
 STATUS_CONFLICT_RESPONSE: dict[int | str, dict[str, Any]] = {
     status.HTTP_409_CONFLICT: {
         "model": ErrorResponse,
         "description": "A room is already booked for overlapping dates, a room or its room "
-        "type is inactive, the lifecycle does not permit the change, or a checked-in stay is "
+        "type is inactive, the lifecycle does not permit the change, a confirmed stay is "
+        "checked in or recorded as a no-show before its arrival day, or a checked-in stay is "
         "checked out before its planned check-out -- an early departure, recorded with "
         "POST .../stay/departure.",
     }
@@ -114,13 +120,51 @@ def create_booking(
 @router.get(
     "",
     response_model=Page[BookingResponse],
-    summary="List a hotel's bookings",
-    description="One page of bookings, most recent arrival date first.",
-    responses=NOT_FOUND_RESPONSE,
+    summary="List and search a hotel's bookings",
+    description="One page of bookings matching every filter given, most recent arrival date "
+    "first unless `sort` says otherwise. `q` matches the reference, the channel reference and "
+    "the guest's name or e-mail, case-insensitively. Date bounds are inclusive; `stay_from` and "
+    "`stay_to` select stays occupying any night in that range. The total counts every match.",
+    responses={
+        **NOT_FOUND_RESPONSE,
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {
+            "model": ErrorResponse,
+            "description": "A range's start is after its end, or a parameter is malformed.",
+        },
+    },
 )
 def list_bookings(
     hotel_public_id: HotelPath,
     service: BookingServiceDep,
+    q: Annotated[
+        str | None,
+        Query(
+            min_length=1,
+            max_length=100,
+            description="Search the reference, channel reference, guest name and e-mail.",
+        ),
+    ] = None,
+    booking_status: Annotated[
+        list[BookingStatusLiteral] | None,
+        Query(alias="status", description="Keep these statuses; repeat for several."),
+    ] = None,
+    source: Annotated[
+        list[BookingSourceLiteral] | None,
+        Query(description="Keep these sources; repeat for several."),
+    ] = None,
+    check_in_from: Annotated[dt.date | None, Query(description="Arrivals on or after.")] = None,
+    check_in_to: Annotated[dt.date | None, Query(description="Arrivals on or before.")] = None,
+    check_out_from: Annotated[dt.date | None, Query(description="Departures on or after.")] = None,
+    check_out_to: Annotated[dt.date | None, Query(description="Departures on or before.")] = None,
+    stay_from: Annotated[
+        dt.date | None, Query(description="Stays occupying a night on or after this date.")
+    ] = None,
+    stay_to: Annotated[
+        dt.date | None, Query(description="Stays occupying a night on or before this date.")
+    ] = None,
+    sort: Annotated[
+        BookingSort, Query(description="check_in_desc (default), check_in_asc or booked_desc.")
+    ] = "check_in_desc",
     page: int = Query(default=1, ge=1, description="1-based page number."),
     page_size: int = Query(
         default=DEFAULT_PAGE_SIZE,
@@ -130,7 +174,20 @@ def list_bookings(
     ),
 ) -> Page[BookingResponse]:
     """404 for an unknown hotel -- distinct from a known hotel with no bookings."""
-    return service.list(hotel_public_id, page=page, page_size=page_size)
+    text = q.strip() if q is not None else ""
+    query = BookingListQuery(
+        text=text or None,
+        statuses=tuple(dict.fromkeys(booking_status or ())),
+        sources=tuple(dict.fromkeys(source or ())),
+        check_in_from=check_in_from,
+        check_in_to=check_in_to,
+        check_out_from=check_out_from,
+        check_out_to=check_out_to,
+        stay_from=stay_from,
+        stay_to=stay_to,
+        sort=sort,
+    )
+    return service.list(hotel_public_id, page=page, page_size=page_size, query=query)
 
 
 @router.get(
@@ -183,6 +240,8 @@ def get_reconciliation(
     description="Status, occupancy, source and commercial fields only. Dates, guest, "
     "reference and room allocation are not editable here -- changing them is a re-pricing "
     "operation the deferred night-completeness trigger will not accept as a field edit. "
+    "Checking a confirmed booking in, or recording it as a no-show, before its arrival day "
+    "in the hotel's own calendar is refused with 409. "
     "Checking a checked_in booking out before its planned check-out is refused with 409: "
     "an early departure is recorded with POST .../stay/departure, which removes the nights "
     "not stayed. An optional If-Match carrying the booking's updated_at makes a field edit "

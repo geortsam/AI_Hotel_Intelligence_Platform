@@ -157,7 +157,7 @@ describe('the member list', () => {
     expect(within(table).getByText(TEST_USER.email)).toBeInTheDocument()
     expect(within(table).getByText('(you)')).toBeInTheDocument()
     expect(within(table).getByText('dana.reception@example.test')).toBeInTheDocument()
-    expect(screen.getByText('2 members. Counted by the server across every page.')).toBeInTheDocument()
+    expect(screen.getByText('2 members.')).toBeInTheDocument()
   })
 
   it('says the account is disabled, not the membership', async () => {
@@ -587,7 +587,9 @@ describe('your account', () => {
     expect(screen.queryByRole('button', { name: /edit (your )?account/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /delete (your )?account/i })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Full name')).not.toBeInTheDocument()
-    expect(screen.getByText(/no endpoint that changes them/)).toBeInTheDocument()
+    expect(
+      screen.getByText('Your name and email address cannot be changed here.'),
+    ).toBeInTheDocument()
   })
 
   it('offers no way to reset somebody else’s password', async () => {
@@ -802,6 +804,17 @@ describe('safety', () => {
     for (const label of ['Current password', 'New password', 'Confirm new password']) {
       expect(screen.getByLabelText(label)).toHaveAttribute('type', 'password')
     }
+  })
+
+  it('points a forgotten password to the reset on the sign-in screen', async () => {
+    renderPage()
+    await screen.findByText('Dana Reception')
+
+    // Stage MR added the reset by emailed link; this hint once said there was none.
+    expect(
+      screen.getByText(/A forgotten password can be reset from the sign-in screen\./),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/password-reset endpoint/)).not.toBeInTheDocument()
   })
 })
 

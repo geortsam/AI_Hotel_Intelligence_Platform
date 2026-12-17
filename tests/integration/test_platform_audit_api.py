@@ -35,9 +35,17 @@ from tests.integration.conftest import (
     grant_membership,
     grant_platform_admin,
     requires_postgres,
+    stand_after_every_stay,
 )
 
 pytestmark = requires_postgres
+
+
+@pytest.fixture(autouse=True)
+def arrivals_due(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The check-in here is on or after its stay's arrival day (Stage MR)."""
+    stand_after_every_stay(monkeypatch)
+
 
 URL = "/api/v1/platform/audit-events"
 

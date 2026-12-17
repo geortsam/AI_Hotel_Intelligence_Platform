@@ -1345,13 +1345,18 @@ def test_the_limiter_writes_no_database_state(limited: Limited, engine: Engine) 
 
 
 def test_no_table_records_rate_limiting(engine: Engine) -> None:
-    """Stage 4.5.3 added no schema. A counter table would be a migration, and there is none."""
+    """Stage 4.5.3 added no schema. A counter table would be a migration, and there is none.
+
+    ``room_type_daily_rates`` (Stage MR) matches ``%rate%`` but holds nightly room prices, not
+    request rates, so it alone is named and set aside; any other match still fails.
+    """
     with sessionmaker(bind=engine, future=True)() as session:
         matches = session.execute(
             sa.text(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema='public' "
                 "AND (table_name LIKE '%rate%' OR table_name LIKE '%limit%' "
-                "OR table_name LIKE '%attempt%' OR table_name LIKE '%lockout%')"
+                "OR table_name LIKE '%attempt%' OR table_name LIKE '%lockout%') "
+                "AND table_name <> 'room_type_daily_rates'"
             )
         ).all()
 

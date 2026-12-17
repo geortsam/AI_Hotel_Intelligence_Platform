@@ -3,60 +3,50 @@ import { Search, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/Button'
 import {
+  DATE_PRESETS,
   EMPTY_FILTERS,
   hasActiveFilters,
+  SORT_OPTIONS,
   type BookingFilterState,
+  type DatePreset,
   type StatusFilter,
 } from '@/features/bookings/filters'
 import { BOOKING_STATUSES, statusPresentation } from '@/features/bookings/vocabulary'
 import { formatCount } from '@/lib/format'
+import type { BookingSort } from '@/types/booking'
 
 import styles from './BookingFilters.module.css'
 
 export interface BookingFiltersProps {
   readonly value: BookingFilterState
   readonly onChange: (next: BookingFilterState) => void
-  /** How many rows the page holds, before filtering. */
-  readonly pageCount: number
-  /** How many survive the filters. */
-  readonly matchCount: number
-  /** Total across every page, from the backend. Used to state the filter's scope honestly. */
-  readonly totalCount: number
-  readonly disabled?: boolean
+  /** Every booking matching the filters, across all pages, as the server counted it. */
+  readonly matchCount: number | null
 }
 
 /**
- * The filter bar, and an explicit statement of what it can and cannot reach.
- *
- * **The scope line is not decoration.** These filters narrow the rows already fetched,
- * because the API offers no server-side filtering at all -- `page` and `page_size` are its
- * only query parameters. An operator who types a reference held on another page and is told
- * "no bookings" has been misled by the interface, so the bar says which bookings it is
- * looking at, every time, in the same place as the controls themselves.
+ * The booking search bar: free text, status, dates and order, all answered by the server.
  *
  * `role="search"` gives the region a landmark, and the live count means a screen-reader user
  * learns the result without hunting for the table.
  */
-export function BookingFilters({
-  value,
-  onChange,
-  pageCount,
-  matchCount,
-  totalCount,
-  disabled = false,
-}: BookingFiltersProps) {
+export function BookingFilters({ value, onChange, matchCount }: BookingFiltersProps) {
   const searchId = useId()
   const statusId = useId()
+  const datesId = useId()
+  const fromId = useId()
+  const toId = useId()
+  const sortId = useId()
   const active = hasActiveFilters(value)
 
   return (
     // `role="search"` rather than the <search> element: React 18's JSX typings do not
     // declare it, and the role is what actually creates the landmark.
-    <div role="search" className={styles.bar} aria-label="Filter bookings on this page">
+    <div role="search" className={styles.bar} aria-label="Search bookings">
       <div className={styles.controls}>
         <div className={styles.field}>
           <label className={styles.label} htmlFor={searchId}>
-            Search this page
+            Search
           </label>
           <div className={styles.searchWrap}>
             <Search className={styles.searchIcon} size={15} aria-hidden="true" />
@@ -65,9 +55,9 @@ export function BookingFilters({
               className={styles.input}
               type="search"
               inputMode="search"
-              placeholder="Reference, room or occupant"
+              placeholder="Guest, email or confirmation number"
               value={value.search}
-              disabled={disabled}
+              maxLength={100}
               onChange={(event) => {
                 onChange({ ...value, search: event.target.value })
               }}
@@ -83,7 +73,6 @@ export function BookingFilters({
             id={statusId}
             className={styles.select}
             value={value.status}
-            disabled={disabled}
             onChange={(event) => {
               onChange({ ...value, status: event.target.value as StatusFilter })
             }}
@@ -97,34 +86,104 @@ export function BookingFilters({
           </select>
         </div>
 
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor={datesId}>
+            Dates
+          </label>
+          <select
+            id={datesId}
+            className={styles.select}
+            value={value.dates}
+            onChange={(event) => {
+              onChange({ ...value, dates: event.target.value as DatePreset })
+            }}
+          >
+            {DATE_PRESETS.map((preset) => (
+              <option key={preset.value} value={preset.value}>
+                {preset.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {value.dates === 'custom' ? (
+          <>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor={fromId}>
+                From
+              </label>
+              <input
+                id={fromId}
+                className={styles.date}
+                type="date"
+                value={value.from}
+                onChange={(event) => {
+                  onChange({ ...value, from: event.target.value })
+                }}
+              />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor={toId}>
+                To
+              </label>
+              <input
+                id={toId}
+                className={styles.date}
+                type="date"
+                value={value.to}
+                onChange={(event) => {
+                  onChange({ ...value, to: event.target.value })
+                }}
+              />
+            </div>
+          </>
+        ) : null}
+
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor={sortId}>
+            Sort by
+          </label>
+          <select
+            id={sortId}
+            className={styles.select}
+            value={value.sort}
+            onChange={(event) => {
+              onChange({ ...value, sort: event.target.value as BookingSort })
+            }}
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {active ? (
           <Button
             className={styles.clear}
             variant="ghost"
             size="sm"
-            disabled={disabled}
             onClick={() => {
-              onChange(EMPTY_FILTERS)
+              onChange({ ...EMPTY_FILTERS, sort: value.sort })
             }}
           >
             <X size={14} aria-hidden="true" />
-            Clear
+            Clear filters
           </Button>
         ) : null}
       </div>
 
       {/*
-       * The scope statement. `role="status"` so a change in the count is announced rather
-       * than only shown, and `aria-live="polite"` so it waits for a pause instead of
-       * interrupting someone mid-word while they type.
+       * `role="status"` so a change in the count is announced rather than only shown, and
+       * `aria-live="polite"` so it waits for a pause instead of interrupting someone typing.
        */}
       <p className={styles.scope} role="status" aria-live="polite">
-        {active
-          ? `${formatCount(matchCount)} of ${formatCount(pageCount)} on this page match.`
-          : `Showing ${formatCount(pageCount)} of ${formatCount(totalCount)} bookings.`}{' '}
-        <span className={styles.scopeNote}>
-          Filters apply to this page only &mdash; the API provides no server-side search.
-        </span>
+        {matchCount === null
+          ? 'Searching…'
+          : active
+            ? `${formatCount(matchCount)} ${matchCount === 1 ? 'booking matches' : 'bookings match'}.`
+            : `${formatCount(matchCount)} ${matchCount === 1 ? 'booking' : 'bookings'} in total.`}
       </p>
     </div>
   )

@@ -1645,7 +1645,8 @@ def test_the_v1_application_is_unaffected_by_the_flag() -> None:
     # Stage 7.12 added the attention list, which involves no language model at all.
     # Issue H2 added the early departure path, which involves none either.
     # R1.1 added the cookie session's three routes, reaching no model: 65 / 101 -> 68 / 104.
-    assert len(off["paths"]) == 68
+    # Stage MR added the rate calendar (3) and the password reset (2): 68 / 104 -> 73 / 109.
+    assert len(off["paths"]) == 73
 
 
 # ======================================================================================
@@ -1747,12 +1748,16 @@ TRANSPORT_MODULES = (
     "ollama",
 )
 
-#: The single exemption: the local Ollama adapter, which has no SDK and must make its own HTTP
-#: call -- and may import exactly `urllib.request` for it, nothing else on the list. Its own
-#: rules (loopback-only URL, no proxy, no redirect, no credential) are tested in
-#: `tests/backend/test_ollama_provider.py`.
-PERMITTED_TRANSPORT_MODULE = "app/llm/providers/ollama_provider.py"
-PERMITTED_TRANSPORT_IMPORTS = frozenset({"urllib.request"})
+#: The exemptions, by module: the adapters that have no SDK and must make their own HTTP call --
+#: each may import exactly `urllib.request` for it, nothing else on the list. Their own rules are
+#: tested beside them: the local Ollama adapter's (loopback-only URL, no proxy, no redirect, no
+#: credential) in `tests/backend/test_ollama_provider.py`, and the OpenRouter adapter's (Stage
+#: MR: one fixed https endpoint, no proxy, no redirect, the key only in the Authorization
+#: header) in `tests/backend/test_openrouter_provider.py`.
+PERMITTED_TRANSPORT_IMPORTS: dict[str, frozenset[str]] = {
+    "app/llm/providers/ollama_provider.py": frozenset({"urllib.request"}),
+    "app/llm/providers/openrouter_provider.py": frozenset({"urllib.request"}),
+}
 
 
 def imported_names(path: Path) -> set[str]:
@@ -1791,12 +1796,12 @@ def test_the_llm_package_reaches_no_database_and_no_transport(forbidden: str) ->
 
     Transport modules too: transport belongs to a vendor SDK inside its adapter, and a
     hand-rolled HTTP call anywhere else in this package would be a second, unguarded provider
-    path. The one exception -- `urllib.request` in the Ollama adapter -- is granted by name.
+    path. The exceptions -- `urllib.request` in the Ollama and OpenRouter adapters -- are
+    granted by name.
     """
     for path in python_files_under(LLM_PACKAGE):
         relative = path.relative_to(APP.parent).as_posix()
-        exempt = relative == PERMITTED_TRANSPORT_MODULE and forbidden in PERMITTED_TRANSPORT_IMPORTS
-        if exempt:
+        if forbidden in PERMITTED_TRANSPORT_IMPORTS.get(relative, frozenset()):
             continue
         for imported in imported_names(path):
             assert not (imported == forbidden or imported.startswith(f"{forbidden}.")), (
@@ -1805,14 +1810,15 @@ def test_the_llm_package_reaches_no_database_and_no_transport(forbidden: str) ->
 
 
 def test_the_transport_exemption_is_one_module_one_import_and_actually_used() -> None:
-    """Every transport import in `app.llm`, file by file: exactly the exemption, no more."""
+    """Every transport import in `app.llm`, file by file: exactly the exemptions, no more --
+    each named module, each its one import, and each actually used."""
     found = {
         path.relative_to(APP.parent).as_posix(): transport_imports(path)
         for path in python_files_under(LLM_PACKAGE)
     }
 
     assert {name: used for name, used in found.items() if used} == {
-        PERMITTED_TRANSPORT_MODULE: set(PERMITTED_TRANSPORT_IMPORTS)
+        module: set(imports) for module, imports in PERMITTED_TRANSPORT_IMPORTS.items()
     }
 
 

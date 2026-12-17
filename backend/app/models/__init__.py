@@ -21,9 +21,11 @@ from app.models.knowledge import HotelDocument, HotelDocumentChunk
 from app.models.llm_invocation import LlmInvocation
 from app.models.membership import UserHotel
 from app.models.metrics import DailyHotelMetric
+from app.models.password_reset import PasswordResetToken
 from app.models.payment import Payment
 from app.models.platform import PlatformAdmin
 from app.models.prediction import DemandPrediction
+from app.models.rate import RoomTypeDailyRate
 from app.models.review import Review
 from app.models.room import Amenity, Room, RoomType, RoomTypeAmenity
 from app.models.user import User
@@ -49,6 +51,7 @@ __all__ = [
     "HotelDocument",
     "HotelDocumentChunk",
     "LlmInvocation",
+    "PasswordResetToken",
     "Payment",
     "PlatformAdmin",
     "Revenue",
@@ -57,6 +60,7 @@ __all__ = [
     "Room",
     "RoomType",
     "RoomTypeAmenity",
+    "RoomTypeDailyRate",
     "User",
     "UserHotel",
 ]

@@ -17,11 +17,12 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy import delete as sql_delete
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.guest import Guest
+from app.repositories.booking import like_pattern
 
 
 class GuestRepository:
@@ -48,17 +49,37 @@ class GuestRepository:
             select(Guest).where(Guest.hotel_id == hotel_id, Guest.public_id == public_id)
         ).one_or_none()
 
-    def count_for_hotel(self, hotel_id: int) -> int:
-        """Total guests at one hotel, for the pagination envelope."""
+    @staticmethod
+    def _matching(text: str | None) -> list[ColumnElement[bool]]:
+        """Case-insensitive *contains* over the name, the full name, e-mail and phone."""
+        if not text:
+            return []
+        pattern = like_pattern(text)
+        return [
+            or_(
+                Guest.first_name.ilike(pattern, escape="\\"),
+                Guest.last_name.ilike(pattern, escape="\\"),
+                (Guest.first_name + " " + Guest.last_name).ilike(pattern, escape="\\"),
+                Guest.email.ilike(pattern, escape="\\"),
+                Guest.phone.ilike(pattern, escape="\\"),
+            )
+        ]
+
+    def count_for_hotel(self, hotel_id: int, *, text: str | None = None) -> int:
+        """Total guests at one hotel matching ``text``, for the pagination envelope."""
         return (
             self._session.scalar(
-                select(func.count()).select_from(Guest).where(Guest.hotel_id == hotel_id)
+                select(func.count())
+                .select_from(Guest)
+                .where(Guest.hotel_id == hotel_id, *self._matching(text))
             )
             or 0
         )
 
-    def list_page_for_hotel(self, hotel_id: int, *, limit: int, offset: int) -> list[Guest]:
-        """One page of a hotel's guests in a stable order.
+    def list_page_for_hotel(
+        self, hotel_id: int, *, limit: int, offset: int, text: str | None = None
+    ) -> list[Guest]:
+        """One page of a hotel's guests matching ``text``, in a stable order.
 
         Ordered by surname, then forename, then the internal id. Neither name is unique --
         two guests may share both -- so the id tiebreaker is what makes paging stable. It is
@@ -67,7 +88,7 @@ class GuestRepository:
         return list(
             self._session.scalars(
                 select(Guest)
-                .where(Guest.hotel_id == hotel_id)
+                .where(Guest.hotel_id == hotel_id, *self._matching(text))
                 .order_by(Guest.last_name.asc(), Guest.first_name.asc(), Guest.id.asc())
                 .limit(limit)
                 .offset(offset)

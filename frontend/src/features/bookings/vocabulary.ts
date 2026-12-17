@@ -95,7 +95,7 @@ export function statusPresentation(status: BookingStatus): StatusPresentation {
       label: status,
       tone: 'neutral' as BadgeTone,
       icon: CalendarClock,
-      description: `Status reported by the server as "${status}"`,
+      description: `Unrecognised status "${status}"`,
     }
   )
 }

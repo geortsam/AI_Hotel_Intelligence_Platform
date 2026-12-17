@@ -96,8 +96,8 @@ export function RefundForm({ parent, timeZone, onSubmit, onCancel, busy, onDirty
             {formatDateTime(parent.created_at, timeZone)}?
           </p>
           <p className={styles.confirmNote}>
-            The server decides whether this much is still refundable and will refuse if it is
-            not. Recording a refund writes it to the ledger; this platform moves no money.
+            A refund larger than what is still refundable on this charge is refused. Recording
+            a refund writes it to the ledger; this platform moves no money.
           </p>
           <div className={styles.actions}>
             <Button
@@ -167,8 +167,8 @@ export function RefundForm({ parent, timeZone, onSubmit, onCancel, busy, onDirty
             }}
           />
           <span className={styles.hint}>
-            How much of this charge is still refundable is decided by the server when the
-            refund is posted. It is not shown here because no endpoint reports it.
+            A refund cannot exceed what is still refundable on this charge; that is checked
+            when the refund is recorded.
           </span>
         </div>
 

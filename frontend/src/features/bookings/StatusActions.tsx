@@ -15,6 +15,11 @@ export interface StatusActionsProps {
   readonly busy: boolean
   /** The operation actually running, so the pressed control can say what it is doing. */
   readonly runningTarget: BookingStatus | null
+  /**
+   * Moves the lifecycle allows but the calendar does not yet (Stage MR): offered, disabled,
+   * and said why, so the desk sees what will be possible and when rather than a 409.
+   */
+  readonly notYet?: { readonly targets: readonly BookingStatus[]; readonly reason: string }
 }
 
 /**
@@ -48,12 +53,20 @@ export interface StatusActionsProps {
  * The cancellation reason is optional, because the API makes it optional. It is offered only
  * for cancellation, since that is the only status the field means anything for.
  */
-export function StatusActions({ current, onChange, busy, runningTarget }: StatusActionsProps) {
+export function StatusActions({
+  current,
+  onChange,
+  busy,
+  runningTarget,
+  notYet,
+}: StatusActionsProps) {
   const [confirming, setConfirming] = useState<BookingStatus | null>(null)
   const [reason, setReason] = useState('')
   const reasonId = useId()
+  const notYetId = useId()
 
   const targets = nextStatuses(current)
+  const held = (target: BookingStatus) => notYet?.targets.includes(target) ?? false
 
   // A status change from elsewhere -- the server's answer -- retires any open question.
   useEffect(() => {
@@ -163,13 +176,15 @@ export function StatusActions({ current, onChange, busy, runningTarget }: Status
         {targets.map((target) => {
           const presentation = statusPresentation(target)
           const destructive = isDestructive(target)
+          const waiting = held(target)
           const Icon = presentation.icon
           return (
             <Button
               key={target}
               variant={destructive ? 'secondary' : 'primary'}
               size="sm"
-              disabled={busy}
+              disabled={busy || waiting}
+              aria-describedby={waiting ? notYetId : undefined}
               onClick={() => {
                 if (destructive) {
                   setConfirming(target)
@@ -193,6 +208,12 @@ export function StatusActions({ current, onChange, busy, runningTarget }: Status
           )
         })}
       </div>
+
+      {notYet !== undefined && targets.some(held) ? (
+        <p id={notYetId} className={styles.notYet}>
+          {notYet.reason}
+        </p>
+      ) : null}
     </div>
   )
 }

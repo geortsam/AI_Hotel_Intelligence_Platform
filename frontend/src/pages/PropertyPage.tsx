@@ -256,7 +256,7 @@ export function PropertyPage() {
     <Frame>
       {admin.saved ? (
         <p className={styles.success} role="status">
-          {admin.saved} The records below are the server&rsquo;s own copy.
+          {admin.saved} The records below are up to date.
         </p>
       ) : null}
 
@@ -524,8 +524,7 @@ export function PropertyPage() {
         ) : (
           <>
             <p className={styles.count} role="status">
-              {formatCount(admin.total)} room {admin.total === 1 ? 'type' : 'types'}. Counted by
-              the server across every page.
+              {formatCount(admin.total)} room {admin.total === 1 ? 'type' : 'types'}.
             </p>
             <RoomTypeList
               types={admin.types}

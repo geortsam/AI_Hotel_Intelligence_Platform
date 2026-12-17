@@ -139,3 +139,28 @@ export function groupDecimalDigits(value: string): string {
   const [, sign = '', whole = '', fraction = ''] = match
   return `${sign}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}${fraction}`
 }
+
+/**
+ * The exact sum of money strings, as a money string with two decimals (Stage MR).
+ *
+ * Added in whole cents as `BigInt`, so `'0.10'` and `'0.20'` make `'0.30'` and never
+ * `0.30000000000000004`. For display only -- what a booking costs is the server's to say, and
+ * it answers with the total it charged. Throws `RangeError` for anything that is not a money
+ * string with at most two decimal places.
+ */
+export function sumMoneyStrings(values: readonly string[]): string {
+  let cents = 0n
+  for (const value of values) {
+    const match = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(value.trim())
+    if (match === null) {
+      throw new RangeError(`not a money string: ${value}`)
+    }
+    const [, sign, whole = '0', fraction = ''] = match
+    const amount = BigInt(whole) * 100n + BigInt(`${fraction}00`.slice(0, 2))
+    cents += sign === '-' ? -amount : amount
+  }
+  const negative = cents < 0n
+  const absolute = negative ? -cents : cents
+  const fraction = (absolute % 100n).toString().padStart(2, '0')
+  return `${negative ? '-' : ''}${(absolute / 100n).toString()}.${fraction}`
+}

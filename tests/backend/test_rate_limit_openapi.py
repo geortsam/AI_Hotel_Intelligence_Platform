@@ -24,6 +24,7 @@ from tests.backend.test_authorization_surface import discover
 LIMITERS: dict[str, Callable[..., Any]] = {
     "login_rate_limit": deps.login_rate_limit,
     "change_password_rate_limit": deps.change_password_rate_limit,
+    "password_reset_rate_limit": deps.password_reset_rate_limit,
     "knowledge_read_rate_limit": deps.knowledge_read_rate_limit,
     "knowledge_write_rate_limit": deps.knowledge_write_rate_limit,
     "copilot_budget": deps.copilot_budget,
@@ -37,6 +38,10 @@ EXPECTED: dict[tuple[str, str], set[str]] = {
     # R1.1. The cookie sign-in shares the login's budget: one brute-force surface, one limit.
     ("POST", "/api/v1/auth/session"): {"login_rate_limit"},
     ("POST", "/api/v1/auth/change-password"): {"change_password_rate_limit"},
+    # Stage MR. Asking for a reset link sends an email; using one sets a password. One bucket
+    # for both, per client address.
+    ("POST", "/api/v1/auth/password-reset"): {"password_reset_rate_limit"},
+    ("POST", "/api/v1/auth/password-reset/confirm"): {"password_reset_rate_limit"},
     ("GET", f"{H}/documents"): {"knowledge_read_rate_limit"},
     ("GET", f"{H}/documents/{{document_public_id}}"): {"knowledge_read_rate_limit"},
     ("GET", f"{H}/knowledge/search"): {"knowledge_read_rate_limit"},

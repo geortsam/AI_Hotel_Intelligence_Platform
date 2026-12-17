@@ -233,7 +233,7 @@ export function CopilotPage() {
               icon={BotOff}
               tone="status"
               title="The copilot is switched off in this deployment"
-              detail="The server reports that its language model is not enabled, so questions cannot be sent. Your stored conversations can still be read and deleted."
+              detail="No language model is enabled, so questions cannot be sent. Your stored conversations can still be read and deleted."
             />
             <QuestionForm busy={busy} unavailable submitLabel={submitLabel} onAsk={askIfOffered} />
           </>
@@ -245,8 +245,8 @@ export function CopilotPage() {
               </p>
             ) : capability === 'unknown' ? (
               <p className={styles.note} role="status">
-                Could not confirm whether the copilot is switched on. If it is not, the server will
-                refuse the question.
+                Could not confirm whether the copilot is switched on. If it is not, the question
+                will be refused.
               </p>
             ) : null}
             <div className={styles.disclosure} role="note" aria-label="What happens to your question">

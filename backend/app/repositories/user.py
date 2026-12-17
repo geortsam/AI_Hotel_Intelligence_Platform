@@ -45,6 +45,10 @@ class UserRepository:
         """
         return self._session.scalars(select(User).where(User.email == email)).one_or_none()
 
+    def get_by_id(self, user_id: int) -> User | None:
+        """Resolve an account from a row that names it internally -- a password-reset link."""
+        return self._session.get(User, user_id)
+
     def get_by_public_id(self, public_id: uuid.UUID) -> User | None:
         """Resolve the subject of a token.
 

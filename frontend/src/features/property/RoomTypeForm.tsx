@@ -252,7 +252,7 @@ export function RoomTypeForm({
           />
           <span className={styles.hint}>
             {editing
-              ? 'Part of every room’s address. Changing it is not something the API allows.'
+              ? 'Part of every room’s address. It cannot be changed once created.'
               : 'Unique within this property. Stored upper-case.'}
           </span>
         </div>
