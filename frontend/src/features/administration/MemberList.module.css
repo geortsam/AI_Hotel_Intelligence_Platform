@@ -164,7 +164,7 @@
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-color: var(--color-focus);
-  box-shadow: var(--shadow-field), var(--glow-focus);
+  box-shadow: var(--shadow-field);
 }
 
 .select:disabled {

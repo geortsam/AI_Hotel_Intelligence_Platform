@@ -50,27 +50,16 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-sm);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .formPanel {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-}
 
 .searching {
   padding: var(--space-4);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-sm);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .searching {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-}
+

@@ -63,7 +63,7 @@
 .size:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
-  box-shadow: var(--shadow-field), var(--glow-focus);
+  box-shadow: var(--shadow-field);
 }
 
 /* On a phone the summary and the controls each take a full row rather than colliding. */

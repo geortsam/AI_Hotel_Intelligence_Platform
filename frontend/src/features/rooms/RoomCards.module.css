@@ -23,36 +23,21 @@
   /* The status rail (UI-8), repeating the card's status badge. */
   box-shadow:
     inset 3px 0 0 var(--rail, transparent),
-    var(--shadow-glass);
+    var(--shadow-sm);
   transition:
-    transform var(--duration-glide) var(--ease-glide),
-    border-color var(--duration-glide) var(--ease-glide),
-    box-shadow var(--duration-glide) var(--ease-glide);
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .card {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-}
-
-/* A listing card lifts toward the pointer (2026-12-07): up 6px, its edge lit cyan, a cyan
- * underglow beneath. Only where something can hover, and without the movement when reduced
- * motion is asked for. */
+/* The card under the pointer comes forward, as a hovered table row tints (2026-12-18): its edge
+ * darkens a step and its shadow deepens, the rail kept. Nothing moves. Only where something can
+ * hover. */
 @media (hover: hover) {
   .card:hover {
-    transform: translateY(-6px);
-    border-color: var(--color-border-lit);
+    border-color: var(--color-border-hover);
     box-shadow:
       inset 3px 0 0 var(--rail, transparent),
-      var(--shadow-lift);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card:hover {
-    transform: none;
+      var(--shadow-md);
   }
 }
 
@@ -116,7 +101,7 @@
 }
 
 .link {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   text-decoration: none;
 }
 

@@ -44,8 +44,6 @@
   color: var(--color-text-muted);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -57,7 +55,7 @@
 /* A refund is set apart by a tinted rail as well as by its word and icon -- reinforcement,
  * never the only signal. */
 .refundRow {
-  background: rgba(255, 255, 255, 0.015);
+  background: var(--color-surface-raised);
 }
 
 .refundRow th {
@@ -95,7 +93,6 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  font-family: var(--font-mono);
 }
 
 /* `.table th, .table td` set `text-align: left` and outrank a bare class, so without this
@@ -205,8 +202,6 @@
 .cardFacts dt {
   font-size: var(--text-xs);
   color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
 }
 
 .cardFacts dd {

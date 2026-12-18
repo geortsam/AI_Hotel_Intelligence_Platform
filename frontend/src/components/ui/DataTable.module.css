@@ -19,15 +19,8 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  /* Smoked glass, lit from above (2026-12-07). The sticky head stays solid. */
-  box-shadow: var(--shadow-glass);
-}
-
-@supports (backdrop-filter: blur(1px)) {
-  .scroll {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
+  /* A panel at rest, like every other (2026-12-18). */
+  box-shadow: var(--shadow-sm);
 }
 
 .table {
@@ -71,9 +64,7 @@
   background: var(--color-surface-raised);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 
@@ -92,7 +83,7 @@
 }
 
 .link {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -126,10 +117,10 @@
   gap: var(--space-2);
 }
 
-/* Figures, prices and dates in monospace (2026-12-07), so a column of them reads as one. */
+/* Figures, prices and dates in the interface face with tabular numerals, so a column of them
+ * lines up digit for digit (2026-12-18; they were monospace from 2026-12-07). */
 .numeric {
   text-align: right;
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -151,7 +142,6 @@
 
 .timestamp {
   color: var(--color-text-muted);
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -175,34 +165,19 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-sm);
   transition:
-    transform var(--duration-glide) var(--ease-glide),
-    border-color var(--duration-glide) var(--ease-glide),
-    box-shadow var(--duration-glide) var(--ease-glide);
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .card {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-}
-
-/* A listing card lifts toward the pointer (2026-12-07): up 6px, its edge lit cyan, a cyan
- * underglow beneath. Only where something can hover, and without the movement when reduced
- * motion is asked for. */
+/* The card under the pointer comes forward, as a hovered table row tints (2026-12-18): its edge
+ * darkens a step and its shadow deepens. Nothing moves. Only where something can hover -- on a
+ * touch screen a hover state sticks after the tap. */
 @media (hover: hover) {
   .card:hover {
-    transform: translateY(-6px);
-    border-color: var(--color-border-lit);
-    box-shadow: var(--shadow-lift);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card:hover {
-    transform: none;
+    border-color: var(--color-border-hover);
+    box-shadow: var(--shadow-md);
   }
 }
 

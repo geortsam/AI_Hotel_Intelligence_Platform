@@ -6,7 +6,9 @@
 > needed. Each stage below links its commits; the CI runs are in
 > [roadmap-v2.0-execution.md](roadmap-v2.0-execution.md) §4. Current screenshots are in
 > [`screenshots/`](screenshots/), embedded in the [README](../README.md#screenshots). Restyled as
-> "Obsidian & bioluminescence" on 2026-12-07 (§7).
+> "Obsidian & bioluminescence" on 2026-12-07 (§7), then given a light and a dark theme on
+> 2026-12-18 (§8), which replaced §7's look. §1 and §6 describe the redesign as it was built; §2
+> gives the tokens as they are now.
 
 ## 1. Direction
 
@@ -18,19 +20,21 @@ headline figures. Motion is short and quiet, and stops entirely under reduced mo
 ## 2. Tokens — `frontend/src/styles/tokens.css`
 
 Every colour, size and duration is a custom property. That file is the only place a raw colour or
-length may appear. Contrast against the background, the surface and the raised surface is recorded
-beside each text colour, as measured in the browser.
+length may appear. It holds two themes: the light one in `:root`, and the dark one in
+`:root[data-theme='dark']`, which sets every colour, chart colour and shadow again and nothing else
+(§8). Beside each text colour is its contrast on the page, the panel, the raised panel and the
+hovered panel; `styles/themes.node.test.ts` recomputes every pairing from the file, in both themes.
 
 | Group | Values |
 |---|---|
-| Surfaces | `--color-bg` `#07080b`, `--color-surface` `#0e1118`, `--color-surface-raised` `#151a24`; the hairline border white at 8%, the strong border `#63738b` (the plan's `#5a6a82` failed 3:1 on the raised surface). UI-1's navy was `#0b0f17` / `#111723` / `#172031`, hairline `#1f2a3c` (§7) |
-| Glass and light | `--glass-bg`, `--glass-blur`, `--shadow-glass`, `--shadow-float`, `--shadow-lift`, `--color-border-lit`, `--color-field`, `--shadow-field`, `--glow-focus`, `--bevel-primary`, `--glow-primary`, `--wash-hover`, `--line-hover`, `--ambient-glow` (§7) |
-| Text | `--color-text` `#e8ecf1` (16.9:1 on bg), `--color-text-muted` `#9aa7b8` (8.2:1) |
-| Action and brand | `--color-primary` `#38bdf8` (cyan, carrying ink `--color-on-primary`), `--color-accent` `#f59e0b` (amber), `--color-focus` `#38bdf8`. UI-1 had blue `#3b63f3`, brass `#c8a24a` and focus `#7aa5ff` (§7) |
-| Charts | `--chart-1`…`6` (blue, teal, brass, violet, coral, slate); `--chart-grid`, `--chart-axis`; `--chart-forecast` and `--chart-band` (primary at 18%) for forecasts and their interval |
+| Surfaces | Light: `--color-bg` `#f5f6f8`, `--color-surface` `#ffffff`, `--color-surface-raised` `#f6f7f9`, `--color-surface-hover` `#eef0f3`. Dark: `#111418`, `#181c22`, `#1f242b`, `#262c34`. Fields `--color-field` and segmented controls `--color-control` have their own fills. The hairline `--color-border` (`#e3e6ea` / `#2a3038`), the hovered edge `--color-border-hover`, and the strong border `--color-border-strong` (`#7c8592` / `#727b89`), at 3:1 or more on every ground (§8). Earlier grounds: UI-1's navy `#0b0f17` / `#111723` / `#172031`; §7's obsidian `#07080b` / `#0e1118` / `#151a24` |
+| Shadows | `--shadow-xs`, `--shadow-sm`, `--shadow-md`, `--shadow-lg`: each a tight contact shadow under a soft ambient one, deeper in the dark theme (§8). §7's glass, glow, bevel, wash and lift tokens are gone |
+| Text | Light: `--color-text` `#161a21` (15.3:1 or more on every ground), `--color-text-muted` `#4f5866` (6.3:1), `--color-text-subtle` `#636c7a` (4.7:1). Dark: `#e8ebef` (11.8:1), `#a6aeba` (6.3:1), `#8b94a1` (4.6:1) |
+| Action and brand | `--color-primary` `#1f5bd1` light, `#2563eb` dark, both carrying white (`--color-on-primary`); links `--color-primary-text` `#1f5bd1` / `#7ea6ff`; focus `--color-focus` the same; the brass accent `--color-accent` `#b8892f` / `#d0ab5c`, carrying ink (`--color-on-accent`, 5.5:1 / 8.5:1). §7 had cyan `#38bdf8` and amber `#f59e0b`; UI-1 blue `#3b63f3` and brass `#c8a24a` |
+| Charts | `--chart-1`…`6` (blue, teal, brass, violet, coral, slate), set per theme at 3:1 or more on a panel; `--chart-grid`, `--chart-axis`; `--chart-forecast` and `--chart-band` for forecasts and their interval |
 | Type scale | 12 / 13 / 14 / 16 / 20 / 24 / 30 / 36px (`--text-xs` … `--text-4xl`) |
-| Shape | radius 4 / 8 / 12px |
-| Motion | durations 80 / 120 / 180 / 280 / 400ms; easings standard, enter, exit; the glide, 350ms on `cubic-bezier(0.16, 1, 0.3, 1)`, for hover (§7) |
+| Shape | radius 4 / 6 / 8px (§8; 4 / 8 / 12px before) |
+| Motion | durations 80 / 120 / 180 / 280 / 400ms; easings standard, enter, exit. A hover is a 120ms change of colour, edge and shadow (§8; §7's 350ms glide is gone) |
 | Layout | sidebar 248px, header 56px, content up to 1440px |
 
 ## 3. Typography and fonts
@@ -116,6 +120,8 @@ accessibility automation (A4) and the responsive-audit regression test (A9) are 
 
 ## 7. "Obsidian & bioluminescence" restyle (2026-12-07)
 
+> **Superseded on 2026-12-18 by §8.** Kept as the record of what this pass did.
+
 The owner asked for a sleeker, more luminous look on top of the same console. Styling only: no
 component, prop, route, state, API call or handler changed, and no layout rule the responsive audit
 holds was touched.
@@ -154,3 +160,63 @@ and glass; the ratios are beside each token in `tokens.css`, and all are at leas
 
 The twelve README screenshots in [`screenshots/`](screenshots/) were recaptured after this pass, at
 1440px against the synthetic demo dataset, the same dataset as before. The analytics page is a full-page capture.
+
+## 8. Light and dark themes (2026-12-18)
+
+The owner asked for a more professional, sharper look -- real shadows and hovers, nothing
+futuristic, minimal and clean -- and for a light and a dark theme. Styling and the theme switch
+only: no route, API call, form, state or data changed. The markup changes are the switch in the
+header and the start-up script in `index.html`; no layout rule the responsive audit holds was
+touched.
+
+- **Two themes.** Light is the default; the dark theme sets every colour, chart colour and
+  shadow again, and nothing else (§2). The browser's own controls and scrollbars follow the
+  theme: `color-scheme` draws date pickers and selects in it, and the scrollbar thumb is the
+  strong border's colour.
+- **Who decides.** The system's preference (`prefers-color-scheme`) until the user presses the
+  switch in the header, named for what it does ("Switch to dark theme"). A choice is remembered
+  in `localStorage` (`hotel-intel.theme`) only while it differs from the system's, so choosing
+  the system's own theme goes back to following it. Another open tab follows a choice at once;
+  where storage is blocked, a choice lasts for the page. The rule is `src/lib/theme.ts`'s.
+- **No flash.** `public/theme-init.js` sets `data-theme` on `<html>` before the first paint: a
+  classic, blocking script in `<head>`, external because the content security policy runs only
+  same-origin scripts. nginx serves it `no-cache`, with the same security headers as every other
+  response, so a deployment cannot leave an old copy running. During a switch, transitions are
+  off for one frame, so no eased colour trails the rest of the page.
+- **Solid panels, real shadows.** Panels are opaque, with a 1px hairline edge. Depth comes from
+  two-layer shadows (`--shadow-xs` to `--shadow-lg`), a tight contact shadow under a soft
+  ambient one. §7's glass, glows, canvas gradient and floating filter bars are gone: a filter
+  bar is a panel, like the list it filters.
+- **Hovers that move nothing.** A hover changes colour, edge and shadow; nothing lifts, scales or
+  shifts. A listing card darkens its edge and deepens its shadow, only where the pointer can
+  hover. A primary button steps to its hover colour and gains a shadow; a secondary one tints
+  and its border strengthens; a ghost one tints. Navigation links, tabs and segmented options
+  take the hovered panel colour with full-strength text, which reads in both themes: §7's white
+  text would vanish on a light panel.
+- **Segmented controls.** The chosen option is a control lifted onto a sunken track: its own
+  fill, a 3:1 ring and the control shadow, so the choice reads by shape and not by colour alone
+  (the dashboard period, the Financials journal, the Availability mode).
+- **Fields.** White in the light theme, recessed below the panel in the dark one; the border
+  strengthens on hover; a focused field keeps its outline beside its focus-coloured border.
+- **Type and shape.** No label is set in capitals or letter-spaced. Figures are back in Inter with
+  tabular numerals (§7's monospace figures reverted in 13 rules); booking references and tool
+  names keep the monospace face they had before §7. Corners are tighter: 4 / 6 / 8px.
+- **The brand.** The brass mark carries ink (5.5:1 light, 8.5:1 dark); the active navigation link
+  keeps its brass rail on the hovered panel colour. The sign-in screen's brand half is a plain
+  panel beside the sign-in card on the page ground.
+- **The header on a phone.** Below 640px it keeps the menu, the hotel picker, the theme switch and
+  sign-out; the section label goes, as the area title did in the polish pass. The sidebar's
+  section gap went from 24 to 20px, so the whole navigation fits a 900px-high window without
+  a scrollbar.
+
+**Measured.** Every text colour is at least 4.5:1 and every control boundary and chart mark at
+least 3:1 on the page, the panel, the raised panel and the hovered panel, in both themes, and so
+are the status badges on their tints and every fill with its own text colour.
+`styles/themes.node.test.ts` recomputes all of them from `tokens.css`, and also holds the solid
+panels, the still hovers, the sentence-case labels, the switch's frame without transitions, and
+the start-up script, run in a stand-in browser, with its cache header. `lib/theme.test.ts` holds
+the rule, and `ThemeToggle.test.tsx` the switch, with axe in both themes. Mutation stage TH: 33
+recorded mutations, each caught; OB's seven were re-pinned to the same safeguards as the themes
+keep them, and UI-P-M27 was re-anchored ([tests/README.md](../tests/README.md#mutation-checks)).
+
+**Screenshots.** The README screenshots in [`screenshots/`](screenshots/) still show §7's look.

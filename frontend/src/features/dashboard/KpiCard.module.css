@@ -42,8 +42,6 @@
 .label {
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
   color: var(--color-text-muted);
   /* <dt> inside a <dl>; the browser's default indent belongs to prose, not to a tile. */
   margin: 0;

@@ -120,7 +120,7 @@ code.
 | Document | What it covers | Status |
 |---|---|---|
 | [../frontend/README.md](../frontend/README.md) | Running and testing the SPA, its styling and breakpoints | Current |
-| [ui-redesign.md](ui-redesign.md) | The "Midnight concierge" redesign, UI-0 to UI-10, and the automated responsive audit | Current |
+| [ui-redesign.md](ui-redesign.md) | The "Midnight concierge" redesign, UI-0 to UI-10, the automated responsive audit, and the light and dark themes (§8) | Current |
 | [copilot-frontend.md](copilot-frontend.md) | Stage 7.13: the copilot screen | Current |
 | [Screenshots](../README.md#screenshots) | The twelve images in `screenshots/`, shown in the root README | Current |
 

@@ -464,6 +464,7 @@ RECORDED_PER_STAGE = {
     "DBI": 7,
     "OB": 7,
     "MR": 63,
+    "TH": 33,
 }
 
 

@@ -36,8 +36,6 @@
   color: var(--color-text-subtle);
   font-size: var(--text-xs);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .fact dd {

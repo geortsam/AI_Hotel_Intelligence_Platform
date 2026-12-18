@@ -76,15 +76,9 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-sm);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .panel {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-}
 
 .panelHeader {
   display: flex;
@@ -168,15 +162,9 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-sm);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .skeleton {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-}
 
 .success {
   margin: 0;
@@ -248,7 +236,7 @@
   margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   line-height: var(--leading-normal);
 }
 
@@ -318,13 +306,13 @@
   transition:
     color var(--duration-fast) var(--ease-standard),
     border-color var(--duration-base) var(--ease-standard),
-    background-color var(--duration-glide) var(--ease-glide);
+    background-color var(--duration-fast) var(--ease-standard);
 }
 
-/* The tab hover (2026-12-07): a white wash and white text above the underline. */
+/* The tab under the pointer tints and its label comes up to full ink, above the underline. */
 .tab:hover {
-  background: var(--wash-hover);
-  color: var(--color-text-inverse);
+  background: var(--color-surface-hover);
+  color: var(--color-text);
 }
 
 .tab:focus-visible {
@@ -357,8 +345,6 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .select {
@@ -378,7 +364,7 @@
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-color: var(--color-focus);
-  box-shadow: var(--shadow-field), var(--glow-focus);
+  box-shadow: var(--shadow-field);
 }
 
 .controls {
@@ -389,15 +375,9 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-sm);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .controls {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-}
 
 .control {
   display: flex;
@@ -411,8 +391,6 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .hint {

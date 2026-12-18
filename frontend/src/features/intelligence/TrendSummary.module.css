@@ -132,8 +132,8 @@
 }
 
 /* Tone repeats the word; it never replaces it. */
-.up { color: var(--color-success); }
-.down { color: var(--color-danger); }
+.up { color: var(--color-success-text); }
+.down { color: var(--color-danger-text); }
 .flat { color: var(--color-text); }
 .unknown { color: var(--color-text-muted); }
 

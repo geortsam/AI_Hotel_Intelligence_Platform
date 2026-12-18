@@ -18,7 +18,8 @@ import { describe, expect, it } from 'vitest'
  * * P3: an empty date input reads as a placeholder; the browser's own search-clear button is
  *   gone from the booking filters, which have their own "Clear";
  * * P4/P5: category codes and insight metric names are set in the interface face, not
- *   monospace.
+ *   monospace. (P5 also set the names in capitals; since the 2026-12-18 restyle every label is
+ *   in sentence case.)
  */
 
 const SRC = join(process.cwd(), 'src')
@@ -127,7 +128,6 @@ describe('the polish pass stylesheets (P1-P5)', () => {
   it('sets insight metric names as field labels in the interface face (P5)', () => {
     const name = rule(css('features', 'intelligence', 'InsightList.module.css'), '.metricName')
     expect(name).toContain('font-family: var(--font-sans);')
-    expect(name).toContain('text-transform: uppercase;')
     expect(name).not.toContain('mono')
   })
 })

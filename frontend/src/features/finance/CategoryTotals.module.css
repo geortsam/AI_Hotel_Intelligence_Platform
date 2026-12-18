@@ -32,8 +32,6 @@
   color: var(--color-text-muted);
   font-size: var(--text-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
@@ -50,7 +48,6 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  font-family: var(--font-mono);
 }
 
 /* `.table th, .table td` set `text-align: left` and outrank a bare class, so without this

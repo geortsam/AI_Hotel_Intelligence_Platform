@@ -34,8 +34,6 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
 }
 
 .input {
@@ -56,16 +54,17 @@
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-color: var(--color-focus);
-  box-shadow: var(--shadow-field), var(--glow-focus);
+  box-shadow: var(--shadow-field);
 }
 
 .input[aria-invalid='true'] {
   border-color: var(--color-danger);
 }
 
-/* The browser's own calendar glyph is dark-on-dark without this. */
+/* The browser draws its calendar glyph for the theme's `color-scheme` -- dark on the light
+ * theme, light on the dark one -- and this tones it down to the muted text. */
 .input::-webkit-calendar-picker-indicator {
-  filter: invert(0.7);
+  opacity: 0.7;
   cursor: pointer;
 }
 

@@ -20,15 +20,9 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-sm);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .verdict {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-}
 
 .yes {
   border-color: var(--color-success);
@@ -90,15 +84,9 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   min-width: 0;
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-sm);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .typeCard {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-}
 
 .typeHeader {
   display: flex;
@@ -151,8 +139,6 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   color: var(--color-text-muted);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
 }
 
 /* Room numbers wrap as chips: a long inventory stays readable and never scrolls sideways. */

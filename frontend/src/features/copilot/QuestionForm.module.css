@@ -8,8 +8,6 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
 }
 
 .textarea {
@@ -25,6 +23,13 @@
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   resize: vertical;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.textarea:hover:not(:disabled) {
+  border-color: var(--color-text-subtle);
 }
 
 .footer {
@@ -40,7 +45,7 @@
   color: var(--color-text-subtle);
 }
 
-/* The recessed field glows while focused (2026-12-07); base.css draws the outline. */
+/* A focused field turns its edge blue under the ring base.css draws. */
 .textarea:focus-visible {
-  box-shadow: var(--shadow-field), var(--glow-focus);
+  border-color: var(--color-focus);
 }
