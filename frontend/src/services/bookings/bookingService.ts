@@ -36,9 +36,7 @@ export const DEFAULT_PAGE_SIZE = 20
 /**
  * The largest page the API will serve, from the router's own `le=100`.
  *
- * Asking for more is a 422, so the UI offers no size above it. It matters more here than it
- * would elsewhere: with no server-side filtering, page size is the only lever on how much an
- * operator can look through at once.
+ * Asking for more is a 422, so the UI offers no size above it.
  */
 export const MAX_PAGE_SIZE = 100
 

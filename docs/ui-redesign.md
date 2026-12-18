@@ -219,4 +219,8 @@ the rule, and `ThemeToggle.test.tsx` the switch, with axe in both themes. Mutati
 recorded mutations, each caught; OB's seven were re-pinned to the same safeguards as the themes
 keep them, and UI-P-M27 was re-anchored ([tests/README.md](../tests/README.md#mutation-checks)).
 
-**Screenshots.** The README screenshots in [`screenshots/`](screenshots/) still show §7's look.
+**Screenshots.** The twelve README screenshots in [`screenshots/`](screenshots/) were recaptured
+in the light theme on 2026-12-18, at 1440px, from the production build against a freshly seeded
+synthetic dataset (`seed_demo.py --reference-date today`, the same counts as before). The
+analytics page is a full-page capture. The availability screenshot searches a one-night stay
+three days ahead: seeded as of today, tonight is nearly full, with one room free.

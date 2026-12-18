@@ -139,17 +139,18 @@ every screen and the evidence behind it, follow the scripted
 
 ## Screenshots
 
-Captured at 1440px from the running application — the real front end, API and PostgreSQL, no
-mock-ups — signed in as the seeded demo owner. The data is the **synthetic** demo dataset from
-`scripts/seed_demo.py --reference-date today` (two properties, 2,483 bookings, 669 reviews and a
-populated ledger); every name and address is generated (`@example.com`).
+Captured at 1440px in the light theme from the running application — the real front end, API and
+PostgreSQL, no mock-ups — signed in as the seeded demo owner. The data is the **synthetic** demo
+dataset from `scripts/seed_demo.py --reference-date today` (two properties, 2,483 bookings, 669
+reviews and a populated ledger); every name and address is generated (`@example.com`).
 
 ### Bookings
 
-![The bookings list: reference, occupant, stay, room, status, contracted total and booking channel](docs/screenshots/bookings.png)
+![The bookings list: reference and channel, guest, stay, room, status, contracted total and when it was booked](docs/screenshots/bookings.png)
 
-Arrivals, in-house stays and completed bookings, each with its channel and status. The page says
-plainly that its filters are client-side, because the API has no server-side search.
+Every reservation at the property, latest arrival first, each with its channel and status. The
+search and the status and date filters run on the server, so the total counts every match, not
+only the page on screen.
 
 ### Availability
 
