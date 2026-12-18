@@ -5,15 +5,9 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-sm);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .wrap {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-}
 
 .wrap:focus-visible {
   outline: 2px solid var(--color-focus);
@@ -84,8 +78,6 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
 }
 
 .date {

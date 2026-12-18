@@ -5,6 +5,7 @@ import { useAuth } from '@/session/AuthProvider'
 
 import { HotelContextChip } from './HotelContext'
 import styles from './Header.module.css'
+import { ThemeToggle } from './ThemeToggle'
 
 export interface HeaderProps {
   /** The current area's name, shown as the page title. */
@@ -61,6 +62,8 @@ export function Header({ title, breadcrumb, isSidebarOpen, onToggleSidebar }: He
 
       <div className={styles.actions}>
         <HotelContextChip />
+
+        <ThemeToggle />
 
         {user ? (
           <div className={styles.account}>

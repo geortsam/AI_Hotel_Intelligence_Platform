@@ -16,11 +16,19 @@ body {
   height: 100%;
 }
 
-/* The page: obsidian, lit by a faint cyan glow from the top edge that stays put while the
- * content scrolls (2026-12-07). The glow is what the glass panels blur. */
+/*
+ * Scrollbars in the theme's colours (2026-12-18): the thumb at the control boundary's 3:1, on a
+ * track that takes the ground beneath it. Inherited, so every scrolling region follows; it also
+ * retires the platform's arrowed bar, which sat in the sidebar like a foreign object.
+ */
+html {
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/* The page: one solid ground per theme (2026-12-18), under solid panels. */
 body {
   margin: 0;
-  background: var(--ambient-glow) fixed, var(--color-bg);
+  background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--text-base);
@@ -102,8 +110,8 @@ button {
 /*
  * Native selects, one chevron (UI-5). They stay native -- the platform's own list, keyboard
  * handling and phone picker -- and lose only the browser's arrow, which drew a different
- * glyph on every platform and a light one on Windows against the dark field. The chevron is
- * text-muted (#9aa7b8, the token's value: a data URI cannot read a custom property).
+ * glyph on every platform. The chevron is `--select-chevron`, drawn in each theme's muted
+ * text colour (a data URI cannot read a custom property, so tokens.css carries one per theme).
  *
  * Element-plus-attribute specificity is deliberate: it outranks the single-class
  * `background:` shorthand every feature module sets, which would otherwise reset the image.
@@ -113,7 +121,7 @@ button {
 select:not([multiple]):not([size]) {
   appearance: none;
   padding-right: 32px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aa7b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: var(--select-chevron);
   background-repeat: no-repeat;
   background-position: right 10px center;
   background-size: 16px 16px;
@@ -140,6 +148,17 @@ select:not([multiple]):not([size]) {
 ::view-transition-new(page) {
   animation-duration: var(--duration-instant);
   animation-timing-function: var(--ease-standard);
+}
+
+/*
+ * A theme switch repaints every colour in the same frame. Without this, the few elements that
+ * transition their colours on hover would trail the rest of the page by a beat.
+ * `lib/theme.ts` sets the attribute while it applies the switch.
+ */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
 }
 
 /*

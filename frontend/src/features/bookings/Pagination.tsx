@@ -45,10 +45,10 @@ export interface PaginationProps {
  * `pages` -- walking past the end is not an error, it is just an empty screen, and a control
  * that allows it is a control that wastes a request to show nothing.
  *
- * ## Why the page size matters more than usual here
+ * ## Why the sizes stop at 100
  *
- * With no server-side filtering, page size is the only lever an operator has on how much
- * they can look through at once. The options stop at 100 because the router's own
+ * The filters narrow the list on the server; the page size sets how much of the result an
+ * operator looks through at once. The options stop at 100 because the router's own
  * `le=100` makes anything larger a 422.
  *
  * Prev/next are real `<button>`s and are `disabled` at the ends rather than hidden, so the

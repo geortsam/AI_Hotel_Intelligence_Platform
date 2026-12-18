@@ -110,15 +110,9 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-sm);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .summarySkeleton {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-}
 
 .listSkeleton {
   display: grid;
@@ -132,12 +126,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-sm);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .formPanel {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-}
+

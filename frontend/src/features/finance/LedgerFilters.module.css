@@ -4,16 +4,10 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  /* The floating search bar (2026-12-07): lifted off the page, a faint cyan aura beneath. */
-  box-shadow: var(--shadow-float);
+  /* A panel at rest, like the list it filters. */
+  box-shadow: var(--shadow-sm);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .form {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-}
 
 .controls {
   display: flex;
@@ -38,8 +32,6 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   color: var(--color-text-muted);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
 }
 
 .input,
@@ -73,7 +65,7 @@
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-color: var(--color-focus);
-  box-shadow: var(--shadow-field), var(--glow-focus);
+  box-shadow: var(--shadow-field);
 }
 
 .input::placeholder {

@@ -44,11 +44,10 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
 }
 
-/* Recessed (2026-12-07): darker than the panel, shadowed along the top edge. */
+/* A field (2026-12-18): its own fill, a boundary of at least 3:1 and the control shadow. The
+ * pointer darkens the edge; focus turns it blue and draws the ring outside it. */
 .input,
 .select,
 .textarea {
@@ -63,8 +62,8 @@
   width: 100%;
   min-width: 0;
   transition:
-    border-color var(--duration-glide) var(--ease-glide),
-    box-shadow var(--duration-glide) var(--ease-glide);
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
 }
 
 .input,
@@ -92,21 +91,29 @@
   max-width: 8rem;
 }
 
+.input:hover:not(:disabled),
+.select:hover:not(:disabled),
+.textarea:hover:not(:disabled) {
+  border-color: var(--color-text-subtle);
+}
+
 .input:focus-visible,
 .select:focus-visible,
 .textarea:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-color: var(--color-focus);
-  box-shadow: var(--shadow-field), var(--glow-focus);
+  box-shadow: var(--shadow-field);
 }
 
 .input[aria-invalid='true'] {
   border-color: var(--color-danger);
 }
 
+/* The browser draws its calendar glyph for the theme's `color-scheme` -- dark on the light
+ * theme, light on the dark one -- and this tones it down to the muted text. */
 .input::-webkit-calendar-picker-indicator {
-  filter: invert(0.7);
+  opacity: 0.7;
   cursor: pointer;
 }
 

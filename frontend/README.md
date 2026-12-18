@@ -58,7 +58,7 @@ npm run preview    # serve the built dist/ locally
 ```
 src/
   components/
-    layout/     the application shell: AppShell, Sidebar, Header
+    layout/     the application shell: AppShell, Sidebar, Header, ThemeToggle
     ui/         reusable primitives: Button, Card, Badge, PageContainer,
                 SectionHeader, Skeleton; shared style modules (Form, DataTable,
                 Rail, VisuallyHidden)
@@ -66,7 +66,8 @@ src/
   config/       the only module that reads import.meta.env
   features/     one folder per area (bookings, finance, intelligence, ...): its
                 components, hooks, styles and tests
-  lib/          shared helpers: formatting, decimal arithmetic, useIsCompact
+  lib/          shared helpers: formatting, decimal arithmetic, useIsCompact, the
+                colour theme (theme.ts)
   pages/        route targets
   router/       route table, path constants, navigation structure
   services/     api/ is the transport (client, errors, preconditions); one folder per
@@ -76,6 +77,8 @@ src/
                 defaults)
   test/         vitest setup
   types/        shared API envelope types, mirroring the backend
+public/
+  theme-init.js the colour theme, set before the first paint (copied, not bundled)
 ```
 
 ### Styling
@@ -84,6 +87,18 @@ src/
 property, and is the only place a raw colour or pixel value may appear. Component styles
 live in a `.module.css` beside the component that uses it, so a style can be found from the
 markup that renders it and deleted with it.
+
+**Themes.** Two, light and dark. `tokens.css` defines the light theme in `:root`; the dark one,
+`:root[data-theme='dark']`, sets every colour, chart colour and shadow again and nothing else,
+so a component never names a theme -- it uses the tokens, and both themes follow. The system's
+preference decides until the user presses the switch in the header; a choice is remembered in
+`localStorage` while it differs from the system's (`src/lib/theme.ts`). `public/theme-init.js`
+applies the same rule before the first paint: a classic, blocking script in `index.html`'s head,
+external because the content security policy runs only same-origin scripts, and served
+`no-cache` by nginx so a deployment cannot leave an old copy running.
+`src/styles/themes.node.test.ts` recomputes every text, boundary and chart contrast in both themes
+from `tokens.css` and holds the other promises: solid panels, hovers that never move anything,
+the start-up script's rule and its cache header.
 
 **Type.** Two self-hosted faces, in `src/styles/fonts.css` (imported first by `index.css`):
 Inter, the interface face, and Source Serif 4, used only through `--font-display` for page

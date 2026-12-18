@@ -9,8 +9,6 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   color: var(--color-text-muted);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
 }
 
 /* Wraps rather than scrolls: five buttons fit a desktop row and stack on a phone, and a

@@ -160,6 +160,19 @@ describe('the header', () => {
     // Scoped to the header: the sidebar also renders "Intelligence" as a group label.
     expect(within(screen.getByRole('banner')).getByText('Intelligence')).toBeInTheDocument()
   })
+
+  it('offers the switch to the other colour theme', async () => {
+    // 2026-12-18. The switch's own behaviour is `ThemeToggle.test.tsx`'s; this holds its place.
+    document.documentElement.setAttribute('data-theme', 'light')
+    await renderShellAt(ROUTES.dashboard)
+    const user = userEvent.setup()
+
+    await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Switch to dark theme' }))
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    document.documentElement.removeAttribute('data-theme')
+    window.localStorage.clear()
+  })
 })
 
 describe('the mobile drawer', () => {

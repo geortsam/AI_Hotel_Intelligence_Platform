@@ -11567,10 +11567,18 @@ _UIP_STYLES = "src/styles/polish-pass.node.test.ts::"
 _Q = TYPOGRAPHIC_APOSTROPHE
 
 
-def _uip(number: int, breaks: str, path: str, old: str, new: str, killer: str) -> Mutation:
+def _uip(
+    number: int, breaks: str, path: str, old: str, new: str, killer: str, *, note: str = ""
+) -> Mutation:
     """One P1-P5 behaviour is undone; the Vitest test written for it must fail."""
     return Mutation(
-        f"UI-P-M{number}", "UI-P", breaks, one(path, old, new), (killer,), runner=Runner.VITEST
+        f"UI-P-M{number}",
+        "UI-P",
+        breaks,
+        one(path, old, new),
+        (killer,),
+        runner=Runner.VITEST,
+        note=note,
     )
 
 
@@ -11810,11 +11818,13 @@ STAGE_UI_POLISH = [
         27,
         "insight metric names go back to monospace",
         _UIP + "features/intelligence/InsightList.module.css",
-        "  text-transform: uppercase;\n  color: var(--color-text-muted);\n"
-        "  font-family: var(--font-sans);",
-        "  text-transform: uppercase;\n  color: var(--color-text-muted);\n"
-        "  font-family: var(--font-mono);",
+        "  color: var(--color-text-muted);\n  font-family: var(--font-sans);",
+        "  color: var(--color-text-muted);\n  font-family: var(--font-mono);",
         _UIP_STYLES + "sets insight metric names as field labels in the interface face (P5)",
+        note=(
+            "Re-anchored by the light and dark themes (stage TH, 2026-12-18), which set no label "
+            "in capitals: the anchor no longer includes `text-transform: uppercase`."
+        ),
     ),
     # P5: the method caption and its disclosure.
     _uip(
@@ -12358,78 +12368,112 @@ STAGE_DEPENDABOT_IGNORES = [
 # restyle depends on: ink (not white) on a cyan fill, a lift kept to hovering pointers and
 # stopped under reduced motion, a solid fallback behind the glass, and the focus outline beside
 # the glow. Held by their source (`src/styles/obsidian.node.test.ts`), as UI-P's are.
+#
+# Re-pinned by the light and dark themes (stage TH, 2026-12-18), which replaced that look and
+# that test: each mutation now takes back the same safeguard as the themes keep it, and
+# `src/styles/themes.node.test.ts` catches it. Each note says what moved.
 
 _OB = "frontend/src/"
-_OB_TESTS = "src/styles/obsidian.node.test.ts::"
-_OB_LIFT = " only on hover, and not under reduced motion"
+_OB_TESTS = "src/styles/themes.node.test.ts::"
+_OB_REPIN = (
+    "Re-pinned by the light and dark themes (stage TH, 2026-12-18), which removed the cyan fill, "
+    "the glass, the lift and the glow, and obsidian.node.test.ts with them: "
+)
+_OB_PRIMARY = "pairs every primary fill with the text colour made for it"
 
 
-def _ob(number: int, breaks: str, path: str, old: str, new: str, killer: str) -> Mutation:
+def _ob(
+    number: int, breaks: str, path: str, old: str, new: str, killer: str, *, note: str
+) -> Mutation:
     """One safeguard of the restyle is undone; the stylesheet test written for it must fail."""
     return Mutation(
-        f"OB-M{number}", "OB", breaks, one(_OB + path, old, new), (killer,), runner=Runner.VITEST
+        f"OB-M{number}",
+        "OB",
+        breaks,
+        one(_OB + path, old, new),
+        (killer,),
+        runner=Runner.VITEST,
+        note=_OB_REPIN + note,
     )
 
 
 STAGE_OBSIDIAN = [
     _ob(
         1,
-        "the primary button puts white on cyan, 2.1:1, instead of ink at 9.4:1",
+        "the primary button's label takes the page's text colour, not the one made for its fill: "
+        "2.9:1 on the light theme's blue, 4.3:1 on the dark one's",
         "components/ui/Button.module.css",
         "  background: var(--color-primary);\n  color: var(--color-on-primary);\n",
-        "  background: var(--color-primary);\n  color: var(--color-text-inverse);\n",
-        _OB_TESTS + f"puts ink, not white, on the primary button{_Q}s cyan fill",
+        "  background: var(--color-primary);\n  color: var(--color-text);\n",
+        _OB_TESTS + _OB_PRIMARY,
+        note="white is now the fill's own text colour in both themes, so the break sets the "
+        "page's text colour on it instead.",
     ),
     _ob(
         2,
-        "the selected dashboard period puts white on cyan",
+        "the chosen dashboard period sets white text on the light theme's white control, 1:1",
         "features/dashboard/PeriodSelector.module.css",
-        ".input:checked + .optionLabel {\n  background: var(--color-primary);\n"
-        "  color: var(--color-on-primary);",
-        ".input:checked + .optionLabel {\n  background: var(--color-primary);\n"
+        ".input:checked + .optionLabel {\n  background: var(--color-control);\n"
+        "  color: var(--color-text);",
+        ".input:checked + .optionLabel {\n  background: var(--color-control);\n"
         "  color: var(--color-text-inverse);",
-        _OB_TESTS + "puts ink on the selected dashboard period",
+        _OB_TESTS
+        + "lifts the chosen option of every switch onto its track, in the text measured on it",
+        note="the chosen period is no longer a primary fill but a control lifted onto its track; "
+        "the break sets white text on that control.",
     ),
     _ob(
         3,
-        "the skip link puts white on cyan",
+        "the skip link's label takes the page's text colour, not the one made for its fill",
         "components/layout/AppShell.module.css",
         "  background: var(--color-primary);\n  color: var(--color-on-primary);\n",
-        "  background: var(--color-primary);\n  color: var(--color-text-inverse);\n",
-        _OB_TESTS + f"puts ink on the skip link{_Q}s cyan fill",
+        "  background: var(--color-primary);\n  color: var(--color-text);\n",
+        _OB_TESTS + _OB_PRIMARY,
+        note="as OB-M1: the break sets the page's text colour on the fill.",
     ),
     _ob(
         4,
-        "a room card lifts on every device, touch screens included, where hover sticks",
+        "a room card's hover applies on every device, touch screens included, where it sticks "
+        "after a tap",
         "features/rooms/RoomCards.module.css",
         "@media (hover: hover) {",
         "@media all {",
-        _OB_TESTS + "lifts a room card" + _OB_LIFT,
+        _OB_TESTS
+        + "keeps every listing card hover to pointers that can hover, its edge and shadow the "
+        "only change",
+        note="the hover no longer lifts the card but darkens its edge and deepens its shadow; "
+        "the same edit applies it on touch screens.",
     ),
     _ob(
         5,
-        "the shared listing cards keep lifting when reduced motion is asked for",
+        "the shared listing cards lift 6px on hover again, with or without reduced motion",
         "components/ui/DataTable.module.css",
-        "@media (prefers-reduced-motion: reduce) {\n"
-        "  .card:hover {\n    transform: none;\n  }\n}\n",
-        "",
-        _OB_TESTS + "lifts the shared listing cards" + _OB_LIFT,
+        "  .card:hover {\n    border-color: var(--color-border-hover);",
+        "  .card:hover {\n    transform: translateY(-6px);\n"
+        "    border-color: var(--color-border-hover);",
+        _OB_TESTS + "never moves or resizes a thing that is hovered or pressed",
+        note="no card lifts any more, so there is no reduced-motion exception left to remove; "
+        "the break brings the 6px lift back for everyone.",
     ),
     _ob(
         6,
-        "a card is see-through without the blur where backdrop-filter is unsupported",
+        "a card blurs what is behind it again, the smoked glass back",
         "components/ui/Card.module.css",
         ".card {\n  background: var(--color-surface);",
-        ".card {\n  background: var(--glass-bg);",
-        _OB_TESTS + "keeps a card solid where the browser cannot blur behind its glass",
+        ".card {\n  background: var(--color-surface);\n"
+        "  backdrop-filter: blur(20px) saturate(160%);",
+        _OB_TESTS + "draws every panel solid: nothing blurred behind it, nothing glowing around it",
+        note="the glass and its tokens are gone, so the old edit would name an undefined token; "
+        "the break puts the glass's blur back behind a card.",
     ),
     _ob(
         7,
-        "a focused field loses its outline and relies on the glow alone",
+        "a focused field loses its outline, left with only its border colour",
         "components/ui/Form.module.css",
         ".textarea:focus-visible {\n  outline: 2px solid var(--color-focus);\n",
         ".textarea:focus-visible {\n  outline: none;\n",
-        _OB_TESTS + "keeps the outline on a focused field beside the glow",
+        _OB_TESTS + "keeps the outline on a focused field",
+        note="the glow is gone; the same edit leaves a focused field marked by its border alone.",
     ),
 ]
 
@@ -13029,6 +13073,334 @@ STAGE_MR = [
     ),
 ]
 
+# --- TH (2026-12-18): the light and dark themes -------------------------------------------------
+#
+# A light theme beside the dark one, the system's preference deciding until the user chooses in
+# the header, and a plainer look in both: solid panels, hovers that change colour, edge and
+# shadow but never position or size, and no label set in capitals (docs/ui-redesign.md §8).
+# Every mutation below takes back one promise the themes make: every colour token defined in
+# both, 4.5:1 for every text colour and 3:1 for every boundary in each, the browser's controls
+# and scrollbars drawn in the theme, no colour trailing behind a switch, still hovers and solid
+# panels, the theme applied before the first paint by a script the content security policy runs
+# and served so a deployment cannot leave an old copy behind, and the rule `lib/theme.ts` keeps
+# afterwards. The stage also re-pinned OB's seven and UI-P-M27.
+
+_TH = "frontend/"
+_TH_TOKENS = "src/styles/tokens.css"
+_TH_BASE = "src/styles/base.css"
+_TH_INIT = "public/theme-init.js"
+_TH_THEME = "src/lib/theme.ts"
+_TH_STYLES = "src/styles/themes.node.test.ts::"
+_TH_RULE = "src/lib/theme.test.ts::"
+_TH_TOGGLE = "src/components/layout/ThemeToggle.test.tsx::"
+_TH_CONTRAST = "keeps every text colour at 4.5:1 and every boundary at 3:1 in the "
+_TH_BROWSER = "sets the browser controls and scrollbars to the theme"
+_TH_SWITCHING = "turns transitions off for the switch, and only for the switch"
+_TH_MEDIA = "  media?.addEventListener('change', resolve)\n"
+
+
+def _th(number: int, breaks: str, path: str, old: str, new: str, killer: str) -> Mutation:
+    """One promise of the themes is taken back; the Vitest test written for it must fail."""
+    return Mutation(
+        f"TH-M{number}", "TH", breaks, one(_TH + path, old, new), (killer,), runner=Runner.VITEST
+    )
+
+
+STAGE_THEMES = [
+    # The tokens: both themes complete, every pairing measured, the browser told which is shown.
+    _th(
+        1,
+        "the dark theme leaves secondary text at its light value, 2.6:1 on the dark page",
+        _TH_TOKENS,
+        "  --color-text-muted: #a6aeba; /* 8.3 / 7.6 / 7.0 / 6.3 */\n",
+        "",
+        _TH_STYLES + "defines every colour token in both themes, and nothing else in the dark one",
+    ),
+    _th(
+        2,
+        "secondary text in the light theme pales to 3.1:1 on a panel",
+        _TH_TOKENS,
+        "  --color-text-muted: #4f5866;",
+        "  --color-text-muted: #8a93a0;",
+        _TH_STYLES + _TH_CONTRAST + "light theme",
+    ),
+    _th(
+        3,
+        "links in the dark theme darken to 3.9:1 on the page",
+        _TH_TOKENS,
+        "  --color-primary-text: #7ea6ff;",
+        "  --color-primary-text: #3b6fd8;",
+        _TH_STYLES + _TH_CONTRAST + "dark theme",
+    ),
+    _th(
+        4,
+        "the dark theme no longer tells the browser, which draws light date pickers and "
+        "scrollbars on it",
+        _TH_TOKENS,
+        "  color-scheme: dark;\n",
+        "",
+        _TH_STYLES + _TH_BROWSER,
+    ),
+    _th(
+        5,
+        "the scrollbars go back to the platform's own, arrows and all",
+        _TH_BASE,
+        "html {\n  scrollbar-color: var(--color-border-strong) transparent;\n}\n",
+        "html {\n}\n",
+        _TH_STYLES + _TH_BROWSER,
+    ),
+    _th(
+        6,
+        "the switch's no-transition rule loses to every component rule as specific as it, so "
+        "those colours still ease behind the rest",
+        _TH_BASE,
+        "  transition: none !important;\n",
+        "  transition: none;\n",
+        _TH_STYLES + "stops every transition for the moment the theme switches",
+    ),
+    # The surfaces: still hovers, solid panels, readable fills.
+    _th(
+        7,
+        "a ghost button's hover sets white text on the light theme's pale hover fill",
+        "src/components/ui/Button.module.css",
+        ".ghost:hover:not(:disabled) {\n  background: var(--color-surface-hover);\n"
+        "  color: var(--color-text);",
+        ".ghost:hover:not(:disabled) {\n  background: var(--color-surface-hover);\n"
+        "  color: var(--color-text-inverse);",
+        _TH_STYLES + "never sets hovered text in white, which the light theme would lose",
+    ),
+    _th(
+        8,
+        "a pressed primary button shrinks again",
+        "src/components/ui/Button.module.css",
+        ".primary:active:not(:disabled) {\n  background: var(--color-primary-active);\n",
+        ".primary:active:not(:disabled) {\n  transform: scale(0.98);\n"
+        "  background: var(--color-primary-active);\n",
+        _TH_STYLES + "never moves or resizes a thing that is hovered or pressed",
+    ),
+    _th(
+        9,
+        "the chosen journal on Financials loses its ring, so the choice reads by fill alone",
+        "src/pages/FinancialsPage.module.css",
+        ".kindInput:checked + .kindLabel {\n  background: var(--color-control);\n"
+        "  color: var(--color-text);\n  box-shadow:\n"
+        "    inset 0 0 0 1px var(--color-border-strong),\n",
+        ".kindInput:checked + .kindLabel {\n  background: var(--color-control);\n"
+        "  color: var(--color-text);\n  box-shadow:\n",
+        _TH_STYLES
+        + "lifts the chosen option of every switch onto its track, in the text measured on it",
+    ),
+    _th(
+        10,
+        "the sign-in screen's brand half gets a coloured glow again",
+        "src/pages/LoginPage.module.css",
+        "    border-right: 1px solid var(--color-border);\n    background: var(--color-surface);\n",
+        "    border-right: 1px solid var(--color-border);\n"
+        "    background:\n"
+        "      radial-gradient(circle at 30% 25%, var(--color-primary-soft), transparent 60%),\n"
+        "      var(--color-surface);\n",
+        _TH_STYLES
+        + "draws every panel solid: nothing blurred behind it, nothing glowing around it",
+    ),
+    _th(
+        11,
+        "a booking card's hover no longer deepens its shadow",
+        "src/features/bookings/BookingCards.module.css",
+        "    border-color: var(--color-border-hover);\n    box-shadow: var(--shadow-md);\n",
+        "    border-color: var(--color-border-hover);\n    box-shadow: none;\n",
+        _TH_STYLES
+        + "keeps every listing card hover to pointers that can hover, its edge and shadow the "
+        "only change",
+    ),
+    _th(
+        12,
+        "on a phone the section label returns beside the theme switch, cut to five letters",
+        "src/components/layout/Header.module.css",
+        "  .breadcrumb {\n    display: none;\n  }\n",
+        "",
+        _TH_STYLES + "keeps the phone header to the controls once the theme switch joins them",
+    ),
+    # Before the first paint: the start-up script, its place in the page and how it is served.
+    _th(
+        13,
+        "the first paint ignores a stored choice and follows the system",
+        _TH_INIT,
+        "    theme = window.localStorage.getItem('hotel-intel.theme')\n",
+        "    theme = null\n",
+        _TH_STYLES + "applies a stored choice over the system preference",
+    ),
+    _th(
+        14,
+        "the first paint shows the opposite of the system's preference",
+        _TH_INIT,
+        "        ? 'dark'\n        : 'light'\n",
+        "        ? 'light'\n        : 'dark'\n",
+        _TH_STYLES + "follows the system preference when no choice is stored",
+    ),
+    _th(
+        15,
+        "blocked storage stops the start-up script before it sets any theme",
+        _TH_INIT,
+        "  try {\n    theme = window.localStorage.getItem('hotel-intel.theme')\n"
+        "  } catch (error) {\n    theme = null\n  }\n",
+        "  theme = window.localStorage.getItem('hotel-intel.theme')\n",
+        _TH_STYLES + "follows the system preference when storage is blocked",
+    ),
+    _th(
+        16,
+        "where the preference cannot be read, the first paint is dark",
+        _TH_INIT,
+        "      typeof window.matchMedia === 'function' &&\n",
+        "      typeof window.matchMedia !== 'function' ||\n",
+        _TH_STYLES + "shows the light theme when nothing says otherwise",
+    ),
+    _th(
+        17,
+        "the start-up script waits for the page, so the first frame can show the wrong theme",
+        "index.html",
+        '<script src="/theme-init.js"></script>',
+        '<script src="/theme-init.js" defer></script>',
+        "src/index.node.test.ts::sets the colour theme in the head, before the first paint",
+    ),
+    _th(
+        18,
+        "the start-up script may be cached without revalidation, so a deployment can leave the "
+        "old copy running",
+        "nginx.conf",
+        '    location = /theme-init.js {\n        add_header Cache-Control "no-cache" always;\n',
+        "    location = /theme-init.js {\n",
+        _TH_STYLES
+        + "is revalidated on every load, so a deployment never leaves an old copy running",
+    ),
+    _th(
+        19,
+        "the application stores the choice under a key the start-up script never reads",
+        _TH_THEME,
+        "export const THEME_STORAGE_KEY = 'hotel-intel.theme'",
+        "export const THEME_STORAGE_KEY = 'hotel-intel-theme'",
+        _TH_STYLES + "reads the key the application writes",
+    ),
+    # Afterwards: the rule `lib/theme.ts` keeps.
+    _th(
+        20,
+        "a choice is never remembered, so the next visit follows the system again",
+        _TH_THEME,
+        "      window.localStorage.setItem(THEME_STORAGE_KEY, choice)\n",
+        "      window.localStorage.removeItem(THEME_STORAGE_KEY)\n",
+        _TH_RULE + "remembers a choice that differs from the system preference",
+    ),
+    _th(
+        21,
+        "choosing the theme the system asks for is remembered, so the application stops "
+        "following the system",
+        _TH_THEME,
+        "  writeChoice(theme === systemTheme() ? null : theme)",
+        "  writeChoice(theme)",
+        _TH_RULE
+        + "forgets a choice that matches the system preference, and follows the system again",
+    ),
+    _th(
+        22,
+        "a stored choice gives way whenever the system's preference changes",
+        _TH_THEME,
+        _TH_MEDIA,
+        "  media?.addEventListener('change', () => apply(systemTheme()))\n",
+        _TH_RULE + "keeps a stored choice when the system preference changes",
+    ),
+    _th(
+        23,
+        "the system's preference is read once, at start-up, and never again",
+        _TH_THEME,
+        _TH_MEDIA,
+        "",
+        _TH_RULE + "follows the system preference while no choice stands",
+    ),
+    _th(
+        24,
+        "a stored value that is not a theme is applied as it is",
+        _TH_THEME,
+        "    return isTheme(stored) ? stored : unstoredChoice\n",
+        "    return (stored as Theme | null) ?? unstoredChoice\n",
+        _TH_RULE + "ignores a stored value that is not a theme",
+    ),
+    _th(
+        25,
+        "where storage is blocked, a choice is dropped the moment it is made",
+        _TH_THEME,
+        "  } catch {\n    unstoredChoice = choice\n  }",
+        "  } catch {\n    unstoredChoice = null\n  }",
+        _TH_RULE + "keeps a choice for the life of the page when storage is blocked",
+    ),
+    _th(
+        26,
+        "transitions run through the switch, so eased colours trail the rest of the page",
+        _TH_THEME,
+        "  root.setAttribute('data-theme-switching', '')\n",
+        "",
+        _TH_RULE + _TH_SWITCHING,
+    ),
+    _th(
+        27,
+        "transitions stay off after the switch, so no hover eases again",
+        _TH_THEME,
+        "    root.removeAttribute('data-theme-switching')\n",
+        "",
+        _TH_RULE + _TH_SWITCHING,
+    ),
+    _th(
+        28,
+        "a choice made in another tab is not followed",
+        _TH_THEME,
+        "  window.addEventListener('storage', onStorage)\n",
+        "",
+        _TH_RULE + "follows a choice made in another tab",
+    ),
+    _th(
+        29,
+        "a browser that cannot report the preference fails at start-up",
+        _TH_THEME,
+        "  return typeof window.matchMedia === 'function' &&"
+        " window.matchMedia(DARK_QUERY).matches\n",
+        "  return window.matchMedia(DARK_QUERY).matches\n",
+        _TH_RULE + "shows light where the system preference cannot be read, and still switches",
+    ),
+    # The switch in the header.
+    _th(
+        30,
+        "a theme applied from elsewhere leaves the switch's name behind",
+        _TH_THEME,
+        "  for (const listener of listeners) {\n    listener()\n  }\n",
+        "",
+        _TH_TOGGLE + "keeps its name in step with a theme applied from elsewhere",
+    ),
+    _th(
+        31,
+        "the switch names the theme already shown, not the one it switches to",
+        "src/components/layout/ThemeToggle.tsx",
+        "      aria-label={`Switch to ${next} theme`}",
+        "      aria-label={`Switch to ${theme} theme`}",
+        _TH_TOGGLE + "names the theme it switches to, and switches to it",
+    ),
+    _th(
+        32,
+        "the header loses the theme switch",
+        "src/components/layout/Header.tsx",
+        "        <ThemeToggle />\n",
+        "",
+        "src/components/layout/AppShell.test.tsx::offers the switch to the other colour theme",
+    ),
+    # The type.
+    _th(
+        33,
+        "insight metric names are set in capitals again",
+        "src/features/intelligence/InsightList.module.css",
+        ".metricName {\n  font-size: var(--text-xs);\n",
+        ".metricName {\n  text-transform: uppercase;\n  font-size: var(--text-xs);\n",
+        _TH_STYLES
+        + "sets no label in capitals: only a currency code field shows its value that way",
+    ),
+]
+
 
 MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_7_6,
@@ -13104,4 +13476,5 @@ MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_DEPENDABOT_IGNORES,
     *STAGE_OBSIDIAN,
     *STAGE_MR,
+    *STAGE_THEMES,
 )

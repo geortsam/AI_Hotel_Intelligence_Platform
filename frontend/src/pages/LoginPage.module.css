@@ -43,7 +43,7 @@
   }
 }
 
-/* The same brass mark as the sidebar's (UI-2): accent ground, page-coloured glyph. */
+/* The same brass mark as the sidebar's (UI-2): accent ground, ink glyph. */
 .brandMark {
   display: grid;
   place-items: center;
@@ -51,7 +51,7 @@
   height: 32px;
   border-radius: var(--radius-md);
   background: var(--color-accent);
-  color: var(--color-bg);
+  color: var(--color-on-accent);
   flex-shrink: 0;
 }
 
@@ -99,6 +99,9 @@
   color: var(--color-text);
   font-family: inherit;
   font-size: var(--text-base);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
 }
 
 .input::placeholder {
@@ -194,9 +197,10 @@
 
 /*
  * From 1024px, a split screen (UI-9): a brand half on the left -- the product name in display
- * type over a quiet brass-and-blue glow -- and the sign-in card on the right. The glow is a
- * decorative `::before` grid cell; the brand block is the same element as on a phone, only
- * placed over it, so the reading order stays brand, "Sign in", the form.
+ * type on a plain panel (2026-12-18; a brass-and-blue glow before) -- and the sign-in card on
+ * the right, on the page ground. The brand half is a decorative `::before` grid cell; the brand
+ * block is the same element as on a phone, only placed over it, so the reading order stays
+ * brand, "Sign in", the form.
  */
 @media (min-width: 1024px) {
   .screen {
@@ -212,10 +216,7 @@
     align-self: stretch;
     justify-self: stretch;
     border-right: 1px solid var(--color-border);
-    background:
-      radial-gradient(90% 70% at 15% 20%, rgba(245, 158, 11, 0.12), transparent 60%),
-      radial-gradient(80% 70% at 85% 90%, rgba(56, 189, 248, 0.14), transparent 60%),
-      var(--color-surface);
+    background: var(--color-surface);
   }
 
   .panel {
@@ -295,7 +296,7 @@
   }
 }
 
-/* The recessed field glows while focused (2026-12-07); base.css draws the outline. */
+/* A focused field turns its edge blue under the ring base.css draws. */
 .input:focus-visible {
-  box-shadow: var(--shadow-field), var(--glow-focus);
+  border-color: var(--color-focus);
 }

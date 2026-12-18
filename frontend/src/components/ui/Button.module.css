@@ -10,23 +10,18 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  /* The glide (2026-12-07), property by property: `all` would also animate the focus ring. */
+  /* Property by property: `all` would also animate the focus ring. Nothing moves -- a hover
+   * changes the fill, the edge and the shadow, never the size or the position. */
   transition:
-    background-color var(--duration-glide) var(--ease-glide),
-    border-color var(--duration-glide) var(--ease-glide),
-    color var(--duration-glide) var(--ease-glide),
-    box-shadow var(--duration-glide) var(--ease-glide),
-    transform var(--duration-glide) var(--ease-glide);
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
 }
 
 .button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-/* A tactile press for every enabled button. */
-.button:active:not(:disabled) {
-  transform: scale(0.98);
 }
 
 /* --- sizes ---------------------------------------------------------------------------- */
@@ -66,39 +61,42 @@
 
 /* --- variants ------------------------------------------------------------------------- */
 
-/* Holographic cyan with ink on it and a bevel along the top edge; hover brightens it, grows it
- * a little and lets it bloom. Ink is 9.4:1 idle, 12.0:1 hovered, 7.2:1 pressed. */
+/* Harbour blue with white on it: 6.0:1 at rest, 7.6:1 hovered and 9.7:1 pressed in the light
+ * theme; 5.2, 4.7 and 7.1 in the dark. A control shadow at rest, a little more under the
+ * pointer, none while pressed -- a key going down. */
 .primary {
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-weight: var(--weight-semibold);
-  box-shadow: var(--bevel-primary);
+  box-shadow: var(--shadow-xs);
 }
 
 .primary:hover:not(:disabled) {
   background: var(--color-primary-hover);
-  box-shadow: var(--bevel-primary), var(--glow-primary);
-  transform: scale(1.02);
+  box-shadow: var(--shadow-sm);
 }
 
 .primary:active:not(:disabled) {
   background: var(--color-primary-active);
-  box-shadow: var(--bevel-primary);
-  transform: scale(0.98);
+  box-shadow: none;
 }
 
 .secondary {
-  background: var(--color-surface-raised);
+  background: var(--color-control);
   border-color: var(--color-border-strong);
   color: var(--color-text);
+  box-shadow: var(--shadow-xs);
 }
 
-/* Secondary and ghost buttons take the pill hover: a lighter fill, white text, a brighter
- * edge. The secondary keeps a boundary of at least 3:1 throughout. */
+/* Hover tints the fill and darkens the edge, which stays above 3:1 throughout (4.7:1 on the
+ * hovered fill in either theme). */
 .secondary:hover:not(:disabled) {
   background: var(--color-surface-hover);
   border-color: var(--color-text-subtle);
-  color: var(--color-text-inverse);
+}
+
+.secondary:active:not(:disabled) {
+  box-shadow: none;
 }
 
 .ghost {
@@ -106,19 +104,25 @@
   color: var(--color-text-muted);
 }
 
+/* No edge appears on hover, so nothing shifts: the fill tints and the label comes up to ink. */
 .ghost:hover:not(:disabled) {
-  background: var(--wash-hover);
-  border-color: var(--line-hover);
-  color: var(--color-text-inverse);
+  background: var(--color-surface-hover);
+  color: var(--color-text);
 }
 
 .danger {
   background: var(--color-danger);
   color: var(--color-text-inverse);
+  box-shadow: var(--shadow-xs);
 }
 
 .danger:hover:not(:disabled) {
   background: var(--color-danger-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+.danger:active:not(:disabled) {
+  box-shadow: none;
 }
 
 /*
