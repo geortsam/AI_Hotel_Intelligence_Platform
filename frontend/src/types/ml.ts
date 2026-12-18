@@ -13,9 +13,10 @@
  */
 
 /**
- * The horizons the API serves, one approved model each (R2.4): `demand_baseline_v1` at 7 days,
- * `demand_h14_v1` and `demand_h28_v1` at 14 and 28. The server is the authority -- any other
- * value is a `422` -- and this list only decides which choices the screen offers.
+ * The horizons the API serves, one approved model each (R2.4; since Stage SF the scale-free
+ * models): `demand_baseline_v2` at 7 days, `demand_h14_v2` and `demand_h28_v2` at 14 and 28. The
+ * server is the authority -- any other value is a `422` -- and this list only decides which
+ * choices the screen offers.
  */
 export const SERVED_HORIZONS = [7, 14, 28] as const
 

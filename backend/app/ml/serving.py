@@ -1,10 +1,14 @@
 """The serving contract for the demand models: what may be served, and from what.
 
-Since R2.4 three models are served, one per horizon: ``demand_baseline_v1`` at 7 days (as since
-Stage 6.6) and Stage 7.14's ``demand_h14_v1`` and ``demand_h28_v1`` at 14 and 28 days. They are
-listed in :data:`APPROVED_MODELS`; the sections below describe the 7-day model, and the horizon
-models follow the same rules with the inputs their own artifacts declare (rolling means and the
-room nights on the books at the cutoff -- see :func:`build_feature_values`).
+Three models are served, one per horizon (R2.4). Since Stage SF they are the scale-free models
+``demand_baseline_v2`` at 7 days and ``demand_h14_v2`` and ``demand_h28_v2`` at 14 and 28 days,
+which replaced ``demand_baseline_v1``, ``demand_h14_v1`` and ``demand_h28_v1``: the same inputs,
+the same datasets, the same trees, but each forecast is made on the scale of the hotel it is
+about, so a ten-room hotel is no longer given the forecast of a three-hundred-room one
+(``docs/ml-scale-free-models.md``). They are listed in :data:`APPROVED_MODELS`; the sections below
+describe the 7-day model, and the horizon models follow the same rules with the inputs their own
+artifacts declare (rolling means and the room nights on the books at the cutoff -- see
+:func:`build_feature_values`).
 
 **Offline training and online inference are different activities and this module belongs to
 the second one.** Training happens in ``ml/``, once, on a committed dataset, and produces a
@@ -16,8 +20,8 @@ This module is **pure** on the same terms as :mod:`app.ml.dataset` and
 :mod:`app.ml.timeseries`: no SQLAlchemy, no session, no request, no FastAPI, no scikit-learn,
 and no import of the offline ``ml`` package. It holds two things:
 
-* :data:`APPROVED_MODEL` -- the one model this server is allowed to serve, pinned by identity
-  rather than by whatever happens to be on disk;
+* :data:`APPROVED_MODELS` -- the models this server is allowed to serve, one per horizon, each
+  pinned by identity rather than by whatever happens to be on disk;
 * the feature assembly, which is the Stage 6.1 contract applied at a single target date.
 
 ## Which features exist at this horizon, and why only these
@@ -141,6 +145,14 @@ HORIZON_CLAIMS: Mapping[str, bool] = MappingProxyType(
     }
 )
 
+#: The claims block a Stage SF scale-free artifact must carry, exactly: the six above, plus one.
+#: Forecasting on a hotel's own scale is not the same as forecasting a small hotel accurately, and
+#: no real small-hotel data has measured the second (``docs/ml-scale-free-models.md`` §6), so the
+#: artifact says so and the server checks that it still does.
+SCALE_FREE_CLAIMS: Mapping[str, bool] = MappingProxyType(
+    {**HORIZON_CLAIMS, "small_hotel_accuracy_established": False}
+)
+
 #: The probe grid an artifact's canonical digest was computed on. ``artifact_v1`` is Stage
 #: 6.5's fixed nine-column grid; ``model_columns`` is Stage 7.14's same rule over the model's
 #: own columns (``ml.artifact.column_probe_matrix``).
@@ -201,15 +213,16 @@ class ApprovedModel:
         return max(reach)
 
 
-#: The 7-day model, served since Stage 6.6 and unchanged by R2.4. Every field is checked against
-#: the loaded artifact.
+#: The 7-day model. Since Stage SF it is ``demand_baseline_v2``: ``demand_baseline_v1``'s nine
+#: inputs and dataset, read on the hotel's own scale. Its identity is the one
+#: ``ml/models/demand_baseline_v2/artifact.json`` records; every field is checked on load.
 APPROVED_MODEL = ApprovedModel(
     model_name="demand_baseline",
-    model_version="demand_baseline_v1",
+    model_version="demand_baseline_v2",
     feature_version="v1",
     dataset_version="v1",
     dataset_sha256="904b819f84f252350ad3387db60fa8fb18f56771447b2c369f3741f65f57095d",
-    canonical_model_digest="436bf6b3cc5f1a2cc1a2e7fa5e971cedcd0405aa5b7f07a84967b293118a8f70",
+    canonical_model_digest="d4ac66ef47f3a199290d2c8c36c3fba0139706cde465e0d62b01425441812305",
     schema_version="artifact_v1",
     artifact_format="pickle",
     forecast_horizon_days=7,
@@ -225,10 +238,13 @@ APPROVED_MODEL = ApprovedModel(
         "demand_lag_28",
     ),
     lag_days=(7, 14, 28),
+    expected_claims=SCALE_FREE_CLAIMS,
+    probe_grid=PROBE_GRID_MODEL_COLUMNS,
     methodology=(
         "Gradient-boosted regression trees (HistGradientBoostingRegressor) fitted offline on the "
         "Stage 6.2 demand dataset, forecasting occupied room nights seven days ahead from six "
-        "calendar features and three realised-demand lags."
+        "calendar features and three realised-demand lags, each lag read relative to the hotel's "
+        "own level so that the forecast is on the hotel's own scale."
     ),
 )
 
@@ -247,15 +263,17 @@ _HORIZON_ROLLING = (
     "on_books_room_nights_at_cutoff",
 )
 
-#: The 14-day model of Stage 7.14's horizon family, served since R2.4. Its identity is the one
-#: ``ml/models/demand_h14_v1/artifact.json`` records; every field is checked on load.
+#: The 14-day model. Since Stage SF it is ``demand_h14_v2``: Stage 7.14's ``demand_h14_v1``
+#: inputs and dataset, read on the hotel's own scale and anchored on the room nights already on
+#: the books. Its identity is the one ``ml/models/demand_h14_v2/artifact.json`` records; every
+#: field is checked on load.
 APPROVED_MODEL_H14 = ApprovedModel(
     model_name="demand_horizon",
-    model_version="demand_h14_v1",
+    model_version="demand_h14_v2",
     feature_version="v1",
     dataset_version="v1",
     dataset_sha256="56f9dfcce9d0ed685d7d24174f22a76efa180d71da8d3eb4604deea352e80fef",
-    canonical_model_digest="37296b0aa1c1a79bf3bb275c8e6f6103240d4588775510a9bdf0300c9cb115cc",
+    canonical_model_digest="24d159b917f2b5373b7ac312a0719614e5021f206d58931ff16b6e7c5b363391",
     schema_version="artifact_v1",
     artifact_format="pickle",
     forecast_horizon_days=14,
@@ -263,24 +281,25 @@ APPROVED_MODEL_H14 = ApprovedModel(
     lag_days=(14, 28),
     rolling_windows=(7, 14, 28),
     uses_on_books=True,
-    expected_claims=HORIZON_CLAIMS,
+    expected_claims=SCALE_FREE_CLAIMS,
     probe_grid=PROBE_GRID_MODEL_COLUMNS,
     methodology=(
         "Gradient-boosted regression trees (HistGradientBoostingRegressor) fitted offline on the "
         "Stage 7.14 horizon-matched dataset, forecasting occupied room nights fourteen days "
         "ahead from six calendar features, two demand lags, three rolling means and the room "
-        "nights already on the books at the cutoff."
+        "nights already on the books at the cutoff, each read relative to the hotel's own level "
+        "so that the forecast is on the hotel's own scale."
     ),
 )
 
-#: The 28-day model of the same family, served since R2.4.
+#: The 28-day model of the same family: since Stage SF, ``demand_h28_v2``.
 APPROVED_MODEL_H28 = ApprovedModel(
     model_name="demand_horizon",
-    model_version="demand_h28_v1",
+    model_version="demand_h28_v2",
     feature_version="v1",
     dataset_version="v1",
     dataset_sha256="61c51f4fe068bc3d52292cff659a1d32b88ab7794317b010f745364a1a139e11",
-    canonical_model_digest="2c716f3386207a8cfc4edc881bf3d6c244a3b6e8fb8bc32b4924963f3b1c2782",
+    canonical_model_digest="8b3c21d0afc99b2df1cd026107cefefb746f82e1bd9b43e07b11b056d7cb127e",
     schema_version="artifact_v1",
     artifact_format="pickle",
     forecast_horizon_days=28,
@@ -288,22 +307,24 @@ APPROVED_MODEL_H28 = ApprovedModel(
     lag_days=(28,),
     rolling_windows=(7, 14, 28),
     uses_on_books=True,
-    expected_claims=HORIZON_CLAIMS,
+    expected_claims=SCALE_FREE_CLAIMS,
     probe_grid=PROBE_GRID_MODEL_COLUMNS,
     methodology=(
         "Gradient-boosted regression trees (HistGradientBoostingRegressor) fitted offline on the "
         "Stage 7.14 horizon-matched dataset, forecasting occupied room nights twenty-eight days "
         "ahead from six calendar features, one demand lag, three rolling means and the room "
-        "nights already on the books at the cutoff."
+        "nights already on the books at the cutoff, each read relative to the hotel's own level "
+        "so that the forecast is on the hotel's own scale."
     ),
 )
 
 #: Every model this server serves, by the horizon it forecasts at (R2.4). A request names a
 #: horizon and nothing else; the model, and everything about it, follows from this table.
 #:
-#: The 7-day horizon keeps ``demand_baseline_v1`` rather than Stage 7.14's ``demand_h7_v1``. The
-#: two were measured on different datasets and Stage 7.14 records that they are not comparable,
-#: so replacing one with the other would be a method selection nothing here has evidence for.
+#: The 7-day horizon keeps the Stage 6.2 dataset's model (``demand_baseline_v1``, and since Stage SF
+#: ``demand_baseline_v2``) rather than Stage 7.14's ``demand_h7_v1``. The two were measured on
+#: different datasets and Stage 7.14 records that they are not comparable, so replacing one with
+#: the other would be a method selection nothing here has evidence for.
 APPROVED_MODELS: Mapping[int, ApprovedModel] = MappingProxyType(
     {
         model.forecast_horizon_days: model
@@ -494,6 +515,7 @@ __all__ = [
     "MODEL_STATUS",
     "PROBE_GRID_ARTIFACT_V1",
     "PROBE_GRID_MODEL_COLUMNS",
+    "SCALE_FREE_CLAIMS",
     "SERVED_HORIZONS",
     "ApprovedModel",
     "ArtifactRejectedError",

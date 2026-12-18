@@ -53,7 +53,7 @@ held to the same rules as one built from the production database.
 | `data/external/` | Third-party reference data. |
 | `pipelines/` | Reproducible data-preparation, training and evaluation scripts. **Stage 6.2 added data preparation, Stage 6.3 the offline evaluation.** |
 | `manifests/` | Dataset manifests. **Committed**, unlike the payloads they describe. |
-| `models/` | One directory per model version: `metrics.json`, `validation.json`, `registry.json`, `artifact.json`. Weights live here too when a build has produced them; `.gitignore` names the four records individually, so `model.pkl` is ignored rather than committed. |
+| `models/` | One directory per model version: `metrics.json`, `validation.json`, `registry.json` and `artifact.json`, or, for a Stage SF model, `artifact.json` and `evaluation.json`. Weights live here too when a build has produced them; `.gitignore` names the five record names individually, so `model.pkl` is ignored rather than committed. |
 | `notebooks/` | Exploration only. Findings graduate into `pipelines/` before they count. |
 | `requirements-ml.txt` | The offline ML dependency. Kept separate from `backend/requirements.txt`, which pins the same scikit-learn version for serving. |
 
@@ -70,33 +70,40 @@ return an invented prediction.
 
 ## Current state
 
-**Four model records; exactly one model is served.**
+**Seven model records; three models are served, one per horizon.**
 
 | Model | Status | Stage |
 |---|---|---|
-| `demand_baseline_v1` | **Served.** The one model the deployed API serves (`GET …/ml/demand-forecast`, and the copilot's `get_demand_forecast` tool through the same service), named by `APPROVED_MODEL` in `backend/app/ml/serving.py` — 7-day horizon, canonical digest `436bf6b3…`. Unchanged by Stage 7.14. Being served establishes nothing about its accuracy: its record, too, says `production_ready: false`. | fitted 6.5, served since 6.6 |
-| `demand_h7_v1` | **Offline only.** 7-day horizon, measured on `demand_daily_h7_v1` | 7.14 |
-| `demand_h14_v1` | **Offline only.** 14-day horizon, measured on `demand_daily_h14_v1` | 7.14 |
-| `demand_h28_v1` | **Offline only.** 28-day horizon, measured on `demand_daily_h28_v1` | 7.14 |
+| `demand_baseline_v2` | **Served** at 7 days (`GET …/ml/demand-forecast`, and the copilot's `get_demand_forecast` tool through the same service), named by `APPROVED_MODEL` in `backend/app/ml/serving.py` — canonical digest `d4ac66ef…`. It reads `demand_baseline_v1`'s nine inputs relative to the hotel's own level. Being served establishes nothing about its accuracy: its record says `production_ready: false` and `small_hotel_accuracy_established: false`. | SF |
+| `demand_h14_v2` | **Served** at 14 days. The scale-free successor of `demand_h14_v1`, canonical digest `24d159b9…` | SF |
+| `demand_h28_v2` | **Served** at 28 days. The scale-free successor of `demand_h28_v1`, canonical digest `8b3c21d0…` | SF |
+| `demand_baseline_v1` | **No longer served.** Served at 7 days from Stage 6.6 to Stage SF, canonical digest `436bf6b3…`. Kept: R2.2 measured it, and Stage SF compares against it | fitted 6.5, served 6.6 to SF |
+| `demand_h7_v1` | **Offline only.** 7-day horizon, measured on `demand_daily_h7_v1`; never served | 7.14 |
+| `demand_h14_v1` | **No longer served.** 14-day horizon, measured on `demand_daily_h14_v1`; served from R2.4 to Stage SF | 7.14 |
+| `demand_h28_v1` | **No longer served.** 28-day horizon, measured on `demand_daily_h28_v1`; served from R2.4 to Stage SF | 7.14 |
 
-The three Stage 7.14 models are committed evaluation records and nothing more: four JSON records
-each, with the fitted payload generated locally and never committed. They are **not served, not
-promoted and not selected**. No route, copilot tool or setting reaches them; `APPROVED_MODEL` and
-the served digest are unchanged; `ml/horizons.py` and its two pipelines are outside the
-thirteen-module import closure the image ships, and no shipped module mentions them (pinned by
-test); each registry records `serving_enabled: false` and `production_ready: false`; and no record
-ranks the horizons or picks one. Their `acceptance_v2` PASS says each measurement followed its
+Stage 7.14 measured its three models as offline evaluation records: four JSON records each, with
+the fitted payload generated locally and never committed. R2.4 served the 14- and 28-day ones,
+and Stage SF replaced them. `ml/horizons.py` and its two pipelines stay outside the
+thirteen-module import closure the image ships. Each registry records `serving_enabled: false`
+and `production_ready: false`, and their `acceptance_v2` PASS says each measurement followed its
 protocol, not that any of them is accurate. See
 [`../docs/ml-multi-horizon.md`](../docs/ml-multi-horizon.md).
 
-**R2.2** scores the served artifact, unrefitted, on its never-fitted validation and test
+**Stage SF** fits the three scale-free models and writes two records per model,
+`models/<model>/artifact.json` and `evaluation.json`, plus the thinning diagnostic,
+`evaluations/scale_diagnostic_v1.json`. Its estimator, `LevelScaledRegressor`, is in `models.py`,
+which the image already ships; `scale_free.py`, `scale_diagnostic.py` and their pipelines stay
+out of it. See [`../docs/ml-scale-free-models.md`](../docs/ml-scale-free-models.md).
+
+**R2.2** scores the 7-day model then served, unrefitted, on its never-fitted validation and test
 partitions under the pre-registered `frozen_holdout_v1` protocol (`frozen_holdout.py`,
 `pipelines/evaluate_frozen_holdout.py`), and writes one record, `evaluations/frozen_holdout_v1.json`.
 Nothing under `models/` is written. See
 [`../docs/ml-frozen-holdout-evaluation.md`](../docs/ml-frozen-holdout-evaluation.md).
 **R2.2b** (`hotel_transfer.py`, `pipelines/evaluate_hotel_transfer.py`) adds same-hotel controls
 for R2.2's cross-hotel experiment under the pre-registered `hotel_transfer_v1` protocol and
-writes `evaluations/hotel_transfer_v1.json`; it never loads the served artifact. See
+writes `evaluations/hotel_transfer_v1.json`; it never loads that artifact. See
 [`../docs/ml-hotel-transfer-diagnostic.md`](../docs/ml-hotel-transfer-diagnostic.md).
 **R2.4** (research only) audits public hotel-demand datasets against those limitations and finds
 no suitable public candidate verified yet: [`../docs/ml-public-dataset-feasibility.md`](../docs/ml-public-dataset-feasibility.md).
@@ -132,6 +139,13 @@ module, `backend/app/llm/providers/anthropic_provider.py`.
 | `pipelines/audit_horizon_on_books.py` | F18 — the independent audit of the three horizon datasets against the raw source; standard library only, writes nothing. **Operator-run**: see below |
 | `manifests/demand_daily_h{7,14,28}_v1.json` | the three horizon datasets' committed records |
 | `models/demand_h{7,14,28}_v1/` | `metrics.json`, `validation.json`, `registry.json`, `artifact.json` per offline model; `model.pkl` **generated, never committed** |
+| `scale_free.py` | Stage SF — the three model specs and their variants, the frozen `scale_free_v1` protocol, the selection rule and the scale checks. **Offline only**: not in the image |
+| `scale_diagnostic.py` | Stage SF — the thinning diagnostic: thin the raw bookings, rebuild each dataset, score v2, v1 and the baseline. **Offline only** |
+| `pipelines/build_scale_free_models.py` | the command that measures every variant, refits v1 for comparison and writes each model's two records |
+| `pipelines/build_production_scale_free_artifact.py` | the image's builder: fits one served model and refuses the build unless twenty values match its record |
+| `pipelines/evaluate_scale_diagnostic.py` | the command that runs the thinning diagnostic; needs the raw source |
+| `models/demand_{baseline,h14,h28}_v2/` | `artifact.json` and `evaluation.json` per served model; `model.pkl` **generated, never committed** |
+| `evaluations/scale_diagnostic_v1.json` | the thinning diagnostic's record |
 | `data/` | raw payload ignored; the four processed datasets (`demand_daily_v1`, `demand_daily_h{7,14,28}_v1`) are committed so the evaluations can run in CI |
 
 ```
@@ -142,20 +156,22 @@ python -m ml.pipelines.build_demand_artifact --verify
 PYTHONPATH=backend python -m ml.pipelines.build_horizon_datasets --check
 PYTHONPATH=backend python -m ml.pipelines.evaluate_horizons --check
 PYTHONPATH=backend python -m ml.pipelines.audit_horizon_on_books
+PYTHONPATH=backend python -m ml.pipelines.build_scale_free_models --check
+PYTHONPATH=backend python -m ml.pipelines.evaluate_scale_diagnostic --check
 ```
 
 ## Verifying against the raw source
 
-The committed datasets are frozen by digest, and CI re-measures every model record from them. Two
+The committed datasets are frozen by digest, and CI re-measures every model record from them. Three
 checks go further back, to the source the Stage 7.14 datasets were built from, and **CI runs
-neither on purpose**: the 16.9 MB raw file is not committed, not stored anywhere CI can reach, and
+none of them on purpose**: the 16.9 MB raw file is not committed, not stored anywhere CI can reach, and
 not downloaded by CI, whose tests never touch the network. They are offline operator checks.
 
 1. **Get the source** — *Hotel booking demand datasets* (Antonio, de Almeida & Nunes, 2019,
    CC BY 4.0) at the TidyTuesday commit the manifests record — into
    `ml/data/raw/demand_daily_v1_source.csv`. Its SHA-256 must be
-   `7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06`; both commands below verify
-   it before reading a row and refuse any other file.
+   `7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06`; the three commands below
+   verify it before reading a row and refuse any other file.
 2. **Rebuild and compare** — `PYTHONPATH=backend python -m ml.pipelines.build_horizon_datasets
    --check`: each dataset built twice, byte-identical, and equal to the committed file. Success is
    `demand_daily_hN_v1: matches (<sha256>)` for 7, 14 and 28, exit 0.
@@ -164,6 +180,11 @@ not downloaded by CI, whose tests never touch the network. They are offline oper
    rows, with code that imports nothing from the pipeline. Success is `audit passed: 4386 rows at
    3 horizons, 0 mismatches`, exit 0; a mismatch exits 1 and is printed; a wrong source or a
    missing or altered dataset exits 2.
+4. **Thin and rebuild (Stage SF)** — `PYTHONPATH=backend python -m
+   ml.pipelines.evaluate_scale_diagnostic --check`: the thinning diagnostic rerun from the source
+   and compared with `evaluations/scale_diagnostic_v1.json`. Before thinning anything it rebuilds
+   each served model's dataset from every booking and requires it to equal the committed one.
+   Success is `scale_diagnostic_v1.json reproduces`, exit 0.
 
 A pass shows the committed datasets are what the code and an independent recount derive from the
 pinned source — it guards against code drift. It says nothing about accuracy, production

@@ -54,7 +54,7 @@ CORE_STEPS = 17
 
 #: Paths it names that are not in the repository, on purpose, each with the reason.
 NOT_COMMITTED = {
-    "ml/models/demand_baseline_v1/model.pkl": "the generated payload, never committed",
+    "ml/models/demand_baseline_v2/model.pkl": "the generated payload, never committed",
     "certs/": "the local certificate directory the reader creates",
 }
 
@@ -147,7 +147,7 @@ def test_the_paths_it_says_are_not_committed_are_git_ignored() -> None:
     ignored = (REPOSITORY_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert "certs/" in ignored
     assert "ml/models/*/*" in ignored
-    assert set(NOT_COMMITTED) == {"certs/", "ml/models/demand_baseline_v1/model.pkl"}
+    assert set(NOT_COMMITTED) == {"certs/", "ml/models/demand_baseline_v2/model.pkl"}
 
 
 def test_every_python_module_it_runs_exists(text: str) -> None:

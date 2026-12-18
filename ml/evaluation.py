@@ -53,6 +53,7 @@ from ml.models import (
     EstimatorConfig,
     FeatureSelection,
     LearnedModel,
+    ModelConfig,
     seasonal_naive_predictions,
     select_model_features,
 )
@@ -251,7 +252,7 @@ class EvaluationResult:
 
     policy: RollingOriginPolicy
     selection: FeatureSelection
-    config: EstimatorConfig
+    config: ModelConfig
     folds: tuple[FoldResult, ...]
     skipped_folds: tuple[SkippedFold, ...]
     predictions: tuple[Prediction, ...]
@@ -380,7 +381,7 @@ def evaluate(
     rows: Sequence[ProcessedRow],
     *,
     policy: RollingOriginPolicy | None = None,
-    config: EstimatorConfig | None = None,
+    config: ModelConfig | None = None,
     feature_names: Sequence[str] | None = None,
     dataset_horizon_days: int = 1,
     baseline_lag_days: int = SEASONAL_NAIVE_LAG_DAYS,

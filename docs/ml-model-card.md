@@ -1,7 +1,13 @@
 # Model card — `demand_baseline_v1`
 
-> **This model is an offline research candidate. It is served, and it is still not a validated
-> production forecasting model.**
+> **Since Stage SF (2026-12-18) this model is no longer served.** `demand_baseline_v2` replaced
+> it at the 7-day horizon because this model could not tell small hotels apart (§14). The
+> replacement and what it costs are in [ml-scale-free-models.md](ml-scale-free-models.md), and
+> §19 below summarises them. This card still describes `demand_baseline_v1`, which stays
+> committed: R2.2 measured it, and Stage SF compares against it.
+>
+> **This model is an offline research candidate. It was served from Stage 6.6 to Stage SF, and it
+> was never a validated production forecasting model.**
 >
 > Stage 6.5 fitted and persisted an artifact. Stage 6.6 put one authenticated, hotel-scoped route
 > in front of it, Stage 6.7 packaged it into the API image, and Stage 6.8 made every served
@@ -392,7 +398,7 @@ not create a generalisation claim either.
   reason. Stage 6.7 regenerates this artifact inside a disposable build stage, verifies it against
   twenty-two approved values and packages it, so the image now serves it — with the same identity
   and the same claims.)* See **[ml-serving.md](ml-serving.md)** and
-  **[ml-production-runtime.md](ml-production-runtime.md)**.
+  **[ml-production-runtime.md](ml-production-runtime.md)**. *(Stage SF stopped serving it: §19.)*
 - **Served predictions are recorded, measured and readable — and none of that validates the
   model.** Stage 6.8 persists every served prediction, Stage 6.9 measures stored predictions
   against realised demand under a frozen protocol, Stage 6.10 summarises their distributions, and
@@ -404,7 +410,9 @@ not create a generalisation claim either.
   its inputs from that data: a flat history of 1, 3, 5, 10 or 40 room nights a night all score
   the same ≈ 165.83, because all five fall below the lowest bin edge. Serving it does not make it
   transferable; cross-hotel generalisation remains unestablished, and
-  **[ml-serving.md](ml-serving.md) §9** states what that means for a small property.
+  **[ml-serving.md](ml-serving.md) §9** states what that means for a small property. Stage SF
+  measured the cost on thinned copies of the two hotels: where they averaged 8.5 room nights a
+  night, this model's 7-day forecasts were too high by 139 on average (§19).
 - **The artifact is fitted on 816 rows.** That is the training partition minus the 56 rows whose
   `demand_lag_28` does not exist yet, and it is a small fit by any standard.
 - **Byte-level artifact reproducibility is a same-build observation**, not a cross-toolchain
@@ -424,6 +432,9 @@ not create a generalisation claim either.
 
 The registry entry carries these four answers as data, so a consumer reads them rather than
 inferring them.
+
+*Since Stage SF the approval in `backend/app/ml/serving.py` names `demand_baseline_v2`, so this
+artifact is no longer served. None of the answers above changes.*
 
 What the acceptance result *does* support: `demand_baseline_v1` is a **reproducible offline
 candidate** — measured under a declared protocol against a checksummed dataset, deterministic
@@ -490,3 +501,37 @@ baseline in both directions. The months come from the same two hotels as the tra
 §15's answers do not move: generalisation and production accuracy remain not established. See
 [ml-frozen-holdout-evaluation.md](ml-frozen-holdout-evaluation.md) and
 `ml/evaluations/frozen_holdout_v1.json`.
+
+---
+
+## 19. Addendum — Stage SF: replaced by a scale-free model
+
+**This card still describes `demand_baseline_v1`, and nothing in it was re-measured.** Stage SF
+replaced it at the 7-day horizon with `demand_baseline_v2` (canonical digest `d4ac66ef…`), and
+replaced Stage 7.14's 14- and 28-day models the same way. The replacement reads the same nine
+inputs and uses the same tree settings, but sees each demand input divided by the row's own
+level and forecasts relative to `demand_lag_7`. A small hotel is therefore forecast on its own
+scale: a flat history of five room nights a night is forecast about five, not 165.83.
+
+What that means for this model:
+
+* **It was not wrong about its own data.** On the two hotels' rolling-origin backtest this model
+  is more accurate than its replacement: MAE 17.502 against 17.907 over the same 744 days. On
+  R2.2's held-out partitions it is too (validation 31.20 against 33.34, test 8.00 against 9.13).
+  It was replaced for the hotels it could not see, not for the ones it was fitted on.
+* **Its failure on small hotels is now measured, synthetically.** Stage SF thinned the public
+  bookings to 50, 25, 10 and 5 per cent and scored both models on the result. As the hotels
+  shrank, this model's error grew, to 138.89 room nights at 7 days where they averaged 8.55 a
+  night. Its replacement's error shrank, to 3.06. Thinned copies of two large hotels are not
+  small hotels, so this measures the defect, not the replacement's accuracy.
+* **It stays committed and reproducible.** Stage SF refits it and requires its approved digest
+  (`436bf6b3…`) before comparing against it, R2.2's record still describes it, and predictions
+  it served keep its identity. Stage SF's change to `ml/models.py` adds a second estimator and
+  leaves this one's construction unchanged
+  (`test_the_v1_configuration_builds_the_same_estimator_whatever_the_columns`), and every record
+  in §16 still reproduces.
+* **No claim moved.** §15's answers are unchanged. The replacement carries the same answers plus
+  three more, all `false`: business value, uncertainty and small-hotel accuracy are not
+  established.
+
+See [ml-scale-free-models.md](ml-scale-free-models.md) and [ml-serving.md](ml-serving.md) §12.

@@ -35,7 +35,7 @@ in the [model card](ml-model-card.md).
 |---|---|
 | Deploying or operating the stack | [first-run-bootstrap.md](deployment/first-run-bootstrap.md), then [backup-restore.md](deployment/backup-restore.md) and [tls.md](deployment/tls.md) |
 | Reviewing the system's design | [architecture.md](architecture.md), then the [database README](../database/README.md) for the schema and [v2-architecture.md](v2-architecture.md) for the copilot |
-| Assessing the machine-learning claims | [ml-model-card.md](ml-model-card.md), then [ml-serving.md](ml-serving.md) §9 |
+| Assessing the machine-learning claims | [ml-scale-free-models.md](ml-scale-free-models.md), then [ml-serving.md](ml-serving.md) §9 and the [model card](ml-model-card.md) |
 | Assessing the copilot's evaluation | [copilot-evaluation.md](copilot-evaluation.md), then [retrieval-evaluation-decision.md](retrieval-evaluation-decision.md) |
 | Working on the front end | [../frontend/README.md](../frontend/README.md), then [ui-redesign.md](ui-redesign.md) |
 | Demonstrating the platform end to end | [demo-walkthrough.md](demo-walkthrough.md) |
@@ -86,7 +86,8 @@ code.
 
 | Document | What it covers | Status |
 |---|---|---|
-| [ml-model-card.md](ml-model-card.md) | `demand_baseline_v1`: what it is, what it was measured on, and what is not established | Current |
+| [ml-scale-free-models.md](ml-scale-free-models.md) | Stage SF: the three served models, which forecast on each hotel's own scale; how they were chosen, what they cost on the two large hotels, and the small-hotel diagnostic | Current |
+| [ml-model-card.md](ml-model-card.md) | `demand_baseline_v1`, the 7-day model served until Stage SF: what it is, what it was measured on, and what is not established | Current |
 | [ml-serving.md](ml-serving.md) | The serving boundary behind the API (Stage 6.6). §9 is the list of cautions before acting on a number | Current |
 | [ml-production-runtime.md](ml-production-runtime.md) | How the approved model reaches the API image, and the canonical digest (Stage 6.7) | Current |
 
@@ -104,7 +105,7 @@ code.
 | [ml-prediction-read-api.md](ml-prediction-read-api.md) | Stage 6.11: the stored-prediction read endpoint | Frozen record |
 | [ml-forecast-performance-api.md](ml-forecast-performance-api.md) | Stage 7.3: the two forecast-performance endpoints | Frozen record |
 | [ml-multi-horizon.md](ml-multi-horizon.md) | Stage 7.14: offline 7-, 14- and 28-day models; none is served | Frozen record |
-| [ml-frozen-holdout-evaluation.md](ml-frozen-holdout-evaluation.md) | R2.2: the served model on the partitions it was never fitted on | Frozen record |
+| [ml-frozen-holdout-evaluation.md](ml-frozen-holdout-evaluation.md) | R2.2: the 7-day v1 model on the partitions it was never fitted on | Frozen record |
 | [ml-hotel-transfer-diagnostic.md](ml-hotel-transfer-diagnostic.md) | R2.2b: same-hotel controls for the cross-hotel experiment | Frozen record |
 | [ml-public-dataset-feasibility.md](ml-public-dataset-feasibility.md) | R2.4: whether a public hotel-demand dataset could replace the current one (sources read 2026-10-11) | Frozen record |
 

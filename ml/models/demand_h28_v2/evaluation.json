@@ -1,0 +1,842 @@
+{
+  "backtest": {
+    "baseline_method": "seasonal_naive_28",
+    "city_hotel": {
+      "baseline": {
+        "mae": 26.505376,
+        "observations": 372,
+        "rmse": 40.572118,
+        "skipped": 0,
+        "smape": 16.187969
+      },
+      "mean_actual_room_nights": 194.094086,
+      "paired_observations": 372,
+      "v1": {
+        "mae": 10.310498,
+        "observations": 372,
+        "rmse": 14.667991,
+        "skipped": 0,
+        "smape": 6.159092
+      },
+      "v2": {
+        "mae": 15.684243,
+        "observations": 372,
+        "rmse": 24.23823,
+        "skipped": 0,
+        "smape": 8.362404
+      },
+      "v2_minus_baseline": {
+        "mae": -10.821133,
+        "rmse": -16.333889,
+        "smape": -7.825564
+      },
+      "v2_minus_v1": {
+        "mae": 5.373745,
+        "rmse": 9.570239,
+        "smape": 2.203313
+      }
+    },
+    "comparison_rule": "v2, v1 and the seasonal-naive baseline are compared on the rows where all three produced a forecast. Differences are v2 minus the other (negative = smaller v2 error). No threshold is applied and no number is a verdict.",
+    "determinism": "the chosen variant's backtest ran twice and agreed on every forecast",
+    "folds": 14,
+    "pooled": {
+      "baseline": {
+        "mae": 23.831989,
+        "observations": 744,
+        "rmse": 36.897107,
+        "skipped": 0,
+        "smape": 16.2475
+      },
+      "mean_actual_room_nights": 174.806452,
+      "paired_observations": 744,
+      "v1": {
+        "mae": 9.860234,
+        "observations": 744,
+        "rmse": 14.317897,
+        "skipped": 0,
+        "smape": 6.71464
+      },
+      "v2": {
+        "mae": 13.450726,
+        "observations": 744,
+        "rmse": 21.221472,
+        "skipped": 0,
+        "smape": 8.123063
+      },
+      "v2_minus_baseline": {
+        "mae": -10.381264,
+        "rmse": -15.675635,
+        "smape": -8.124437
+      },
+      "v2_minus_v1": {
+        "mae": 3.590491,
+        "rmse": 6.903575,
+        "smape": 1.408423
+      }
+    },
+    "protocol": {
+      "horizon_days": 28,
+      "minimum_train_days": 365,
+      "origin_rule": "first origin = the date with minimum_train_days distinct dates at or before it; subsequent origins advance by step_days until the last dataset date; evaluation window = (origin, origin + horizon_days]",
+      "random_cross_validation": false,
+      "scheme": "expanding-window rolling origin",
+      "shuffle": false,
+      "step_days": 28,
+      "windows_tile": true
+    },
+    "resort_hotel": {
+      "baseline": {
+        "mae": 21.158602,
+        "observations": 372,
+        "rmse": 32.81305,
+        "skipped": 0,
+        "smape": 16.307031
+      },
+      "mean_actual_room_nights": 155.518817,
+      "paired_observations": 372,
+      "v1": {
+        "mae": 9.409971,
+        "observations": 372,
+        "rmse": 13.959025,
+        "skipped": 0,
+        "smape": 7.270189
+      },
+      "v2": {
+        "mae": 11.217208,
+        "observations": 372,
+        "rmse": 17.697739,
+        "skipped": 0,
+        "smape": 7.883721
+      },
+      "v2_minus_baseline": {
+        "mae": -9.941394,
+        "rmse": -15.115311,
+        "smape": -8.42331
+      },
+      "v2_minus_v1": {
+        "mae": 1.807237,
+        "rmse": 3.738714,
+        "smape": 0.613533
+      }
+    }
+  },
+  "claims": {
+    "business_value_established": false,
+    "cross_hotel_generalisation_established": false,
+    "production_accuracy_established": false,
+    "production_ready": false,
+    "serving_enabled": false,
+    "small_hotel_accuracy_established": false,
+    "uncertainty_quantified": false
+  },
+  "dataset": {
+    "dataset_horizon_days": 28,
+    "dataset_sha256": "61c51f4fe068bc3d52292cff659a1d32b88ab7794317b010f745364a1a139e11",
+    "feature_columns": [
+      "day_of_week",
+      "day_of_month",
+      "month",
+      "week_of_year",
+      "day_of_year",
+      "is_weekend",
+      "demand_lag_28",
+      "demand_rolling_mean_7",
+      "demand_rolling_mean_14",
+      "demand_rolling_mean_28",
+      "on_books_room_nights_at_cutoff"
+    ],
+    "name": "demand_daily_h28_v1",
+    "rows": 1462
+  },
+  "generation": {
+    "content_sha256": "05a01cc14e35bb357e42307365f3f0a82ce98bab04ffda5427d7436f66f7bd23",
+    "created_at": "2026-12-18T10:28:57.881516+00:00",
+    "created_by": "ml/pipelines/build_scale_free_models.py",
+    "environment": {
+      "numpy": "2.5.5",
+      "platform": "Windows",
+      "python": "3.14.6",
+      "scikit_learn": "1.9.1",
+      "scipy": "1.18.1"
+    },
+    "note": "Wall-clock and toolchain metadata, outside the content checksum."
+  },
+  "held_out": {
+    "note": "Both models fitted once on the training partition -- v2 is the artifact, v1 the approved model refitted -- and scored on each held-out partition.",
+    "partitions": [
+      "validation",
+      "test"
+    ],
+    "test": {
+      "baseline": {
+        "mae": 9.439189,
+        "observations": 296,
+        "rmse": 13.456888,
+        "skipped": 0,
+        "smape": 5.05858
+      },
+      "end": "2017-08-31",
+      "mean_actual_room_nights": 195.037162,
+      "paired_observations": 296,
+      "rows": 296,
+      "start": "2017-04-06",
+      "v1": {
+        "mae": 5.717604,
+        "observations": 296,
+        "rmse": 8.046667,
+        "skipped": 0,
+        "smape": 2.966566
+      },
+      "v2": {
+        "mae": 7.401206,
+        "observations": 296,
+        "rmse": 10.0181,
+        "skipped": 0,
+        "smape": 3.788161
+      },
+      "v2_minus_baseline": {
+        "mae": -2.037983,
+        "rmse": -3.438788,
+        "smape": -1.270419
+      },
+      "v2_minus_v1": {
+        "mae": 1.683602,
+        "rmse": 1.971433,
+        "smape": 0.821595
+      }
+    },
+    "validation": {
+      "baseline": {
+        "mae": 45.707483,
+        "observations": 294,
+        "rmse": 56.169084,
+        "skipped": 0,
+        "smape": 33.381853
+      },
+      "end": "2017-04-05",
+      "mean_actual_room_nights": 144.772109,
+      "paired_observations": 294,
+      "rows": 294,
+      "start": "2016-11-10",
+      "v1": {
+        "mae": 14.496697,
+        "observations": 294,
+        "rmse": 18.944146,
+        "skipped": 0,
+        "smape": 11.380133
+      },
+      "v2": {
+        "mae": 24.956334,
+        "observations": 294,
+        "rmse": 34.09917,
+        "skipped": 0,
+        "smape": 15.735179
+      },
+      "v2_minus_baseline": {
+        "mae": -20.751149,
+        "rmse": -22.069913,
+        "smape": -17.646674
+      },
+      "v2_minus_v1": {
+        "mae": 10.459638,
+        "rmse": 15.155024,
+        "smape": 4.355045
+      }
+    }
+  },
+  "limitations": [
+    "Not pre-registered: the variants were measured on the public data before one was chosen, and the held-out partitions were among the numbers seen. The chosen variant's figures carry selection bias.",
+    "Same two hotels: every figure here comes from the two Portuguese hotels of 2015-2017 that the models were fitted on. Nothing here establishes generalisation to other hotels.",
+    "Small hotels unmeasured: no target in the public data is anywhere near a ten-room hotel. Scale-equivariance makes the forecast proportionate, not accurate; the thinning diagnostic is the only evidence at small scale, and it is synthetic.",
+    "Capacity unknown: the model never sees a hotel's room count, so a forecast can still exceed it. The server reports when it does and alters nothing.",
+    "Point forecasts only: no interval, no uncertainty quantification."
+  ],
+  "model": {
+    "canonical_model_digest": "8b3c21d0afc99b2df1cd026107cefefb746f82e1bd9b43e07b11b056d7cb127e",
+    "configuration": {
+      "anchor": "on_books_room_nights_at_cutoff",
+      "estimator": "ml.models.LevelScaledRegressor",
+      "floor_room_nights": 0.0,
+      "inner_estimator": {
+        "early_stopping": false,
+        "estimator": "sklearn.ensemble.HistGradientBoostingRegressor",
+        "l2_regularization": 0.0,
+        "learning_rate": 0.05,
+        "loss": "squared_error",
+        "max_bins": 255,
+        "max_iter": 200,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 20,
+        "random_state": 0
+      },
+      "level": "arithmetic mean of the row's demand-valued inputs",
+      "weighting": "level_squared"
+    },
+    "configuration_sha256": "3a8fcdd7a28db476ff1a62556668d331cca3163845bb85a212c50e31f4147105",
+    "forecast_horizon_days": 28,
+    "model_name": "demand_horizon",
+    "model_version": "demand_h28_v2",
+    "status": "offline_research_candidate"
+  },
+  "predecessor": {
+    "canonical_model_digest": "2c716f3386207a8cfc4edc881bf3d6c244a3b6e8fb8bc32b4924963f3b1c2782",
+    "configuration": {
+      "early_stopping": false,
+      "estimator": "sklearn.ensemble.HistGradientBoostingRegressor",
+      "l2_regularization": 0.0,
+      "learning_rate": 0.05,
+      "loss": "squared_error",
+      "max_bins": 255,
+      "max_iter": 200,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 20,
+      "random_state": 0
+    },
+    "model_version": "demand_h28_v1",
+    "verified": "refitted here; its canonical digest equals the approved one"
+  },
+  "protocol_sha256": "01ed17b5c214d65717ca9c4406e9355e5a82c67b36a4ec77d72cb0052076fb5f",
+  "protocol_version": "scale_free_v1",
+  "scale": {
+    "equivariance": {
+      "empty_history_forecasts_zero": true,
+      "factors": [
+        {
+          "exact": true,
+          "factor": 0.015625,
+          "rows": 64
+        },
+        {
+          "exact": true,
+          "factor": 0.125,
+          "rows": 64
+        },
+        {
+          "exact": true,
+          "factor": 8.0,
+          "rows": 64
+        }
+      ],
+      "never_negative_on_grid": true
+    },
+    "small_history_probe": {
+      "dates": [
+        {
+          "forecasts": [
+            {
+              "level_room_nights": 0,
+              "v1": 52.16,
+              "v2": 0.0
+            },
+            {
+              "level_room_nights": 1,
+              "v1": 52.16,
+              "v2": 0.6
+            },
+            {
+              "level_room_nights": 3,
+              "v1": 52.16,
+              "v2": 2.89
+            },
+            {
+              "level_room_nights": 5,
+              "v1": 52.16,
+              "v2": 4.83
+            },
+            {
+              "level_room_nights": 10,
+              "v1": 52.16,
+              "v2": 10.35
+            },
+            {
+              "level_room_nights": 15,
+              "v1": 52.16,
+              "v2": 15.52
+            },
+            {
+              "level_room_nights": 40,
+              "v1": 58.65,
+              "v2": 41.41
+            },
+            {
+              "level_room_nights": 60,
+              "v1": 69.24,
+              "v2": 62.12
+            },
+            {
+              "level_room_nights": 100,
+              "v1": 80.68,
+              "v2": 103.54
+            },
+            {
+              "level_room_nights": 200,
+              "v1": 163.65,
+              "v2": 207.07
+            }
+          ],
+          "target_date": "2026-01-14"
+        },
+        {
+          "forecasts": [
+            {
+              "level_room_nights": 0,
+              "v1": 63.83,
+              "v2": 0.0
+            },
+            {
+              "level_room_nights": 1,
+              "v1": 63.83,
+              "v2": 0.35
+            },
+            {
+              "level_room_nights": 3,
+              "v1": 63.83,
+              "v2": 2.08
+            },
+            {
+              "level_room_nights": 5,
+              "v1": 63.83,
+              "v2": 3.85
+            },
+            {
+              "level_room_nights": 10,
+              "v1": 63.83,
+              "v2": 8.73
+            },
+            {
+              "level_room_nights": 15,
+              "v1": 63.83,
+              "v2": 12.91
+            },
+            {
+              "level_room_nights": 40,
+              "v1": 70.22,
+              "v2": 34.93
+            },
+            {
+              "level_room_nights": 60,
+              "v1": 76.28,
+              "v2": 52.39
+            },
+            {
+              "level_room_nights": 100,
+              "v1": 89.05,
+              "v2": 87.32
+            },
+            {
+              "level_room_nights": 200,
+              "v1": 162.41,
+              "v2": 174.63
+            }
+          ],
+          "target_date": "2026-04-15"
+        },
+        {
+          "forecasts": [
+            {
+              "level_room_nights": 0,
+              "v1": 55.67,
+              "v2": 0.0
+            },
+            {
+              "level_room_nights": 1,
+              "v1": 55.67,
+              "v2": 0.29
+            },
+            {
+              "level_room_nights": 3,
+              "v1": 55.67,
+              "v2": 1.86
+            },
+            {
+              "level_room_nights": 5,
+              "v1": 55.67,
+              "v2": 3.39
+            },
+            {
+              "level_room_nights": 10,
+              "v1": 55.67,
+              "v2": 7.97
+            },
+            {
+              "level_room_nights": 15,
+              "v1": 55.67,
+              "v2": 11.58
+            },
+            {
+              "level_room_nights": 40,
+              "v1": 62.79,
+              "v2": 31.88
+            },
+            {
+              "level_room_nights": 60,
+              "v1": 66.54,
+              "v2": 47.82
+            },
+            {
+              "level_room_nights": 100,
+              "v1": 77.99,
+              "v2": 79.71
+            },
+            {
+              "level_room_nights": 200,
+              "v1": 157.37,
+              "v2": 159.41
+            }
+          ],
+          "target_date": "2026-08-31"
+        },
+        {
+          "forecasts": [
+            {
+              "level_room_nights": 0,
+              "v1": 62.45,
+              "v2": 0.0
+            },
+            {
+              "level_room_nights": 1,
+              "v1": 62.45,
+              "v2": 0.31
+            },
+            {
+              "level_room_nights": 3,
+              "v1": 62.45,
+              "v2": 1.94
+            },
+            {
+              "level_room_nights": 5,
+              "v1": 62.45,
+              "v2": 3.57
+            },
+            {
+              "level_room_nights": 10,
+              "v1": 62.45,
+              "v2": 8.22
+            },
+            {
+              "level_room_nights": 15,
+              "v1": 62.45,
+              "v2": 12.13
+            },
+            {
+              "level_room_nights": 40,
+              "v1": 68.84,
+              "v2": 32.86
+            },
+            {
+              "level_room_nights": 60,
+              "v1": 74.9,
+              "v2": 49.29
+            },
+            {
+              "level_room_nights": 100,
+              "v1": 86.75,
+              "v2": 82.16
+            },
+            {
+              "level_room_nights": 200,
+              "v1": 164.03,
+              "v2": 164.31
+            }
+          ],
+          "target_date": "2026-10-14"
+        },
+        {
+          "forecasts": [
+            {
+              "level_room_nights": 0,
+              "v1": 43.61,
+              "v2": 0.0
+            },
+            {
+              "level_room_nights": 1,
+              "v1": 43.61,
+              "v2": 0.25
+            },
+            {
+              "level_room_nights": 3,
+              "v1": 43.61,
+              "v2": 1.92
+            },
+            {
+              "level_room_nights": 5,
+              "v1": 43.61,
+              "v2": 3.41
+            },
+            {
+              "level_room_nights": 10,
+              "v1": 43.61,
+              "v2": 7.89
+            },
+            {
+              "level_room_nights": 15,
+              "v1": 43.61,
+              "v2": 11.52
+            },
+            {
+              "level_room_nights": 40,
+              "v1": 44.33,
+              "v2": 31.57
+            },
+            {
+              "level_room_nights": 60,
+              "v1": 43.88,
+              "v2": 47.35
+            },
+            {
+              "level_room_nights": 100,
+              "v1": 66.62,
+              "v2": 78.92
+            },
+            {
+              "level_room_nights": 200,
+              "v1": 131.92,
+              "v2": 157.84
+            }
+          ],
+          "target_date": "2026-12-24"
+        }
+      ],
+      "rule": "a flat history: every lag and rolling mean equal to the level, and on-the-books (where the model reads it) half of it, rounded down. Calendar features from the probe date. Synthetic inputs, not data: the probe shows what each model computes, not how accurate it is."
+    }
+  },
+  "schema_version": "scale_free_evaluation_v1",
+  "selection": {
+    "rule": "among the variants recorded for a horizon, the one with the lowest pooled MAE on that horizon's rolling-origin backtest (paired with its seasonal-naive baseline); ties go to the earlier variant. Applied after every variant had been measured, so it is a disclosed choice, not a pre-registered one.",
+    "selected": "anchored on on-the-books, level-squared weights",
+    "variants": [
+      {
+        "backtest": {
+          "baseline": {
+            "mae": 23.831989,
+            "observations": 744,
+            "rmse": 36.897107,
+            "skipped": 0,
+            "smape": 16.2475
+          },
+          "folds": 14,
+          "learned": {
+            "mae": 14.632022,
+            "observations": 744,
+            "rmse": 23.381686,
+            "skipped": 0,
+            "smape": 9.006418
+          },
+          "learned_minus_baseline_mae": -9.199968
+        },
+        "configuration": {
+          "anchor": "demand_lag_28",
+          "estimator": "ml.models.LevelScaledRegressor",
+          "floor_room_nights": 0.0,
+          "inner_estimator": {
+            "early_stopping": false,
+            "estimator": "sklearn.ensemble.HistGradientBoostingRegressor",
+            "l2_regularization": 0.0,
+            "learning_rate": 0.05,
+            "loss": "squared_error",
+            "max_bins": 255,
+            "max_iter": 200,
+            "max_leaf_nodes": 31,
+            "min_samples_leaf": 20,
+            "random_state": 0
+          },
+          "level": "arithmetic mean of the row's demand-valued inputs",
+          "weighting": "level_squared"
+        },
+        "held_out": {
+          "test": {
+            "baseline": {
+              "mae": 9.439189,
+              "observations": 296,
+              "rmse": 13.456888,
+              "skipped": 0,
+              "smape": 5.05858
+            },
+            "learned": {
+              "mae": 7.867794,
+              "observations": 296,
+              "rmse": 10.461154,
+              "skipped": 0,
+              "smape": 4.052657
+            },
+            "paired_observations": 296
+          },
+          "validation": {
+            "baseline": {
+              "mae": 45.707483,
+              "observations": 294,
+              "rmse": 56.169084,
+              "skipped": 0,
+              "smape": 33.381853
+            },
+            "learned": {
+              "mae": 27.907166,
+              "observations": 294,
+              "rmse": 38.113341,
+              "skipped": 0,
+              "smape": 17.644425
+            },
+            "paired_observations": 294
+          }
+        },
+        "label": "anchored on demand_lag_28, level-squared weights",
+        "served": false
+      },
+      {
+        "backtest": {
+          "baseline": {
+            "mae": 23.831989,
+            "observations": 744,
+            "rmse": 36.897107,
+            "skipped": 0,
+            "smape": 16.2475
+          },
+          "folds": 14,
+          "learned": {
+            "mae": 15.044071,
+            "observations": 744,
+            "rmse": 24.098463,
+            "skipped": 0,
+            "smape": 9.090964
+          },
+          "learned_minus_baseline_mae": -8.787918
+        },
+        "configuration": {
+          "anchor": null,
+          "estimator": "ml.models.LevelScaledRegressor",
+          "floor_room_nights": 0.0,
+          "inner_estimator": {
+            "early_stopping": false,
+            "estimator": "sklearn.ensemble.HistGradientBoostingRegressor",
+            "l2_regularization": 0.0,
+            "learning_rate": 0.05,
+            "loss": "squared_error",
+            "max_bins": 255,
+            "max_iter": 200,
+            "max_leaf_nodes": 31,
+            "min_samples_leaf": 20,
+            "random_state": 0
+          },
+          "level": "arithmetic mean of the row's demand-valued inputs",
+          "weighting": "level_squared"
+        },
+        "held_out": {
+          "test": {
+            "baseline": {
+              "mae": 9.439189,
+              "observations": 296,
+              "rmse": 13.456888,
+              "skipped": 0,
+              "smape": 5.05858
+            },
+            "learned": {
+              "mae": 7.844129,
+              "observations": 296,
+              "rmse": 10.480768,
+              "skipped": 0,
+              "smape": 4.028568
+            },
+            "paired_observations": 296
+          },
+          "validation": {
+            "baseline": {
+              "mae": 45.707483,
+              "observations": 294,
+              "rmse": 56.169084,
+              "skipped": 0,
+              "smape": 33.381853
+            },
+            "learned": {
+              "mae": 29.255027,
+              "observations": 294,
+              "rmse": 38.315957,
+              "skipped": 0,
+              "smape": 18.622683
+            },
+            "paired_observations": 294
+          }
+        },
+        "label": "ratio, level-squared weights",
+        "served": false
+      },
+      {
+        "backtest": {
+          "baseline": {
+            "mae": 23.831989,
+            "observations": 744,
+            "rmse": 36.897107,
+            "skipped": 0,
+            "smape": 16.2475
+          },
+          "folds": 14,
+          "learned": {
+            "mae": 13.450726,
+            "observations": 744,
+            "rmse": 21.221472,
+            "skipped": 0,
+            "smape": 8.123063
+          },
+          "learned_minus_baseline_mae": -10.381264
+        },
+        "configuration": {
+          "anchor": "on_books_room_nights_at_cutoff",
+          "estimator": "ml.models.LevelScaledRegressor",
+          "floor_room_nights": 0.0,
+          "inner_estimator": {
+            "early_stopping": false,
+            "estimator": "sklearn.ensemble.HistGradientBoostingRegressor",
+            "l2_regularization": 0.0,
+            "learning_rate": 0.05,
+            "loss": "squared_error",
+            "max_bins": 255,
+            "max_iter": 200,
+            "max_leaf_nodes": 31,
+            "min_samples_leaf": 20,
+            "random_state": 0
+          },
+          "level": "arithmetic mean of the row's demand-valued inputs",
+          "weighting": "level_squared"
+        },
+        "held_out": {
+          "test": {
+            "baseline": {
+              "mae": 9.439189,
+              "observations": 296,
+              "rmse": 13.456888,
+              "skipped": 0,
+              "smape": 5.05858
+            },
+            "learned": {
+              "mae": 7.401206,
+              "observations": 296,
+              "rmse": 10.0181,
+              "skipped": 0,
+              "smape": 3.788161
+            },
+            "paired_observations": 296
+          },
+          "validation": {
+            "baseline": {
+              "mae": 45.707483,
+              "observations": 294,
+              "rmse": 56.169084,
+              "skipped": 0,
+              "smape": 33.381853
+            },
+            "learned": {
+              "mae": 24.956334,
+              "observations": 294,
+              "rmse": 34.09917,
+              "skipped": 0,
+              "smape": 15.735179
+            },
+            "paired_observations": 294
+          }
+        },
+        "label": "anchored on on-the-books, level-squared weights",
+        "served": true
+      }
+    ]
+  },
+  "stage": "SF"
+}
