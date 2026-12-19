@@ -28,4 +28,4 @@
 # everywhere now pins it to that one module, which is a stronger assertion than the ban it
 # replaced.
 
-scikit-learn==1.9.1
+scikit-learn==1.10.0
