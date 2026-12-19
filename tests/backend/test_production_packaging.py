@@ -17,6 +17,7 @@ Three groups carry the weight:
 from __future__ import annotations
 
 import ast
+import dataclasses
 import datetime as dt
 import hashlib
 import json
@@ -29,7 +30,12 @@ import pytest
 
 from app.ml import artifact_store
 from app.ml.artifact_store import ArtifactLocation
-from app.ml.serving import APPROVED_MODEL, build_feature_values
+from app.ml.serving import (
+    APPROVED_MODEL,
+    EXPECTED_CLAIMS,
+    PROBE_GRID_ARTIFACT_V1,
+    build_feature_values,
+)
 from ml.pipelines.build_production_artifact import (
     STAGE_65_PAYLOAD_SHA256,
     ProductionArtifactError,
@@ -48,6 +54,19 @@ CANONICAL_DIGEST = "436bf6b3cc5f1a2cc1a2e7fa5e971cedcd0405aa5b7f07a84967b293118a
 ESTIMATOR_CONFIG_SHA256 = "bbaf2881204f40c67db7a805038042e9c8de902fea8449871bd538c5566d34c5"
 
 TARGET = dt.date(2026, 6, 1)
+
+#: The model this builder packages: ``demand_baseline_v1``, served from Stage 6.6 until Stage SF
+#: replaced it with ``demand_baseline_v2`` (``ml/pipelines/build_production_scale_free_artifact.py``
+#: builds that one). Same inputs, same horizon, same dataset; its own identity, claims and probe
+#: grid. The runtime tests below load the pair this builder makes under this identity, so they
+#: still show that no Stage 6.6 check is relaxed to load it.
+STAGE_67_MODEL = dataclasses.replace(
+    APPROVED_MODEL,
+    model_version="demand_baseline_v1",
+    canonical_model_digest=CANONICAL_DIGEST,
+    expected_claims=EXPECTED_CLAIMS,
+    probe_grid=PROBE_GRID_ARTIFACT_V1,
+)
 
 
 # --- fixtures -------------------------------------------------------------------------------
@@ -71,9 +90,11 @@ def second(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture(autouse=True)
 def isolated_store() -> Iterator[None]:
-    artifact_store.configure(None)
+    for model in (APPROVED_MODEL, STAGE_67_MODEL):
+        artifact_store.configure(None, model=model)
     yield
-    artifact_store.configure(None)
+    for model in (APPROVED_MODEL, STAGE_67_MODEL):
+        artifact_store.configure(None, model=model)
 
 
 def metadata_of(directory: Path) -> dict:
@@ -82,15 +103,16 @@ def metadata_of(directory: Path) -> dict:
 
 def predict_with(directory: Path, level: int = 120) -> float:
     artifact_store.configure(
-        ArtifactLocation(payload=directory / "model.pkl", metadata=directory / "artifact.json")
+        ArtifactLocation(payload=directory / "model.pkl", metadata=directory / "artifact.json"),
+        model=STAGE_67_MODEL,
     )
-    served = artifact_store.approved_model()
+    served = artifact_store.approved_model(STAGE_67_MODEL)
     history = {TARGET - dt.timedelta(days=n): level for n in range(7, 29)}
     return artifact_store.predict_room_nights(
         served,
         hotel_public_id=uuid.uuid4(),
         target_date=TARGET,
-        features=build_feature_values(history, TARGET),
+        features=build_feature_values(history, TARGET, model=STAGE_67_MODEL),
     )
 
 
@@ -188,13 +210,25 @@ def test_two_independent_builds_write_byte_identical_metadata(produced: Path, se
 def test_the_runtime_accepts_the_production_pair_unchanged(produced: Path) -> None:
     """No Stage 6.6 check is relaxed to make the production artifact loadable."""
     artifact_store.configure(
-        ArtifactLocation(payload=produced / "model.pkl", metadata=produced / "artifact.json")
+        ArtifactLocation(payload=produced / "model.pkl", metadata=produced / "artifact.json"),
+        model=STAGE_67_MODEL,
     )
-    served = artifact_store.approved_model()
+    served = artifact_store.approved_model(STAGE_67_MODEL)
 
-    assert served.model_version == APPROVED_MODEL.model_version
+    assert served.model_version == STAGE_67_MODEL.model_version
     assert served.feature_columns == APPROVED_MODEL.feature_columns
     assert served.artifact.canonical_model_digest == CANONICAL_DIGEST
+
+
+def test_the_runtime_refuses_the_stage_67_pair_as_the_served_model(produced: Path) -> None:
+    """Stage SF: the pair this builder makes is no longer the approved 7-day model."""
+    from app.ml.serving import ArtifactRejectedError
+
+    artifact_store.configure(
+        ArtifactLocation(payload=produced / "model.pkl", metadata=produced / "artifact.json")
+    )
+    with pytest.raises(ArtifactRejectedError):
+        artifact_store.approved_model()
 
 
 def test_the_production_artifact_still_declares_no_serving_approval(produced: Path) -> None:
@@ -389,6 +423,10 @@ def test_the_pipeline_entry_points_do_not_ship() -> None:
         "evaluate_demand_model",
         "validate_demand_model",
         "build_production_artifact",
+        "build_production_horizon_artifact",
+        "build_production_scale_free_artifact",
+        "build_scale_free_models",
+        "evaluate_scale_diagnostic",
     ):
         assert f"ml/pipelines/{entry}.py" not in dockerfile_runtime_stage(), entry
 
@@ -424,11 +462,18 @@ def test_the_artifact_comes_from_the_disposable_stage() -> None:
     stage = dockerfile_runtime_stage()
 
     assert "--from=artifact-builder /artifact/model.pkl /artifact/artifact.json" in stage
-    assert "ml/models/demand_baseline_v1/" in stage
+    # Since Stage SF the image serves the three scale-free models, and only those.
+    for version in ("demand_baseline_v2", "demand_h14_v2", "demand_h28_v2"):
+        assert f"./ml/models/{version}/" in stage, version
+    for version in ("demand_baseline_v1", "demand_h14_v1", "demand_h28_v1"):
+        assert f"ml/models/{version}/" not in stage, version
 
 
 def test_the_build_runs_the_verifying_builder() -> None:
-    assert "python -m ml.pipelines.build_production_artifact --out /artifact" in DOCKERFILE
+    builder = "python -m ml.pipelines.build_production_scale_free_artifact"
+    assert f"{builder} --horizon 7 --out /artifact " in DOCKERFILE
+    assert f"{builder} --horizon 14 --out /artifact-h14 " in DOCKERFILE
+    assert f"{builder} --horizon 28 --out /artifact-h28 " in DOCKERFILE
 
 
 def test_the_image_runs_as_a_non_root_user_created_after_every_copy() -> None:

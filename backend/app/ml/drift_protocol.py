@@ -60,7 +60,8 @@ quantile are that one value.
 ## Segmentation is Stage 6.9's, imported
 
 ``below_calibration`` and ``within_calibration``, split at the forty room nights Stage 6.6
-measured to sit below the model's lowest learned bin edge. This module **imports** that boundary
+measured to sit below the v1 model's lowest learned bin edge -- kept by Stage SF as the range no
+offline evaluation reached (:mod:`app.ml.accuracy_protocol`). This module **imports** that boundary
 from :mod:`app.ml.accuracy_protocol` rather than restating it: a second copy of the number is a
 second definition that eventually disagrees with the first.
 """

@@ -977,19 +977,23 @@ jobs:
             echo "--- the training code that must NOT be here ---"
             for entry in build_demand_dataset build_demand_artifact evaluate_demand_model \
                          validate_demand_model build_production_artifact \
-                         build_production_horizon_artifact; do
+                         build_production_horizon_artifact build_production_scale_free_artifact \
+                         build_scale_free_models evaluate_scale_diagnostic; do
               if [ -e "/app/ml/pipelines/$entry.py" ]; then
                 echo "::error::the image ships the $entry pipeline"
                 exit 1
               fi
             done
-            # R2.4: the horizon models are fitted by ml/horizons.py in the disposable stage; the
-            # image probes them through ml.artifact and must not carry the fitting code.
-            if [ -e /app/ml/horizons.py ]; then
-              echo "::error::the image ships ml/horizons.py"
-              exit 1
-            fi
-            echo "  OK   none of the six pipeline entry points ships, nor ml/horizons.py"
+            # R2.4 and Stage SF: the served models are fitted by ml/horizons.py and
+            # ml/scale_free.py in the disposable stage; the image probes them through ml.artifact
+            # and must carry neither the fitting code nor the diagnostic that thins the source.
+            for module in horizons scale_free scale_diagnostic; do
+              if [ -e "/app/ml/$module.py" ]; then
+                echo "::error::the image ships ml/$module.py"
+                exit 1
+              fi
+            done
+            echo "  OK   none of the nine pipeline entry points ships, nor the three fitting modules"
 
             echo "--- the training data that must NOT be here ---"
             for path in /app/ml/data /app/ml/notebooks /app/ml/manifests /app/tests; do
@@ -1008,7 +1012,7 @@ jobs:
             echo "  OK   no dataset, no notebook, no manifest, no test directory"
 
             echo "--- the artifacts: one per served horizon (7, 14, 28 days; R2.4) ---"
-            for model in demand_baseline_v1 demand_h14_v1 demand_h28_v1; do
+            for model in demand_baseline_v2 demand_h14_v2 demand_h28_v2; do
               test -f "/app/ml/models/$model/model.pkl"
               test -f "/app/ml/models/$model/artifact.json"
               test -r "/app/ml/models/$model/model.pkl"
@@ -1038,13 +1042,14 @@ jobs:
           dc run --rm --no-deps -e PYTHONPATH=/app --entrypoint python api -c '
           import hashlib, json, pathlib
 
-          APPROVED_DIGEST = "436bf6b3cc5f1a2cc1a2e7fa5e971cedcd0405aa5b7f07a84967b293118a8f70"
-          directory = pathlib.Path("/app/ml/models/demand_baseline_v1")
+          APPROVED_DIGEST = "d4ac66ef47f3a199290d2c8c36c3fba0139706cde465e0d62b01425441812305"
+          directory = pathlib.Path("/app/ml/models/demand_baseline_v2")
           metadata = json.loads((directory / "artifact.json").read_text())
           payload = (directory / "model.pkl").read_bytes()
           produced = hashlib.sha256(payload).hexdigest()
 
           print("  model version   :", metadata["model"]["model_version"])
+          print("  replaces        :", metadata["model"]["replaces"])
           print("  feature version :", metadata["dataset"]["feature_version"])
           print("  dataset version :", metadata["dataset"]["dataset_version"])
           print("  dataset sha256  :", metadata["dataset"]["dataset_sha256"])
@@ -1052,9 +1057,12 @@ jobs:
           print("  payload sha256  :", produced)
           print("  payload bytes   :", len(payload))
           print("  build facts     :", json.dumps(metadata["production_build"]["environment"]))
-          print("  matches 6.5 sha :", metadata["production_build"]["payload_sha256_matches_stage_65"])
 
-          assert metadata["model"]["model_version"] == "demand_baseline_v1"
+          assert metadata["model"]["model_version"] == "demand_baseline_v2"
+          assert metadata["model"]["replaces"] == "demand_baseline_v1"
+          configuration = metadata["model"]["estimator_configuration"]
+          assert configuration["estimator"] == "ml.models.LevelScaledRegressor"
+          assert configuration["anchor"] == "demand_lag_7"
           assert metadata["dataset"]["feature_version"] == "v1"
           assert metadata["dataset"]["dataset_version"] == "v1"
           assert metadata["artifact"]["canonical_model_digest"] == APPROVED_DIGEST
@@ -1065,26 +1073,52 @@ jobs:
               "production_accuracy_established": False,
               "cross_hotel_generalisation_established": False,
               "serving_enabled": False,
-              "note": metadata["claims"]["note"],
+              "business_value_established": False,
+              "uncertainty_quantified": False,
+              "small_hotel_accuracy_established": False,
           }
           assert metadata["artifact"]["sha256"] == produced, "payload does not match its metadata"
           assert metadata["production_build"]["identity"] == "canonical_model_digest"
           print("  OK   the image carries the approved model")
 
-          from ml.artifact import load_artifact, probe_predictions
-          artifact = load_artifact()
+          from ml.artifact import column_probe_predictions, load_artifact
+          artifact = load_artifact(
+              directory / "model.pkl",
+              directory / "artifact.json",
+              expected_model_version="demand_baseline_v2",
+              expected_dataset_sha256=metadata["dataset"]["dataset_sha256"],
+          )
           assert artifact.canonical_model_digest == APPROVED_DIGEST
-          assert list(probe_predictions(artifact.estimator)) == metadata["artifact"]["probe_predictions"]
+          probed = column_probe_predictions(artifact.estimator, artifact.feature_columns)
+          assert list(probed) == metadata["artifact"]["probe_predictions"]
           print("  OK   the estimator computes what the metadata says it computes")
 
-          # R2.4: the 14- and 28-day models, through the serving loader itself -- every identity
-          # check, and the probe on the grid of each model columns -- against pinned digests.
-          # (No apostrophe anywhere in this program: it is one single-quoted shell argument.)
+          # Stage SF: the defect the v1 model shipped with, checked in the image that serves the
+          # fix. A flat history is forecast on its own scale, doubling it doubles the forecast
+          # exactly, and a history of zeros forecasts exactly zero.
+          calendar = {"day_of_week": 0, "day_of_month": 31, "month": 8, "week_of_year": 36,
+                      "day_of_year": 243, "is_weekend": 0}
+          def flat(level):
+              values = dict(calendar, demand_lag_7=level, demand_lag_14=level, demand_lag_28=level)
+              return [float(values[name]) for name in artifact.feature_columns]
+          empty, ten, twenty = (float(v) for v in artifact.estimator.predict(
+              [flat(0), flat(10), flat(20)]))
+          print("  flat 0, 10, 20  :", empty, ten, twenty)
+          assert empty == 0.0
+          assert 5.0 < ten < 20.0
+          assert twenty == 2.0 * ten
+          print("  OK   each hotel is forecast on its own scale")
+
+          # R2.4 and Stage SF: all three served models through the serving loader itself --
+          # every identity check, and the probe on the grid of each model columns -- against
+          # pinned digests. (No apostrophe anywhere in this program: it is one single-quoted
+          # shell argument.)
           from app.ml import artifact_store
           from app.ml.serving import APPROVED_MODELS
           HORIZON_DIGESTS = {
-              14: "37296b0aa1c1a79bf3bb275c8e6f6103240d4588775510a9bdf0300c9cb115cc",
-              28: "2c716f3386207a8cfc4edc881bf3d6c244a3b6e8fb8bc32b4924963f3b1c2782",
+              7: "d4ac66ef47f3a199290d2c8c36c3fba0139706cde465e0d62b01425441812305",
+              14: "24d159b917f2b5373b7ac312a0719614e5021f206d58931ff16b6e7c5b363391",
+              28: "8b3c21d0afc99b2df1cd026107cefefb746f82e1bd9b43e07b11b056d7cb127e",
           }
           assert sorted(APPROVED_MODELS) == [7, 14, 28]
           for days, digest in HORIZON_DIGESTS.items():
@@ -1096,6 +1130,9 @@ jobs:
                   (pathlib.Path("/app/ml/models") / model.model_version / "artifact.json").read_text()
               )
               assert shipped["claims"] == {key: False for key in shipped["claims"]}
+              assert shipped["claims"]["small_hotel_accuracy_established"] is False
+              assert shipped["model"]["model_version"].endswith("_v2")
+              assert shipped["model"]["replaces"] == shipped["model"]["model_version"][:-1] + "1"
               print(f"  OK   {model.model_version} ({days} days) is the approved model: {digest[:12]}")
           '
 
@@ -1174,6 +1211,8 @@ jobs:
           # away and show the model still loads.
           docker run --rm --network none \
             -e PYTHONPATH=/app --entrypoint python hotel-intelligence-api:local -c '
+          import pathlib
+
           from ml.artifact import load_artifact
 
           # Sockets are disabled only AFTER the imports. scikit-learn imports lazily, and a
@@ -1187,10 +1226,15 @@ jobs:
           socket.socket = refuse
           socket.create_connection = refuse
 
-          artifact = load_artifact()
+          directory = pathlib.Path("/app/ml/models/demand_baseline_v2")
+          artifact = load_artifact(
+              directory / "model.pkl",
+              directory / "artifact.json",
+              expected_model_version="demand_baseline_v2",
+          )
           print("  loaded with --network none and sockets disabled")
           print("  canonical digest:", artifact.canonical_model_digest)
-          assert artifact.canonical_model_digest == "436bf6b3cc5f1a2cc1a2e7fa5e971cedcd0405aa5b7f07a84967b293118a8f70"
+          assert artifact.canonical_model_digest == "d4ac66ef47f3a199290d2c8c36c3fba0139706cde465e0d62b01425441812305"
 
           from ml.loading import DEFAULT_DATASET
           assert not DEFAULT_DATASET.exists(), "the training dataset is in the image"
@@ -2948,7 +2992,7 @@ jobs:
           assert body["target_date"] == "2026-08-31", body
           assert body["cutoff_date"] == "2026-08-24", body
           assert body["prediction_cutoff"] == "2026-08-25T00:00:00Z", body
-          assert body["model"]["model_version"] == "demand_baseline_v1", body
+          assert body["model"]["model_version"] == "demand_baseline_v2", body
           assert body["model"]["feature_version"] == "v1", body
           assert body["model"]["dataset_version"] == "v1", body
           assert body["model"]["production_ready"] is False, body
@@ -3090,7 +3134,7 @@ jobs:
           # The same number, to the bit. A near-miss here would mean the row is not this request's.
           assert row["predicted_room_nights"] == served, (row["predicted_room_nights"], served)
           assert row["prediction_cutoff"] == "2026-08-25T00:00:00Z", row
-          assert row["model_version"] == "demand_baseline_v1", row
+          assert row["model_version"] == "demand_baseline_v2", row
           assert row["forecast_horizon_days"] == 7, row
           uuid_len = len(row["public_id"])
           assert uuid_len == 36 and row["public_id"].count("-") == 4, row["public_id"]
@@ -3098,7 +3142,7 @@ jobs:
           # Everything the design says this endpoint withholds, withheld.
           text = json.dumps(body)
           for withheld in ("hotel_id", "feature_values", "feature_digest",
-                           "canonical_model_digest", "request_id", "436bf6b3"):
+                           "canonical_model_digest", "request_id", "d4ac66ef"):
               assert withheld not in text, withheld
           assert '"id"' not in text, "an internal row id reached the client"
           print("  OK   the served number, read back, with no internal identifier")
@@ -3148,7 +3192,7 @@ jobs:
           body = json.load(open(sys.argv[1]))
           horizon = int(sys.argv[2])
           assert body["forecast_horizon_days"] == horizon, body
-          assert body["model"]["model_version"] == f"demand_h{horizon}_v1", body
+          assert body["model"]["model_version"] == f"demand_h{horizon}_v2", body
           assert body["model"]["production_ready"] is False, body
           assert body["cutoff_date"] == str(dt.date(2026, 8, 31) - dt.timedelta(days=horizon)), body
           assert "on_books_room_nights_at_cutoff" in body["features_used"], body
@@ -3278,9 +3322,9 @@ jobs:
           cat > "$ctx/Dockerfile" <<'DOCKER'
           FROM hotel-intelligence-api:local
           USER root
-          RUN head -c 400000 /app/ml/models/demand_baseline_v1/model.pkl > /tmp/truncated \
-           && mv /tmp/truncated /app/ml/models/demand_baseline_v1/model.pkl \
-           && chown root:root /app/ml/models/demand_baseline_v1/model.pkl
+          RUN head -c 400000 /app/ml/models/demand_baseline_v2/model.pkl > /tmp/truncated \
+           && mv /tmp/truncated /app/ml/models/demand_baseline_v2/model.pkl \
+           && chown root:root /app/ml/models/demand_baseline_v2/model.pkl
           USER appuser
           DOCKER
           docker build -q -f "$ctx/Dockerfile" -t "$corrupt" "$ctx" > /dev/null

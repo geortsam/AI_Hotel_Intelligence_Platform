@@ -99,15 +99,17 @@ ARTIFACT_DIGESTS = {
 #: locks, and from CI run 49879247207 (`retrieval-eval-49879247207-1`, `0081cd7`) after Stage MR
 #: added migration 0024 and changed the API wiring, ci.yml and the fingerprint's exclusions, and
 #: from CI run 50126879901 (`retrieval-eval-50126879901-1`, `35870df`) after ci.yml raised the
-#: mutation job's limit to 120 minutes, each time with the measured sections unchanged. Both
-#: files are absent until pinned, then present together with exactly these bytes (`-text`, so not
+#: mutation job's limit to 120 minutes, and from CI run 50356526118
+#: (`retrieval-eval-50356526118-1`, `fd92904`) after Stage SF's Docker checks of the scale-free
+#: demand models changed ci.yml, each time with the measured sections unchanged. Both files are
+#: absent until pinned, then present together with exactly these bytes (`-text`, so not
 #: LF-normalised); a re-pin updates them here.
 PINNED_RETRIEVAL_V2 = {
     "retrieval_report_v2.json": (
-        "0ac1600a1f2ef2aec1415d80dc2dd3bc3ff5a7eda2d32fc43fec899d790f5bba"
+        "a2ac8983ab9fe7a4407a8a00eec0d411339b5154a6a93cdf419c94f6d82f0145"
     ),
     "retrieval_report_v2.environment.json": (
-        "1543c2f839ce4cfdc32c4ff1ed8e011a639524fb1740d5ad5cc839771a08a857"
+        "2f7ac80a0888c35b7ea4da241effb52045353a2f09cd27e384947415c87731c5"
     ),
 }
 

@@ -13,6 +13,11 @@ re-selected or re-measured it.
 > **Since R2.4 three models are served, one per horizon** — this one at 7 days, and Stage
 > 7.14's `demand_h14_v1` and `demand_h28_v1` at 14 and 28. Sections 1–10 describe the 7-day
 > model as Stage 6.6 built it; **§11** describes what R2.4 added and what it did not change.
+>
+> **Since Stage SF the three served models are scale-free successors** — `demand_baseline_v2`,
+> `demand_h14_v2` and `demand_h28_v2`, reading the same inputs as the models they replace, each
+> relative to the hotel's own level. **§12** describes what changed at this boundary. Where an
+> earlier section names a v1 model as the one served, it records what that stage built.
 
 ---
 
@@ -104,10 +109,10 @@ the nearest model.
   "forecast_horizon_days": 7,
   "cutoff_date": "2026-05-25",
   "prediction_cutoff": "2026-05-26T00:00:00Z",
-  "predicted_room_nights": 165.83064290374983,
+  "predicted_room_nights": 5.035605204724217,
   "model": {
     "model_name": "demand_baseline",
-    "model_version": "demand_baseline_v1",
+    "model_version": "demand_baseline_v2",
     "feature_version": "v1",
     "dataset_version": "v1",
     "status": "offline_research_candidate",
@@ -118,9 +123,9 @@ the nearest model.
 }
 ```
 
-The figure above is a real one, from a hotel with a flat history of five room nights a night —
-which is exactly the §9 limitation in a single line, and the reason the example is not a
-flattering number.
+The figure above is a real one, from a hotel with a flat history of five room nights a night.
+Until Stage SF the same request answered `165.83064290374983`: the §9 limitation in a single
+line, and the reason this example was chosen. It is kept because the change is the point.
 
 Three properties of that payload are deliberate:
 
@@ -255,7 +260,8 @@ requires a tampered payload to be refused anyway.
 Before deserialisation, by the offline loader:
 
 1. `schema_version` is `artifact_v1`
-2. `model_version` is `demand_baseline_v1`
+2. `model_version` is the approved one: `demand_baseline_v2` since Stage SF, `demand_baseline_v1`
+   before
 3. `feature_version` is `v1`
 4. `dataset_sha256` is the Stage 6.2 dataset's
 5. `format` is `pickle`
@@ -270,8 +276,8 @@ After deserialisation, by `app/ml/artifact_store.py`, against `APPROVED_MODEL`:
 11. artifact format and dataset version
 12. forecast horizon is 7
 13. the nine feature columns, **in order**
-14. the canonical model digest `436bf6b3…`
-15. the four claim flags, exactly
+14. the canonical model digest: `d4ac66ef…` since Stage SF, `436bf6b3…` before
+15. the claim flags, exactly: seven since Stage SF, four before
 16. the **probe predictions** — the unpickled estimator is asked what it computes on a fixed
     synthetic 64-row grid, and the answer must be the one recorded when the artifact was built
 
@@ -297,7 +303,8 @@ payload SHA-256, the canonical digest and every committed JSON record are what S
 
 `production_ready`, `production_accuracy_established` and `cross_hotel_generalisation_established`
 remain `false` too, and the store *requires* all four to be false: an artifact whose claims have
-been edited upward is refused rather than believed.
+been edited upward is refused rather than believed. *(Since Stage SF there are seven, all
+required to be false; the seventh is `small_hotel_accuracy_established`. §12.)*
 
 ### No request chooses a path
 
@@ -393,31 +400,32 @@ Stated plainly, because the endpoint's existence is not a claim that the number 
    evaluates no threshold, compares against no baseline and ranks nothing, and this sentence
    stands unchanged by any number it produces. See
    [ml-accuracy-measurement.md](ml-accuracy-measurement.md).*
-2. **The model cannot tell small hotels apart, and this is measured rather than suspected.**
-   It was fitted on two hotels whose daily demand runs to the hundreds of room nights, it
-   carries **no hotel identity feature and no capacity normalisation**, and
+2. **~~The model cannot tell small hotels apart.~~ Resolved by Stage SF for proportion, not
+   for accuracy.** The v1 model was fitted on two hotels whose daily demand runs to the hundreds
+   of room nights, it carried **no hotel identity feature and no capacity normalisation**, and
    `HistGradientBoostingRegressor` bins its inputs from the training data. The consequence,
-   measured against this artifact: a flat history of **1, 3, 5, 10 or 40 room nights a night all
-   produce the same prediction, ≈ 165.83 room nights**. They fall below the lowest bin edge the
-   model learned. A history of 60 a night scores ≈ 133.29.
+   measured against that artifact: a flat history of **1, 3, 5, 10 or 40 room nights a night all
+   produced the same prediction, ≈ 165.83 room nights**. They fell below the lowest bin edge the
+   model learned. A history of 60 a night scored ≈ 133.29. **Zero was in that bin too:** since
+   migration 0016 an observed empty day is a lag of `0` and is scored (§5), and a hotel that sold
+   nothing was forecast about 166 room nights.
 
-   **Zero is in that bin too.** Since migration 0016 an observed empty day is a lag of `0` and is
-   scored (§5) — and no committed training row has a zero lag. So a hotel whose lag days were
-   all observed with nothing sold gets the same prediction as one selling one to forty room
-   nights a night: about 166 room nights. That is this limitation, not a data error. The number
-   is returned unaltered; `exceeds_capacity` flags it whenever it is above the hotel's active
-   rooms; and a stored prediction whose lags are all forty or less, zero included, is reported
-   in the `below_calibration` segment of the accuracy and drift measurements. Both
-   `test_the_model_cannot_tell_small_hotels_apart` and
+   Stage SF's models read every demand input relative to the row's own level (§12). For the same
+   target date, flat histories of 0, 5, 10 and 60 room nights a night are now forecast 0, 5.04,
+   10.07 and 60.43 room nights. `test_the_model_answers_on_each_hotels_own_scale` and
    `test_a_hotel_with_no_bookings_but_a_declared_span_is_forecast_from_zeros` pin it.
 
-   So for a property of a different scale from the two it was fitted on, the number is not
-   merely imprecise — it is drawn from a scale the property does not share, and it does not move
-   with that property's own demand. The serving path returns faithfully what the model computes
-   and corrects nothing; a test
-   (`test_the_model_cannot_tell_small_hotels_apart`) pins the behaviour so it cannot be
-   forgotten. **Cross-hotel generalisation is explicitly not established**, and this is what
-   that sentence means in practice.
+   **A proportionate forecast is not an accurate one.** The models were still fitted on the same
+   two large hotels, they still carry no hotel identity, and on those hotels they are less
+   accurate than the models they replaced. Their only small-scale evidence is synthetic: thinned
+   copies of the same two hotels ([ml-scale-free-models.md](ml-scale-free-models.md) §6). Every
+   served artifact says `small_hotel_accuracy_established: false`. **Cross-hotel generalisation is
+   not established**, and for a small property that is what the number's limits mean in practice.
+
+   A stored prediction whose lags are all forty or less, zero included, is still reported in the
+   `below_calibration` segment of the accuracy and drift measurements. The boundary was measured
+   on v1 and is kept: none of the public data's 590 held-out days falls in that range, so it is
+   where no offline number says anything.
 
    *Capacity is reported, never applied.* The model output remains uncapped and faithful to the
    approved model. The application reports when that output exceeds the hotel's physical
@@ -438,6 +446,8 @@ Stated plainly, because the endpoint's existence is not a claim that the number 
    image unless twenty-two approved values match. The endpoint returns a real prediction in the
    production container, and CI proves it against real PostgreSQL. A missing or corrupted
    artifact still answers `503`. See [ml-production-runtime.md](ml-production-runtime.md).
+   *(Since Stage SF the stage fits the three scale-free models instead, each checked against
+   twenty values of its committed record: §12.)*
 4. **Twenty-eight days of recorded occupancy are required**, specifically on *T*−7, *T*−14 and
    *T*−28. A new property, or one with a gap, is refused rather than guessed at.
 5. **One hotel and one date per request.** There is no batch route and no date range, for the
@@ -494,6 +504,8 @@ unchanged.
 | 7 days (the default) | `demand_baseline_v1` | 6 calendar features, demand lags 7/14/28 | `436bf6b3…` |
 | 14 days | `demand_h14_v1` | 6 calendar features, lags 14/28, rolling means 7/14/28, on-the-books | `37296b0a…` |
 | 28 days | `demand_h28_v1` | 6 calendar features, lag 28, rolling means 7/14/28, on-the-books | `2c716f33…` |
+
+*Stage SF replaced all three with scale-free successors that read the same inputs: §12.*
 
 `horizon_days` now **selects** a model instead of being a declaration the server checks: 7, 14
 or 28, and any other value is a `422` with one message for every path. A request still names
@@ -581,6 +593,56 @@ the R2.4 feasibility record, `docs/ml-public-dataset-feasibility.md`, reached fr
 documentation index).
 No migration, no new dependency, no change to the 7-day model, its stored predictions or its
 drift reference.
+
+---
+
+## 12. Scale-free models — Stage SF
+
+**Decided by the project owner on 2026-12-18:** "fix the demand model for small hotels". The
+three served models were replaced by successors fitted on the same data, with the same inputs and
+the same tree settings. What changed is that each row is read relative to its own level, so the
+forecast is on the hotel's own scale. The design, the measurements and what they cost are in
+[ml-scale-free-models.md](ml-scale-free-models.md); this section is what changed at the serving
+boundary.
+
+### What is served
+
+| Horizon | Model | Replaces | Canonical digest |
+|---|---|---|---|
+| 7 days (the default) | `demand_baseline_v2` | `demand_baseline_v1` | `d4ac66ef…` |
+| 14 days | `demand_h14_v2` | `demand_h14_v1` | `24d159b9…` |
+| 28 days | `demand_h28_v2` | `demand_h28_v1` | `8b3c21d0…` |
+
+Each model reads exactly the inputs of the one it replaces. Feature acquisition (§5 and §11),
+the history a request needs and the `422` rules are unchanged.
+
+### What the server checks
+
+`APPROVED_MODELS` pins each model's version, canonical digest, dataset digest, inputs and claims.
+The claims are R2.4's six plus `small_hotel_accuracy_established`, all `false`. An artifact that
+drops a claim, adds one or sets one to `true` is refused like any other mismatch, with the same
+`503`.
+
+### Stored predictions and the measurements
+
+Rows written before Stage SF keep the v1 identity they were computed with. Accuracy and drift
+score only the served model's digest, so they count those rows as out of scope and never pool
+them with v2's. The `below_calibration` segment keeps its forty-room-night boundary (§9 item 2).
+
+### The image
+
+The disposable `artifact-builder` stage fits all three models with
+`ml/pipelines/build_production_scale_free_artifact.py`, which refuses the build unless twenty
+values match the committed record, the canonical digest among them. The fitting modules and the
+diagnostic stay in that stage. CI's Docker job checks the three digests through the server's
+loader and the seven claims. It also checks two scale properties of the shipped 7-day model: an
+empty history forecasts zero, and doubling a flat history doubles the forecast.
+
+### What this does not change
+
+Every claim stays `false`. No migration, no new dependency, and no change to a request, a
+response field or a status code. The response names the model that answered, now a `_v2`. The
+copilot's demand tool asks the 7-day model as before.
 
 ---
 

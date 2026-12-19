@@ -1,4 +1,4 @@
-"""Build a real `demand_baseline_v1` artifact pair into a temporary directory.
+"""Build a real served demand model's artifact pair into a temporary directory.
 
 The payload is never committed -- ``.gitignore`` has excluded model weights since Stage 1, and
 a pickle is arbitrary code on load -- so a test that read one from the working tree would be
@@ -10,6 +10,12 @@ past.
 Shared by ``tests/backend/test_ml_serving.py`` and ``tests/integration/test_ml_serving_api.py``
 rather than copied into each, for the reason every other shared helper in this suite exists:
 two copies of a fixture is two definitions of what "the approved artifact" means.
+
+Since Stage SF the served models are the scale-free ``demand_baseline_v2``, ``demand_h14_v2`` and
+``demand_h28_v2``, and :func:`build_artifact` and :func:`build_horizon_artifact` build them
+through the production image's own entry point. :func:`build_v1_artifact` still builds
+``demand_baseline_v1``, the model R2.2's frozen hold-out evaluation measured and pins by digest,
+for the tests of that record.
 """
 
 from __future__ import annotations
@@ -26,7 +32,33 @@ BUILT_AT = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
 
 
 def build_artifact(directory: Path) -> ArtifactLocation:
-    """Fit the approved model on the committed dataset and write the pair into *directory*.
+    """The served 7-day model (``demand_baseline_v2``), as the production image builds it."""
+    return _build_served(directory, 7)
+
+
+def build_horizon_artifact(directory: Path, horizon_days: int) -> ArtifactLocation:
+    """A served model (R2.4; since Stage SF the v2 models), exactly as the production image does.
+
+    Through ``ml.pipelines.build_production_scale_free_artifact.build`` -- the disposable Docker
+    stage's own entry point -- so the pair a test serves is the pair the image would ship, held
+    against the committed Stage SF record before it is written.
+    """
+    return _build_served(directory, horizon_days)
+
+
+def _build_served(directory: Path, horizon_days: int) -> ArtifactLocation:
+    import contextlib
+    import io
+
+    from ml.pipelines.build_production_scale_free_artifact import build
+
+    with contextlib.redirect_stdout(io.StringIO()):
+        build(horizon_days, directory)
+    return ArtifactLocation(payload=directory / "model.pkl", metadata=directory / "artifact.json")
+
+
+def build_v1_artifact(directory: Path) -> ArtifactLocation:
+    """Fit ``demand_baseline_v1`` on the committed dataset and write the pair into *directory*.
 
     The metadata is produced by ``ml.artifact.build_artifact_metadata`` -- the same function the
     real build pipeline uses -- rather than hand-written here. A hand-written one would be a
@@ -78,21 +110,4 @@ def rewrite(location: ArtifactLocation, directory: Path, **changes: object) -> A
     return ArtifactLocation(payload=location.payload, metadata=edited)
 
 
-def build_horizon_artifact(directory: Path, horizon_days: int) -> ArtifactLocation:
-    """Fit a served horizon model (R2.4) exactly as the production image does, into *directory*.
-
-    Through ``ml.pipelines.build_production_horizon_artifact.build`` -- the disposable Docker
-    stage's own entry point -- so the pair a test serves is the pair the image would ship, held
-    against the committed Stage 7.14 record before it is written.
-    """
-    import contextlib
-    import io
-
-    from ml.pipelines.build_production_horizon_artifact import build
-
-    with contextlib.redirect_stdout(io.StringIO()):
-        build(horizon_days, directory)
-    return ArtifactLocation(payload=directory / "model.pkl", metadata=directory / "artifact.json")
-
-
-__all__ = ["BUILT_AT", "build_artifact", "build_horizon_artifact", "rewrite"]
+__all__ = ["BUILT_AT", "build_artifact", "build_horizon_artifact", "build_v1_artifact", "rewrite"]

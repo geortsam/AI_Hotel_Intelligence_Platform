@@ -139,7 +139,7 @@ def record_prediction(
     predicted: float,
     generated_at: dt.datetime,
     feature_digest: str,
-    model_version: str = "demand_baseline_v1",
+    model_version: str = APPROVED_MODEL.model_version,
     digest: str = APPROVED_DIGEST,
     features: dict[str, float] | None = None,
 ) -> None:

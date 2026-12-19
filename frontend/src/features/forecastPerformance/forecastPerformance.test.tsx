@@ -82,7 +82,7 @@ function stored(targetDate: string, predicted: number, publicId = targetDate) {
     prediction_cutoff: '2026-06-08T00:00:00Z',
     predicted_room_nights: predicted,
     model_name: 'demand_baseline',
-    model_version: 'demand_baseline_v1',
+    model_version: 'demand_baseline_v2',
     feature_version: 'v1',
     dataset_version: 'v1',
     generated_at: '2026-06-01T12:00:00Z',
@@ -122,7 +122,7 @@ function accuracyResponse(overrides: Record<string, unknown> = {}) {
     settled: true,
     by_model_version: [
       {
-        model_version: 'demand_baseline_v1',
+        model_version: 'demand_baseline_v2',
         below_calibration: segmentAccuracy('below_calibration', 0, null),
         within_calibration: segmentAccuracy('within_calibration', 5, 3.5),
       },
@@ -158,7 +158,7 @@ function windowSummary() {
     out_of_scope_model_digest: 0,
     by_model_version: [
       {
-        model_version: 'demand_baseline_v1',
+        model_version: 'demand_baseline_v2',
         below_calibration: {
           segment: 'below_calibration',
           observations: 0,
@@ -533,7 +533,7 @@ describe('absence is rendered as absence', () => {
           baseline: windowSummary(),
           by_model_version: [
             {
-              model_version: 'demand_baseline_v1',
+              model_version: 'demand_baseline_v2',
               below_calibration: {
                 segment: 'below_calibration',
                 observations: -2,
@@ -639,7 +639,7 @@ describe('the calibration segments are never merged', () => {
     const panel = await screen.findByRole('region', { name: /measured forecast error/i })
 
     expect(
-      within(panel).getByRole('region', { name: /model version demand_baseline_v1/i }),
+      within(panel).getByRole('region', { name: /model version demand_baseline_v2/i }),
     ).toBeInTheDocument()
   })
 })

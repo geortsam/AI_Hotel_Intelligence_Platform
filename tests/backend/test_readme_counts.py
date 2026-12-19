@@ -38,6 +38,12 @@ README = REPOSITORY_ROOT / "README.md"
 VERSIONS = REPOSITORY_ROOT / "database" / "migrations" / "versions"
 APP_PACKAGE = REPOSITORY_ROOT / "backend" / "app"
 PRODUCTION_BUILDER = REPOSITORY_ROOT / "ml" / "pipelines" / "build_production_artifact.py"
+#: The builder the image has run since Stage SF, once per served model.
+SCALE_FREE_BUILDER = (
+    REPOSITORY_ROOT / "ml" / "pipelines" / "build_production_scale_free_artifact.py"
+)
+#: The stage table's 6.7 row: what that stage's builder compared, which stays true of it.
+STAGE_67_ROW = re.compile(r"\| 6\.7 \|[^|]*\|")
 METHODS = {"get", "post", "put", "patch", "delete"}
 
 
@@ -121,14 +127,14 @@ def test_model_modules(readme: str) -> None:
         assert int(found) == len(modules)
 
 
-def approved_value_checks() -> int:
-    """How many approved values the production build compares, read from `verify` itself.
+def approved_value_checks(builder: Path) -> int:
+    """How many approved values a production builder compares, read from its `verify` itself.
 
     `verify` makes one `checks.equal` call per value, with no loop or branch around them, so the
     calls written are the comparisons run -- the build prints the same number on success. The
     no-control-flow condition is asserted, so a refactor that loops cannot make this miscount.
     """
-    tree = ast.parse(PRODUCTION_BUILDER.read_text(encoding="utf-8"))
+    tree = ast.parse(builder.read_text(encoding="utf-8"))
     (verify,) = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "verify"]
     branches = [n for n in ast.walk(verify) if isinstance(n, (ast.For, ast.While, ast.If, ast.Try))]
     assert branches == [], "verify() branches or loops; count its comparisons another way"
@@ -140,9 +146,13 @@ def approved_value_checks() -> int:
 
 
 def test_approved_values_the_production_build_verifies(readme: str) -> None:
-    checks = approved_value_checks()
-    for (found,) in stated(readme, r"(\d+) approved values"):
-        assert int(found) == checks
+    """The 6.7 row states what Stage 6.7's builder compared. Every other statement describes the
+    build as it is now, which since Stage SF runs the scale-free builder once per model."""
+    (row,) = STAGE_67_ROW.findall(readme)
+    for (found,) in stated(row, r"(\d+) approved values"):
+        assert int(found) == approved_value_checks(PRODUCTION_BUILDER)
+    for (found,) in stated(STAGE_67_ROW.sub("", readme), r"(\d+) approved values"):
+        assert int(found) == approved_value_checks(SCALE_FREE_BUILDER)
 
 
 def test_migrations_and_head(readme: str) -> None:

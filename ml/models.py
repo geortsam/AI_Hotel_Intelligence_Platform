@@ -29,6 +29,23 @@ the model feature matrix while leaving the Stage 6.1 contract untouched** -- opt
 alternative, feeding it to the estimator as a missing value, would mean training on a column
 that is *entirely* missing offline and *entirely* present in production, which is not a missing
 value at all but a different feature wearing the same name.
+
+## Scale, which the first models never saw (Stage SF)
+
+Every input of the v1 models that is not a calendar field is a count of room nights, and so is
+the target. The trees learned those counts on two hotels selling hundreds of room nights a
+night, and a tree only knows the values it was split on: any history smaller than the smallest
+the training data held falls into the same bin, so a hotel selling one room night a night and one
+selling forty were given the same forecast (``docs/ml-model-card.md`` §14).
+
+:class:`LevelScaledRegressor` is the v2 answer, and it changes the arithmetic, not the inputs.
+Each row's *level* is the mean of its own demand-valued inputs (:func:`demand_valued`); the
+trees see every demand input divided by that level, and they learn the target in level units
+relative to one *anchor* input. The forecast is ``anchor + level * g``, floored at zero. Multiply
+every demand input by ``c > 0`` and the forecast is multiplied by ``c``: the model is
+scale-equivariant by construction, so a hotel's forecast is on that hotel's own scale.
+:class:`LevelScaledConfig` describes one such model as data, the way :class:`EstimatorConfig`
+describes the estimator inside it.
 """
 
 from __future__ import annotations
@@ -38,6 +55,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 from ml.loading import ProcessedRow
@@ -79,6 +97,9 @@ _ROLLING = re.compile(r"^demand_rolling_mean_(\d+)$")
 _CUTOFF_FEATURES: frozenset[str] = frozenset(
     {"on_books_room_nights_at_cutoff", "rooms_existing_at_cutoff"}
 )
+
+#: The room nights already booked for the target date at the cutoff: a count, like a lag.
+ON_BOOKS_FEATURE = "on_books_room_nights_at_cutoff"
 
 
 class ModelContractError(Exception):
@@ -174,6 +195,26 @@ def select_model_features(
     return FeatureSelection(horizon_days, tuple(selected), tuple(excluded))
 
 
+def demand_valued(name: str) -> bool:
+    """Whether a model input is a count of room nights, and so grows with the hotel.
+
+    The lags, the rolling means and the room nights on the books are; the six calendar fields are
+    not. A feature that can never be a model input is refused rather than classified, and so is a
+    name this module does not know -- for the reason :func:`feature_lead_days` refuses one: a
+    feature added later must be classified on purpose, not by falling through.
+    """
+    if name in CALENDAR_FEATURES:
+        return False
+    if name in OFFLINE_UNAVAILABLE_FEATURES:
+        raise ModelContractError(f"{name!r} is never a model input, so it has no scale")
+    if _LAG.match(name) or _ROLLING.match(name) or name == ON_BOOKS_FEATURE:
+        return True
+    raise ModelContractError(
+        f"{name!r} is not classified as calendar or demand-valued; classify it rather than "
+        "assuming it does not scale with the hotel"
+    )
+
+
 # --- seasonal-naive baseline -------------------------------------------------------------------
 
 
@@ -248,6 +289,10 @@ class EstimatorConfig:
             random_state=self.random_state,
         )
 
+    def build_for(self, feature_names: Sequence[str]) -> HistGradientBoostingRegressor:
+        """The estimator for these columns. The v1 estimator reads raw counts and ignores them."""
+        return self.build()
+
     def as_dict(self) -> dict[str, object]:
         return {
             "estimator": "sklearn.ensemble.HistGradientBoostingRegressor",
@@ -261,6 +306,162 @@ class EstimatorConfig:
             "early_stopping": self.early_stopping,
             "random_state": self.random_state,
         }
+
+
+# --- the scale-equivariant model (Stage SF) ------------------------------------------------------
+
+#: How a row's level is computed. Written once, recorded in every v2 configuration.
+LEVEL_DEFINITION = "arithmetic mean of the row's demand-valued inputs"
+
+#: ``level_squared`` weights each training row by its level squared, which makes the fit minimise
+#: squared error in room nights -- ``sum(level**2 * ((y - anchor) / level - g)**2)`` is
+#: ``sum((y - forecast)**2)`` -- the objective the v1 models minimise. ``none`` weights every row
+#: equally in level units. Only the first is served; the second is one of the variants Stage SF
+#: measured and recorded.
+WEIGHT_LEVEL_SQUARED = "level_squared"
+WEIGHT_NONE = "none"
+WEIGHTINGS: tuple[str, ...] = (WEIGHT_LEVEL_SQUARED, WEIGHT_NONE)
+
+
+class LevelScaledRegressor:
+    """A forecaster that answers on the scale of the hotel it is asked about.
+
+    A row's *level* is the mean of its demand-valued inputs. The wrapped estimator sees each of
+    those inputs divided by the level -- the calendar fields unchanged -- and is fitted to
+    ``(target - anchor) / level``, so what it learns is dimensionless: how far above or below the
+    anchor the target sits, in units of the hotel's own level. The forecast is
+    ``max(0, anchor + level * g)``.
+
+    Three consequences, each asserted by a test:
+
+    * **Scale-equivariance.** Multiplying every demand input by ``c > 0`` multiplies the forecast
+      by ``c``, because the scaled inputs -- and so ``g`` -- do not change. For a power of two this
+      holds bit for bit, since doubling is exact in binary floating point; for any other factor,
+      up to the last bit of a division, which can in rare cases move a value across a split.
+    * **An empty history forecasts zero.** Demand inputs are counts, so a level of zero means every
+      one of them is zero, the anchor included, and ``0 + 0 * g`` is zero. No special case is
+      written for it; the division uses 1 in place of a zero level only so that no NaN reaches the
+      estimator.
+    * **Never negative.** ``anchor + level * g`` can dip below zero on an input pattern the
+      training data never held, and a negative count of room nights is not a forecast. The floor
+      is part of the model -- inside ``predict``, so inside every probe prediction and so inside
+      the canonical digest -- not a correction the server applies. ``max(0, c * x)`` is
+      ``c * max(0, x)`` for ``c > 0``, so the floor keeps the equivariance.
+
+    Fitting refuses a training row whose level is zero: it carries no scale to learn from, and no
+    row of the public datasets has one.
+    """
+
+    def __init__(
+        self,
+        estimator: Any,
+        *,
+        demand_positions: Sequence[int],
+        anchor_position: int | None,
+        weighting: str,
+    ) -> None:
+        if not demand_positions:
+            raise ModelContractError("a level-scaled model needs at least one demand-valued input")
+        if anchor_position is not None and anchor_position not in demand_positions:
+            raise ModelContractError("the anchor must be one of the demand-valued inputs")
+        if weighting not in WEIGHTINGS:
+            raise ModelContractError(
+                f"unknown weighting {weighting!r}; expected one of {list(WEIGHTINGS)}"
+            )
+        self.estimator = estimator
+        self.demand_positions = tuple(demand_positions)
+        self.anchor_position = anchor_position
+        self.weighting = weighting
+
+    def _components(self, rows: Any) -> tuple[Any, Any, Any]:
+        """The scaled matrix, each row's level, and each row's anchor value."""
+        matrix = numpy.asarray(rows, dtype=float)
+        if matrix.ndim != 2:
+            raise ModelContractError("a level-scaled model scores a two-dimensional feature matrix")
+        positions = list(self.demand_positions)
+        demand = matrix[:, positions]
+        if numpy.any(demand < 0.0):
+            raise ModelContractError("demand-valued inputs are counts and cannot be negative")
+        level = demand.mean(axis=1)
+        divisor = numpy.where(level > 0.0, level, 1.0)
+        scaled = matrix.copy()
+        scaled[:, positions] = demand / divisor[:, None]
+        if self.anchor_position is None:
+            anchor = numpy.zeros(len(matrix))
+        else:
+            anchor = matrix[:, self.anchor_position]
+        return scaled, level, anchor
+
+    def fit(self, rows: Any, targets: Any) -> LevelScaledRegressor:
+        scaled, level, anchor = self._components(rows)
+        if numpy.any(level <= 0.0):
+            raise ModelContractError(
+                "a training row whose every demand input is zero carries no scale to learn from"
+            )
+        relative = (numpy.asarray(targets, dtype=float) - anchor) / level
+        weights = level**2 if self.weighting == WEIGHT_LEVEL_SQUARED else None
+        self.estimator.fit(scaled, relative, sample_weight=weights)
+        return self
+
+    def predict(self, rows: Any) -> Any:
+        scaled, level, anchor = self._components(rows)
+        return numpy.maximum(anchor + level * self.estimator.predict(scaled), 0.0)
+
+
+@dataclass(frozen=True, slots=True)
+class LevelScaledConfig:
+    """One level-scaled model written down as data: its anchor, its weighting, its estimator.
+
+    The estimator's hyper-parameters are :class:`EstimatorConfig`'s, unchanged. Stage SF changed
+    what the trees are fitted to, not how they are grown.
+    """
+
+    anchor: str | None
+    weighting: str = WEIGHT_LEVEL_SQUARED
+    estimator: EstimatorConfig = field(default_factory=EstimatorConfig)
+
+    def __post_init__(self) -> None:
+        if self.weighting not in WEIGHTINGS:
+            raise ModelContractError(
+                f"unknown weighting {self.weighting!r}; expected one of {list(WEIGHTINGS)}"
+            )
+        if self.anchor is not None and not demand_valued(self.anchor):
+            raise ModelContractError(f"the anchor {self.anchor!r} is not a count of room nights")
+
+    @property
+    def random_state(self) -> int:
+        """The inner estimator's seed: the only source of randomness the model has."""
+        return self.estimator.random_state
+
+    def build_for(self, feature_names: Sequence[str]) -> LevelScaledRegressor:
+        names = list(feature_names)
+        positions = tuple(index for index, name in enumerate(names) if demand_valued(name))
+        anchor: int | None = None
+        if self.anchor is not None:
+            if self.anchor not in names:
+                raise ModelContractError(f"the anchor {self.anchor!r} is not one of {names}")
+            anchor = names.index(self.anchor)
+        return LevelScaledRegressor(
+            self.estimator.build(),
+            demand_positions=positions,
+            anchor_position=anchor,
+            weighting=self.weighting,
+        )
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "estimator": "ml.models.LevelScaledRegressor",
+            "level": LEVEL_DEFINITION,
+            "anchor": self.anchor,
+            "weighting": self.weighting,
+            "floor_room_nights": 0.0,
+            "inner_estimator": self.estimator.as_dict(),
+        }
+
+
+#: Either kind of model configuration. Both build an estimator for a column list and describe
+#: themselves as a dictionary, which is all :class:`LearnedModel` and the records need.
+ModelConfig = EstimatorConfig | LevelScaledConfig
 
 
 @dataclass(frozen=True, slots=True)
@@ -299,7 +500,7 @@ class LearnedModel:
     """A fitted estimator, together with the exact columns it was fitted on."""
 
     feature_names: tuple[str, ...]
-    config: EstimatorConfig
+    config: ModelConfig
     training_rows: int
     estimator: Any
 
@@ -308,14 +509,14 @@ class LearnedModel:
         cls,
         rows: Sequence[ProcessedRow],
         feature_names: Sequence[str],
-        config: EstimatorConfig,
+        config: ModelConfig,
     ) -> LearnedModel:
         matrix = design_matrix(rows, feature_names)
         if not matrix.features:
             raise ModelContractError(
                 f"no training row has all {len(feature_names)} selected feature(s) present"
             )
-        estimator = config.build()
+        estimator = config.build_for(feature_names)
         estimator.fit([list(values) for values in matrix.features], list(matrix.targets))
         return cls(tuple(feature_names), config, len(matrix.features), estimator)
 

@@ -54,7 +54,7 @@ MIGRATION = (
 #: which carries no `constraints` or `indexes`; this is the same object, fully typed.
 TABLE = Base.metadata.tables["demand_predictions"]
 
-CANONICAL_DIGEST = "436bf6b3cc5f1a2cc1a2e7fa5e971cedcd0405aa5b7f07a84967b293118a8f70"
+CANONICAL_DIGEST = "d4ac66ef47f3a199290d2c8c36c3fba0139706cde465e0d62b01425441812305"
 TARGET = dt.date(2026, 6, 1)
 
 
@@ -471,7 +471,7 @@ def test_a_served_prediction_emits_one_event_and_records_one_row(
     row = recorder.recorded[0]
     assert row["predicted_room_nights"] == response.predicted_room_nights
     assert row["canonical_model_digest"] == CANONICAL_DIGEST
-    assert row["model_version"] == "demand_baseline_v1"
+    assert row["model_version"] == "demand_baseline_v2"
     assert row["feature_version"] == "v1"
     assert row["dataset_version"] == "v1"
     assert row["forecast_horizon_days"] == 7
@@ -491,7 +491,7 @@ def test_the_event_carries_the_four_approved_fields(
 
     event = next(record for record in events.records if hasattr(record, "outcome"))
     assert field(event, "outcome") == "served"
-    assert field(event, "model_version") == "demand_baseline_v1"
+    assert field(event, "model_version") == "demand_baseline_v2"
     assert field(event, "forecast_horizon_days") == 7
     assert isinstance(field(event, "duration_ms"), float)
 
@@ -660,8 +660,11 @@ def test_no_accuracy_claim_was_introduced() -> None:
     assert "Production accuracy is not established" in runtime
     assert "Stage 6.8 makes no" in design and "accuracy claim" in design
 
-    # And the artifact still says it in machine-readable form.
-    assert APPROVED_MODEL.model_version == "demand_baseline_v1"
+    # And the artifact still says it in machine-readable form -- since Stage SF, with one more
+    # claim beside it: a forecast on a small hotel's own scale is not an accurate one.
+    assert APPROVED_MODEL.model_version == "demand_baseline_v2"
+    assert APPROVED_MODEL.expected_claims["production_accuracy_established"] is False
+    assert APPROVED_MODEL.expected_claims["small_hotel_accuracy_established"] is False
 
 
 # --- the capacity report: beside the prediction, never applied to it ------------------------
@@ -695,7 +698,7 @@ def model_answers(monkeypatch: pytest.MonkeyPatch, value: float) -> None:
         (14.99, 15, False),  # below capacity
         (15.0, 15, False),  # exactly at capacity: a possible occupancy
         (15.01, 15, True),  # above capacity
-        (165.88738625163177, 15, True),  # the demo harbour hotel's real case
+        (165.88738625163177, 15, True),  # the demo harbour hotel's case under the v1 model
         (0.0, 0, False),  # no active rooms, and nothing predicted
         (0.5, 0, True),  # no active rooms: any occupancy exceeds them
     ],

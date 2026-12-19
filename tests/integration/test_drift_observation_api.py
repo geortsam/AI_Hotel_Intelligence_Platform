@@ -88,7 +88,7 @@ def record_prediction(
     feature_digest: str,
     generated_at: dt.datetime | None = None,
     level: float = 100.0,
-    model_version: str = "demand_baseline_v1",
+    model_version: str = APPROVED_MODEL.model_version,
     digest: str = APPROVED_DIGEST,
 ) -> None:
     """Insert one prediction with an explicit ``generated_at``.

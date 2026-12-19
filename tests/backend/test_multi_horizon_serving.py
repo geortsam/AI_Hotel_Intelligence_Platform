@@ -2,9 +2,10 @@
 
 What these tests pin, without a database:
 
-* **The table.** Exactly three horizons, one model each; the 7-day model is ``demand_baseline_v1``
-  unchanged; the 14- and 28-day models carry exactly the identity their committed Stage 7.14
-  records hold (version, dataset checksum, canonical digest, columns, horizon, claims).
+* **The table.** Exactly three horizons, one model each. Since Stage SF they are the scale-free
+  ``demand_baseline_v2``, ``demand_h14_v2`` and ``demand_h28_v2``, each carrying exactly the
+  identity its committed Stage SF record holds (version, dataset checksum, canonical digest,
+  columns, horizon, claims), and each reading the inputs its v1 predecessor read.
 * **The inputs.** A horizon model's feature vector is the training contract's own row
   (:func:`app.ml.dataset.build_row`) restricted to the model's columns -- the same primitives,
   so serving and training cannot drift into two definitions. A gap in a rolling window is
@@ -38,7 +39,7 @@ from app.ml.serving import (
     APPROVED_MODEL_H14,
     APPROVED_MODEL_H28,
     APPROVED_MODELS,
-    HORIZON_CLAIMS,
+    SCALE_FREE_CLAIMS,
     SERVED_HORIZONS,
     ApprovedModel,
     ArtifactRejectedError,
@@ -58,6 +59,11 @@ ROOT = Path(__file__).resolve().parents[2]
 TARGET = dt.date(2026, 9, 1)
 HORIZON_MODELS = (APPROVED_MODEL_H14, APPROVED_MODEL_H28)
 
+#: The record of the 28-day model R2.4 served, which ``build_production_horizon_artifact`` still
+#: reproduces. Its refusal tests are held against this record, not the served one: a v2 record
+#: handed to the v1 builder would be refused for its version alone, whatever else was edited.
+V1_RECORD_H28 = ROOT / "ml" / "models" / "demand_h28_v1" / "artifact.json"
+
 
 def committed_record(model: ApprovedModel) -> dict[str, Any]:
     path = ROOT / "ml" / "models" / model.model_version / "artifact.json"
@@ -76,22 +82,32 @@ def flat_history(model: ApprovedModel, level: int = 120) -> dict[dt.date, int]:
 def test_exactly_three_horizons_are_served_one_model_each() -> None:
     assert SERVED_HORIZONS == (7, 14, 28)
     assert {days: model.model_version for days, model in APPROVED_MODELS.items()} == {
-        7: "demand_baseline_v1",
-        14: "demand_h14_v1",
-        28: "demand_h28_v1",
+        7: "demand_baseline_v2",
+        14: "demand_h14_v2",
+        28: "demand_h28_v2",
     }
     for days, model in APPROVED_MODELS.items():
         assert model.forecast_horizon_days == days
 
 
-def test_the_7_day_model_is_the_one_served_since_stage_6_6() -> None:
+def test_the_7_day_model_reads_the_nine_inputs_served_since_stage_6_6() -> None:
     assert APPROVED_MODELS[7] is APPROVED_MODEL
     assert APPROVED_MODEL.canonical_model_digest == (
-        "436bf6b3cc5f1a2cc1a2e7fa5e971cedcd0405aa5b7f07a84967b293118a8f70"
+        "d4ac66ef47f3a199290d2c8c36c3fba0139706cde465e0d62b01425441812305"
     )
     assert len(APPROVED_MODEL.feature_columns) == 9
     assert APPROVED_MODEL.rolling_windows == ()
     assert APPROVED_MODEL.uses_on_books is False
+
+
+def test_the_7_day_model_is_exactly_its_committed_record() -> None:
+    record = committed_record(APPROVED_MODEL)
+    assert record["model"]["model_version"] == APPROVED_MODEL.model_version
+    assert record["model"]["forecast_horizon_days"] == 7
+    assert record["dataset"]["dataset_sha256"] == APPROVED_MODEL.dataset_sha256
+    assert record["dataset"]["feature_columns"] == list(APPROVED_MODEL.feature_columns)
+    assert record["artifact"]["canonical_model_digest"] == APPROVED_MODEL.canonical_model_digest
+    assert record["claims"] == dict(APPROVED_MODEL.expected_claims) == dict(SCALE_FREE_CLAIMS)
 
 
 @pytest.mark.parametrize("model", HORIZON_MODELS, ids=lambda m: m.model_version)
@@ -107,7 +123,7 @@ def test_a_horizon_model_is_exactly_its_committed_record(model: ApprovedModel) -
     assert record["dataset"]["feature_columns"] == list(model.feature_columns)
     assert record["artifact"]["canonical_model_digest"] == model.canonical_model_digest
     assert record["artifact"]["format"] == model.artifact_format
-    assert record["claims"] == dict(model.expected_claims) == dict(HORIZON_CLAIMS)
+    assert record["claims"] == dict(model.expected_claims) == dict(SCALE_FREE_CLAIMS)
     assert all(value is False for value in model.expected_claims.values())
     assert model.uses_on_books
     assert "on_books_room_nights_at_cutoff" in model.feature_columns
@@ -274,6 +290,31 @@ def test_the_production_builder_refuses_a_record_it_does_not_reproduce(
 ) -> None:
     from ml.pipelines.build_production_artifact import ProductionArtifactError
     from ml.pipelines.build_production_horizon_artifact import build
+
+    record = json.loads(V1_RECORD_H28.read_text(encoding="utf-8"))
+    record[block][key] = value
+    approved = tmp_path / "artifact.json"
+    approved.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(ProductionArtifactError):
+        build(28, tmp_path / "out", approved)
+    assert not (tmp_path / "out" / "model.pkl").exists()
+
+
+@pytest.mark.parametrize(
+    ("block", "key", "value"),
+    [
+        ("artifact", "canonical_model_digest", "0" * 64),
+        # Stage SF's seventh claim: a forecast on a small hotel's own scale is not an accurate one.
+        ("claims", "small_hotel_accuracy_established", True),
+        ("model", "estimator_configuration", {"anchor": None}),
+    ],
+    ids=["canonical-digest", "claims", "configuration"],
+)
+def test_the_scale_free_builder_refuses_a_record_it_does_not_reproduce(
+    tmp_path: Path, block: str, key: str, value: object
+) -> None:
+    from ml.pipelines.build_production_artifact import ProductionArtifactError
+    from ml.pipelines.build_production_scale_free_artifact import build
 
     record = committed_record(APPROVED_MODEL_H28)
     record[block][key] = value

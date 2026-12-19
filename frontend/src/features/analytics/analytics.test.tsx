@@ -148,7 +148,7 @@ function demandForecast(overrides: Record<string, unknown> = {}) {
     exceeds_capacity: false,
     model: {
       model_name: 'demand_baseline',
-      model_version: 'demand_baseline_v1',
+      model_version: 'demand_baseline_v2',
       feature_version: 'v1',
       dataset_version: 'v1',
       status: 'offline_research_candidate',
@@ -417,7 +417,7 @@ describe('the demand estimate', () => {
 
     expect(await screen.findByText('122.9')).toBeInTheDocument()
     expect(screen.getByText(/modelled estimate/i)).toBeInTheDocument()
-    expect(screen.getByText('demand_baseline_v1')).toBeInTheDocument()
+    expect(screen.getByText('demand_baseline_v2')).toBeInTheDocument()
   })
 
   it('labels an estimate within capacity as occupied room nights, with no capacity note', async () => {
@@ -559,7 +559,7 @@ function horizonForecast(horizon: 14 | 28) {
     model: {
       ...demandForecast().model,
       model_name: 'demand_horizon',
-      model_version: `demand_h${horizon}_v1`,
+      model_version: `demand_h${horizon}_v2`,
     },
     features_used: ['day_of_week', 'demand_rolling_mean_28', 'on_books_room_nights_at_cutoff'],
   })
@@ -599,7 +599,7 @@ describe('the forecast horizon (R2.4)', () => {
     await user.click(screen.getByRole('radio', { name: '14 days' }))
 
     expect(await screen.findByText('131.3')).toBeInTheDocument()
-    expect(screen.getByText('demand_h14_v1')).toBeInTheDocument()
+    expect(screen.getByText('demand_h14_v2')).toBeInTheDocument()
     expect(screen.getByText(/forecast 14 days ahead/i)).toBeInTheDocument()
     expect(screen.getByText(/already booked for that day by then/i)).toBeInTheDocument()
     const url = urlOf('ml/demand-forecast')

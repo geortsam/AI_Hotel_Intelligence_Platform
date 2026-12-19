@@ -13402,6 +13402,281 @@ STAGE_THEMES = [
 ]
 
 
+# --- Stage SF: the scale-free demand models -------------------------------------------------------
+#
+# Each promise of docs/ml-scale-free-models.md taken back once: the arithmetic of the level-scaled
+# estimator, the refusals, the claims the server checks, the rule that chose the served variant,
+# the protocol pin, the thinning diagnostic, the image build, and the report's figures.
+
+_SF_MODEL = "ml/models.py"
+_SF_PROTOCOL = "ml/scale_free.py"
+_SF_DIAGNOSTIC = "ml/scale_diagnostic.py"
+_SF_BUILDER = "ml/pipelines/build_production_scale_free_artifact.py"
+_SF_SERVING = "backend/app/ml/serving.py"
+_SF_DOCKERFILE = "backend/Dockerfile"
+_SF_REPORT = "docs/ml-scale-free-models.md"
+_SF_UNIT = "tests/ml/test_scale_free_model.py::"
+_SF_RECORDS = "tests/ml/test_scale_free_records.py::"
+_SF_DIAG = "tests/ml/test_scale_diagnostic.py::"
+_SF_FORECAST = (
+    "        return numpy.maximum(anchor + level * self.estimator.predict(scaled), 0.0)\n"
+)
+_SF_RELATIVE = "        relative = (numpy.asarray(targets, dtype=float) - anchor) / level\n"
+_SF_WEIGHTS = "        weights = level**2 if self.weighting == WEIGHT_LEVEL_SQUARED else None\n"
+_SF_SELECT = "        if mae < best_mae:\n"
+_SF_UNCLASSIFIED = (
+    "    raise ModelContractError(\n"
+    '        f"{name!r} is not classified as calendar or demand-valued; '
+    'classify it rather than "\n'
+)
+
+
+def _sf(number: int, breaks: str, path: str, old: str, new: str, killer: str) -> Mutation:
+    """One promise of Stage SF is taken back; the test written for it must fail."""
+    return Mutation(f"SF-M{number}", "SF", breaks, one(path, old, new), (killer,))
+
+
+STAGE_SF = [
+    # The level-scaled estimator's arithmetic, each step on numbers worked out by hand.
+    _sf(
+        1,
+        "a row's level is its largest demand input rather than their mean",
+        _SF_MODEL,
+        "        level = demand.mean(axis=1)\n",
+        "        level = demand.max(axis=1)\n",
+        _SF_UNIT
+        + "test_fitting_divides_each_demand_input_by_its_rows_level_and_leaves_the_calendar",
+    ),
+    _sf(
+        2,
+        "the calendar fields are divided by the level too",
+        _SF_MODEL,
+        "        scaled[:, positions] = demand / divisor[:, None]\n",
+        "        scaled = matrix / divisor[:, None]\n",
+        _SF_UNIT
+        + "test_fitting_divides_each_demand_input_by_its_rows_level_and_leaves_the_calendar",
+    ),
+    _sf(
+        3,
+        "the target is learned as a ratio of the level, ignoring the anchor",
+        _SF_MODEL,
+        _SF_RELATIVE,
+        "        relative = numpy.asarray(targets, dtype=float) / level\n",
+        _SF_UNIT + "test_fitting_learns_the_target_relative_to_the_anchor_in_level_units",
+    ),
+    _sf(
+        4,
+        "the target is left in room nights rather than in units of the level",
+        _SF_MODEL,
+        _SF_RELATIVE,
+        "        relative = numpy.asarray(targets, dtype=float) - anchor\n",
+        _SF_UNIT + "test_fitting_learns_the_target_relative_to_the_anchor_in_level_units",
+    ),
+    _sf(
+        5,
+        "the level-squared weights are dropped, so a quiet day counts as much as a busy one",
+        _SF_MODEL,
+        _SF_WEIGHTS,
+        "        weights = None\n",
+        _SF_UNIT + "test_level_squared_weights_make_the_objective_room_night_squared_error",
+    ),
+    _sf(
+        6,
+        "rows are weighted by their level rather than its square",
+        _SF_MODEL,
+        _SF_WEIGHTS,
+        "        weights = level if self.weighting == WEIGHT_LEVEL_SQUARED else None\n",
+        _SF_UNIT + "test_level_squared_weights_make_the_objective_room_night_squared_error",
+    ),
+    _sf(
+        7,
+        "the forecast forgets its anchor",
+        _SF_MODEL,
+        _SF_FORECAST,
+        "        return numpy.maximum(level * self.estimator.predict(scaled), 0.0)\n",
+        _SF_UNIT + "test_a_forecast_is_the_anchor_plus_the_level_times_the_learned_value",
+    ),
+    _sf(
+        8,
+        "a negative forecast is returned rather than floored at zero",
+        _SF_MODEL,
+        _SF_FORECAST,
+        "        return anchor + level * self.estimator.predict(scaled)\n",
+        _SF_UNIT + "test_a_forecast_below_zero_is_floored_at_zero",
+    ),
+    _sf(
+        9,
+        "an empty history is divided by its zero level",
+        _SF_MODEL,
+        "        divisor = numpy.where(level > 0.0, level, 1.0)\n",
+        "        divisor = level\n",
+        _SF_UNIT + "test_an_empty_history_forecasts_zero_without_a_division_by_zero",
+    ),
+    # The refusals.
+    _sf(
+        10,
+        "a training row with no scale is fitted rather than refused",
+        _SF_MODEL,
+        "        if numpy.any(level <= 0.0):\n",
+        "        if False:\n",
+        _SF_UNIT + "test_a_training_row_with_no_scale_is_refused",
+    ),
+    _sf(
+        11,
+        "a negative count of room nights is scored",
+        _SF_MODEL,
+        "        if numpy.any(demand < 0.0):\n",
+        "        if False:\n",
+        _SF_UNIT + "test_a_negative_count_is_refused",
+    ),
+    _sf(
+        12,
+        "the room nights on the books are no longer read as demand-valued",
+        _SF_MODEL,
+        "    if _LAG.match(name) or _ROLLING.match(name) or name == ON_BOOKS_FEATURE:\n",
+        "    if _LAG.match(name) or _ROLLING.match(name):\n",
+        _SF_UNIT + "test_a_count_of_room_nights_scales",
+    ),
+    _sf(
+        13,
+        "a column nobody classified is silently treated as a calendar field",
+        _SF_MODEL,
+        _SF_UNCLASSIFIED,
+        "    return False\n" + _SF_UNCLASSIFIED,
+        _SF_UNIT + "test_an_unknown_column_is_classified_rather_than_assumed",
+    ),
+    # The claims: a forecast on a small hotel's own scale is not an accurate one, and says so.
+    _sf(
+        14,
+        "the server stops expecting the small-hotel claim",
+        _SF_SERVING,
+        '    {**HORIZON_CLAIMS, "small_hotel_accuracy_established": False}\n',
+        "    {**HORIZON_CLAIMS}\n",
+        _SF_RECORDS + "test_every_claim_is_false_and_the_server_expects_exactly_these",
+    ),
+    _sf(
+        15,
+        "the 7-day model is held to the claims of a model that said nothing about small hotels",
+        _SF_SERVING,
+        "    lag_days=(7, 14, 28),\n    expected_claims=SCALE_FREE_CLAIMS,\n",
+        "    lag_days=(7, 14, 28),\n    expected_claims=HORIZON_CLAIMS,\n",
+        _SF_RECORDS + "test_the_server_pins_exactly_the_recorded_identity",
+    ),
+    _sf(
+        16,
+        "the image builder no longer checks the record's claims",
+        _SF_BUILDER,
+        '    checks.equal("claims", dict(CLAIMS), dict(claims))\n',
+        "",
+        "tests/backend/test_multi_horizon_serving.py::"
+        "test_the_scale_free_builder_refuses_a_record_it_does_not_reproduce",
+    ),
+    # The rule that chose the served variant, and the pin on everything the protocol fixes.
+    _sf(
+        17,
+        "the selection rule serves the variant with the highest error",
+        _SF_PROTOCOL,
+        _SF_SELECT,
+        "        if mae > best_mae:\n",
+        _SF_RECORDS + "test_the_selection_rule_takes_the_lowest_error_and_ties_go_to_the_earlier",
+    ),
+    _sf(
+        18,
+        "a tie goes to the later variant",
+        _SF_PROTOCOL,
+        _SF_SELECT,
+        "        if mae <= best_mae:\n",
+        _SF_RECORDS + "test_the_selection_rule_takes_the_lowest_error_and_ties_go_to_the_earlier",
+    ),
+    _sf(
+        19,
+        "the 7-day model serves a variant other than the one the rule chose",
+        _SF_PROTOCOL,
+        '    served=LevelScaledConfig(anchor="demand_lag_7"),\n',
+        "    served=LevelScaledConfig(anchor=None),\n",
+        _SF_RECORDS + "test_the_recorded_selection_is_the_rule_applied_to_the_recorded_errors",
+    ),
+    _sf(
+        20,
+        "the protocol changes and its checksum is not re-pinned",
+        _SF_PROTOCOL,
+        "PROBE_LEVELS: tuple[int, ...] = (0, 1, 3, 5, 10, 15, 40, 60, 100, 200)\n",
+        "PROBE_LEVELS: tuple[int, ...] = (0, 1, 3, 5, 10, 15, 40, 60, 100)\n",
+        _SF_RECORDS + "test_the_protocol_hashes_to_its_pinned_checksum",
+    ),
+    # The thinning diagnostic.
+    _sf(
+        21,
+        "the thinning keeps the bookings it should drop",
+        _SF_DIAGNOSTIC,
+        "    return tuple(booking for booking in bookings if draws.random() < probability)\n",
+        "    return tuple(booking for booking in bookings if draws.random() >= probability)\n",
+        _SF_DIAG + "test_keeping_everything_keeps_every_booking_in_order",
+    ),
+    _sf(
+        22,
+        "every seed draws the same thinning",
+        _SF_DIAGNOSTIC,
+        "    draws = random.Random(seed_label(probability, seed))\n",
+        "    draws = random.Random(seed_label(probability, 1))\n",
+        _SF_DIAG + "test_a_thinning_is_a_function_of_its_probability_and_seed",
+    ),
+    _sf(
+        23,
+        "the integrity check ignores the features",
+        _SF_DIAGNOSTIC,
+        "            other.features.get(name) != row.features.get(name)"
+        " for name in dataset.feature_names\n",
+        "            False for name in dataset.feature_names\n",
+        _SF_DIAG + "test_one_feature_one_room_night_off_is_one_mismatch",
+    ),
+    Mutation(
+        "SF-M24",
+        "SF",
+        "the integrity check ignores the target",
+        (
+            Edit(_SF_DIAGNOSTIC, "            other.target_room_nights,\n", ""),
+            Edit(_SF_DIAGNOSTIC, "            row.target_room_nights,\n", ""),
+        ),
+        (_SF_DIAG + "test_one_target_one_room_night_off_is_one_mismatch",),
+    ),
+    # The image, and the report.
+    _sf(
+        25,
+        "the image builds the 7-day v1 model again",
+        _SF_DOCKERFILE,
+        "RUN python -m ml.pipelines.build_production_scale_free_artifact --horizon 7"
+        " --out /artifact \\\n",
+        "RUN python -m ml.pipelines.build_production_artifact --out /artifact \\\n",
+        "tests/backend/test_production_packaging.py::test_the_build_runs_the_verifying_builder",
+    ),
+    _sf(
+        26,
+        "the report misquotes the 14-day v1 model's backtest error",
+        _SF_REPORT,
+        "| 14 days | `demand_h14_v2` | 744 | 10.003 | 7.192 | 20.556 |",
+        "| 14 days | `demand_h14_v2` | 744 | 10.003 | 7.129 | 20.556 |",
+        _SF_RECORDS + "test_the_report_quotes_the_committed_records",
+    ),
+    _sf(
+        27,
+        "the report misquotes the thinning diagnostic",
+        _SF_REPORT,
+        "| 0.5 | 84.53 | 14 days | 7.53 | 24.20 | 14.80 |",
+        "| 0.5 | 84.53 | 14 days | 7.53 | 24.02 | 14.80 |",
+        _SF_DIAG + "test_the_report_quotes_the_committed_record",
+    ),
+    _sf(
+        28,
+        "the README's count of the values the image build verifies goes stale",
+        "README.md",
+        "unless 20 approved values\n  match for each",
+        "unless 21 approved values\n  match for each",
+        "tests/backend/test_readme_counts.py::test_approved_values_the_production_build_verifies",
+    ),
+]
+
+
 MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_7_6,
     *STAGE_7_7,
@@ -13477,4 +13752,5 @@ MUTATIONS: tuple[Mutation, ...] = (
     *STAGE_OBSIDIAN,
     *STAGE_MR,
     *STAGE_THEMES,
+    *STAGE_SF,
 )
