@@ -129,18 +129,25 @@ PROTOCOL_VERSION = "accuracy_v1"
 #: why this is an assumption and how the evaluation reports its own violations.
 SETTLEMENT_LAG_DAYS = 28
 
-#: The largest realised demand level measured to sit below the model's lowest learned bin edge.
+#: The largest realised demand level measured to sit below the v1 model's lowest learned bin edge.
 #:
-#: Stage 6.6 measured, against this artifact, that a flat history of 1, 3, 5, 10 **or 40** room
-#: nights a night all produce the same prediction, about 165.83 -- while 60 a night produces
-#: about 133.29. ``test_the_model_cannot_tell_small_hotels_apart`` pins that behaviour. Forty is
-#: taken from that measurement, made before this stage existed and before any production number
-#: was computed.
+#: Stage 6.6 measured, against ``demand_baseline_v1``, that a flat history of 1, 3, 5, 10 **or
+#: 40** room nights a night all produce the same prediction, about 165.83 -- while 60 a night
+#: produces about 133.29. Forty is taken from that measurement, made before this stage existed and
+#: before any production number was computed.
+#:
+#: Stage SF replaced that model with one that answers on each hotel's own scale
+#: (``tests/backend/test_ml_serving.py::test_the_model_answers_on_each_hotels_own_scale``), and
+#: the boundary stays where it was, for a reason that outlived the defect: none of the 590
+#: held-out targets of the public data is below forty (``ml/evaluations/frozen_holdout_v1.json``),
+#: so this is the range where the offline evaluation says nothing and only the production numbers
+#: this protocol computes can. Moving it would also make a v1 prediction's segment and a v2 one's
+#: mean different things.
 SMALL_HOTEL_MAX_LAG_ROOM_NIGHTS = 40
 
-#: The segment whose predictions fall below the scale the model can distinguish. Reported
-#: always, excluded never: hiding it would hide the model's worst documented failure, and
-#: pooling it into one headline would produce a number that is arithmetically correct and
+#: The segment of predictions made for histories this small. Reported always, excluded never:
+#: it held v1's worst documented failure, it is still the range no offline evaluation reached,
+#: and pooling it into one headline would produce a number that is arithmetically correct and
 #: substantively meaningless.
 SEGMENT_BELOW_CALIBRATION = "below_calibration"
 SEGMENT_WITHIN_CALIBRATION = "within_calibration"

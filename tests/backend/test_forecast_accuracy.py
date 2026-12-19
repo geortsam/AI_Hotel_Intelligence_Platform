@@ -80,7 +80,7 @@ def candidate(
     predicted: float,
     *,
     level: float = 100.0,
-    model_version: str = "demand_baseline_v1",
+    model_version: str = APPROVED_MODEL.model_version,
     digest: str = APPROVED_DIGEST,
     feature_digest: str | None = None,
 ) -> ScoredCandidate:
@@ -944,10 +944,11 @@ def test_the_migration_chain_did_not_move() -> None:
 
 def test_the_model_identity_is_untouched() -> None:
     """Criteria 35 and 36."""
-    assert APPROVED_MODEL.model_version == "demand_baseline_v1"
+    # Stage SF replaced the served model on purpose; this stage changed nothing about it.
+    assert APPROVED_MODEL.model_version == "demand_baseline_v2"
     assert (
         APPROVED_MODEL.canonical_model_digest
-        == "436bf6b3cc5f1a2cc1a2e7fa5e971cedcd0405aa5b7f07a84967b293118a8f70"
+        == "d4ac66ef47f3a199290d2c8c36c3fba0139706cde465e0d62b01425441812305"
     )
 
 
@@ -1023,7 +1024,7 @@ def test_the_event_carries_exactly_the_five_approved_fields(events: RecordingHan
         "duration_ms",
     }
     assert field(event, "outcome") == "evaluated"
-    assert field(event, "model_version") == "demand_baseline_v1"
+    assert field(event, "model_version") == "demand_baseline_v2"
     assert field(event, "predictions_scored") == 1
     assert field(event, "predictions_skipped") == 1
     assert isinstance(field(event, "duration_ms"), float)

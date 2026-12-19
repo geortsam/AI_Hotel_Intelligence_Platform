@@ -32,7 +32,7 @@ from ml.manifests import content_checksum
 from ml.models import EstimatorConfig, LearnedModel
 from ml.pipelines import evaluate_frozen_holdout as pipeline
 from ml.pipelines.offline_demand import offline_hotel_id
-from tests.artifact_builder import build_artifact
+from tests.artifact_builder import build_v1_artifact
 
 ARTIFACT_JSON = REPOSITORY_ROOT / "ml" / "models" / "demand_baseline_v1" / "artifact.json"
 DATASET_MANIFEST = REPOSITORY_ROOT / "ml" / "manifests" / "demand_daily_v1.json"
@@ -156,13 +156,22 @@ def test_any_change_to_the_protocol_settings_stops_the_evaluation(
         fh.assert_protocol_frozen()
 
 
-def test_the_pinned_identities_are_the_served_model_and_the_committed_dataset() -> None:
+def test_the_pinned_identities_are_the_model_r2_2_measured_and_the_committed_dataset() -> None:
+    """R2.2 measured ``demand_baseline_v1``, the 7-day model served from Stage 6.6 until Stage SF.
+
+    Stage SF replaced it with ``demand_baseline_v2``, which reads the same nine inputs from the
+    same dataset at the same horizon; the frozen record stays the record of the model it measured,
+    and that model is the one Stage SF names as the predecessor it refits and verifies.
+    """
+    from ml.scale_free import SEVEN_DAY
+
     artifact = json.loads(ARTIFACT_JSON.read_text(encoding="utf-8"))
     manifest = json.loads(DATASET_MANIFEST.read_text(encoding="utf-8"))
-    assert APPROVED_MODEL.canonical_model_digest == fh.FROZEN_CANONICAL_MODEL_DIGEST
+    assert SEVEN_DAY.predecessor_digest == fh.FROZEN_CANONICAL_MODEL_DIGEST
+    assert SEVEN_DAY.predecessor_version == fh.FROZEN_MODEL_VERSION
     assert artifact["artifact"]["canonical_model_digest"] == fh.FROZEN_CANONICAL_MODEL_DIGEST
     assert artifact["artifact"]["sha256"] == fh.FROZEN_PAYLOAD_SHA256
-    assert APPROVED_MODEL.model_version == fh.FROZEN_MODEL_VERSION
+    assert APPROVED_MODEL.model_version != fh.FROZEN_MODEL_VERSION
     assert APPROVED_MODEL.dataset_sha256 == fh.DATASET_SHA256
     assert artifact["dataset"]["dataset_sha256"] == fh.DATASET_SHA256
     assert manifest["dataset"]["processed_sha256"] == fh.DATASET_SHA256
@@ -412,7 +421,7 @@ def test_the_serving_path_refuses_an_artifact_with_other_columns_or_horizon() ->
 
 
 def test_a_rebuilt_approved_artifact_measures_the_frozen_canonical_digest(tmp_path: Path) -> None:
-    location = build_artifact(tmp_path)
+    location = build_v1_artifact(tmp_path)
     record = load_artifact_metadata(location.metadata)
     loaded = load_artifact(location.payload, location.metadata)
     assert fh.require_frozen_model(loaded.estimator, record) == fh.FROZEN_CANONICAL_MODEL_DIGEST

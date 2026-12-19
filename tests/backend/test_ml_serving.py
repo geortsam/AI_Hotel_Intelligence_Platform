@@ -94,9 +94,13 @@ def history(*, days: int = 28, start: int = 7, value: int = 40) -> dict[dt.date,
 # --- the feature contract --------------------------------------------------------------------
 
 
-def test_the_served_model_is_the_stage_65_artifact() -> None:
-    """Pinned. A change to any of these is a change to what is being served."""
-    assert APPROVED_MODEL.model_version == "demand_baseline_v1"
+def test_the_served_model_is_the_stage_sf_artifact() -> None:
+    """Pinned. A change to any of these is a change to what is being served.
+
+    Stage SF changed two of them on purpose -- the version and the digest -- and nothing else:
+    the inputs, their order, the horizon and the dataset are Stage 6.5's.
+    """
+    assert APPROVED_MODEL.model_version == "demand_baseline_v2"
     assert APPROVED_MODEL.feature_version == "v1"
     assert APPROVED_MODEL.dataset_version == "v1"
     assert APPROVED_MODEL.forecast_horizon_days == 7
@@ -114,7 +118,7 @@ def test_the_served_model_is_the_stage_65_artifact() -> None:
     assert APPROVED_MODEL.lag_days == (7, 14, 28)
     assert (
         APPROVED_MODEL.canonical_model_digest
-        == "436bf6b3cc5f1a2cc1a2e7fa5e971cedcd0405aa5b7f07a84967b293118a8f70"
+        == "d4ac66ef47f3a199290d2c8c36c3fba0139706cde465e0d62b01425441812305"
     )
 
 
@@ -298,7 +302,8 @@ def test_an_unreadable_payload_is_refused(artifact: ArtifactLocation, tmp_path: 
 @pytest.mark.parametrize(
     ("change", "what"),
     [
-        ({"model__model_version": "demand_baseline_v2"}, "model version"),
+        # The model this one replaced (Stage SF) is now the wrong one.
+        ({"model__model_version": "demand_baseline_v1"}, "model version"),
         ({"model__model_name": "something_else"}, "model name"),
         ({"model__forecast_horizon_days": 14}, "horizon"),
         ({"dataset__feature_version": "v2"}, "feature version"),
@@ -351,7 +356,12 @@ def test_the_probe_check_compares_the_estimator_and_not_two_declarations(
     """
     import ml.artifact as offline
 
+    # The served model's digest is computed on the grid of its own columns (Stage SF), so that is
+    # the probe patched; the fixed nine-column grid is patched too, so neither can stand in.
     monkeypatch.setattr(offline, "probe_predictions", lambda estimator, rows=64: ("0.000000",))
+    monkeypatch.setattr(
+        offline, "column_probe_predictions", lambda estimator, columns, rows=64: ("0.000000",)
+    )
     error = refuse(artifact)
 
     assert isinstance(error, ArtifactRejectedError)
@@ -464,33 +474,37 @@ def test_concurrent_inference_agrees_with_serial_inference(served: ServedModel) 
     assert results == {expected}
 
 
-def test_the_model_cannot_tell_small_hotels_apart(served: ServedModel) -> None:
-    """A measured limitation of the artifact, pinned so it cannot be quietly forgotten.
+def test_the_model_answers_on_each_hotels_own_scale(served: ServedModel) -> None:
+    """The Stage SF fix, through the serving path, pinned so it cannot quietly come undone.
 
-    ``HistGradientBoostingRegressor`` bins its inputs from the training data, and this model was
-    fitted on two hotels whose daily demand runs to the hundreds. Every flat history from one
-    room night a night to forty therefore lands in the same bin and scores identically -- around
-    166 room nights, for a hotel that sells five. An observed history of ZERO -- scored since
-    migration 0016, and never seen in training -- lands in that bin too: a hotel that sold nothing
-    gets the same number.
+    ``demand_baseline_v1`` could not tell small hotels apart: its trees were fitted on two hotels
+    selling hundreds of room nights a night, so every flat history from zero to forty landed in
+    the same leaves and scored about 166 room nights -- for a hotel that sells five, and for one
+    that sold nothing (``docs/ml-model-card.md`` §14). The served model reads each history
+    relative to its own level, so a hotel's forecast is on that hotel's scale.
 
-    This is not a defect in the serving path, which faithfully returns what the model computes.
-    It is the reason ``docs/ml-serving.md`` §9 says the model is not calibrated for a property
-    whose scale differs from the two it was fitted on, and it is why the tenant-isolation tests
-    seed levels far enough apart to be distinguishable.
+    Doubling every input doubles the forecast EXACTLY: doubling is exact in binary floating
+    point, so the trees see the same numbers. A hotel that sold nothing is forecast nothing.
+    Proportionate is not the same as accurate -- ``docs/ml-scale-free-models.md`` says what is
+    and is not measured -- and the tenant-isolation tests still seed levels far apart.
     """
-    values = {
-        artifact_store.predict_room_nights(
+
+    def forecast(level: int) -> float:
+        return artifact_store.predict_room_nights(
             served,
             hotel_public_id=uuid.uuid4(),
             target_date=TARGET,
             features=build_feature_values(history(value=level), TARGET),
         )
-        for level in (0, 1, 5, 10, 40)
-    }
 
-    assert len(values) == 1, "the artifact now distinguishes small hotels; update the docs"
-    assert values.pop() > 100, "and it answers with a number drawn from the training scale"
+    values = {level: forecast(level) for level in (0, 1, 5, 10, 20, 40)}
+
+    assert values[0] == 0.0
+    assert values[10] == 2 * values[5]
+    assert values[20] == 2 * values[10]
+    assert values[40] == 2 * values[20]
+    assert len(set(values.values())) == len(values)
+    assert 0 < values[1] < 2, "one room night a night is forecast about one, not hundreds"
 
 
 def test_different_history_produces_a_different_prediction(served: ServedModel) -> None:

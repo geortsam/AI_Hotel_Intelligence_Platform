@@ -86,6 +86,11 @@ ml/models/*/*
 # weights are never committed, and a pickle is arbitrary code on load. artifact.json carries the
 # checksums that make a regenerated payload verifiable.
 !ml/models/*/artifact.json
+# Stage SF. The scale-free models' evaluation record: the variants it chose between, the
+# held-out comparison with the model each replaces, and the scale checks. A fourth deliberate
+# name, for the same reason as the three above -- without it the record the artifact names by
+# checksum would be ignored, silently.
+!ml/models/*/evaluation.json
 
 # --- Node / frontend -------------------------------------------------------
 node_modules/

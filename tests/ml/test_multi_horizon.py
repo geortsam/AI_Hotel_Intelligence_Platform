@@ -178,9 +178,15 @@ def test_every_v1_pin_still_holds() -> None:
     )
 
 
-def test_the_served_model_is_still_the_approved_v1() -> None:
-    assert APPROVED_MODEL.model_version == "demand_baseline_v1"
-    assert APPROVED_MODEL.canonical_model_digest == V1_CANONICAL_DIGEST
+def test_the_served_7_day_model_still_reads_what_stage_714_left_it() -> None:
+    """Stage 7.14 left ``demand_baseline_v1`` serving at 7 days. Stage SF replaced it with
+    ``demand_baseline_v2`` on purpose -- same nine inputs, same dataset -- and names v1, by this
+    digest, as the predecessor it refits and verifies."""
+    from ml.scale_free import SEVEN_DAY
+
+    assert APPROVED_MODEL.model_version == "demand_baseline_v2"
+    assert SEVEN_DAY.predecessor_version == "demand_baseline_v1"
+    assert SEVEN_DAY.predecessor_digest == V1_CANONICAL_DIGEST
     assert APPROVED_MODEL.forecast_horizon_days == 7
     assert APPROVED_MODEL.feature_columns == V1_SEVEN_DAY_SELECTION
     assert APPROVED_MODEL.dataset_sha256 == REQUIRED_DATASET_SHA256

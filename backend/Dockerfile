@@ -29,12 +29,12 @@
 # ## Three stages, and what each one is for (Stage 6.7)
 #
 #   base              the interpreter and the pinned runtime dependencies. Nothing else.
-#   artifact-builder  DISPOSABLE. Holds the training dataset and the whole offline `ml/`
-#                     package, refits the approved demand model from them, and verifies the
-#                     result against the Stage 6.5 record. Its filesystem is thrown away.
+#   artifact-builder  DISPOSABLE. Holds the training datasets and the whole offline `ml/`
+#                     package, refits the served demand models from them, and verifies each
+#                     result against its committed record. Its filesystem is thrown away.
 #   runtime           what ships. Copies the application, the migrations, an explicit
-#                     allowlist of thirteen `ml/` modules, and the two artifact files the
-#                     builder produced -- and nothing else.
+#                     allowlist of thirteen `ml/` modules, and the two artifact files per
+#                     served model the builder produced -- and nothing else.
 #
 # The training dataset therefore exists in the build, and does not exist in the image. That is
 # the whole reason the middle stage is here rather than the work being done in `runtime`.
@@ -43,16 +43,19 @@
 #
 # The payload is not committed and must not be: .gitignore has excluded model weights since
 # Stage 1, and a pickle is arbitrary code on load. So the image regenerates it from the
-# committed dataset and the pinned configuration, and `ml/pipelines/build_production_artifact.py`
-# refuses to let the build continue unless twenty-two approved values match -- versions, dataset
-# checksum, feature columns and their order, horizon, estimator configuration and its checksum,
-# claims, training extent, the probe predictions and the canonical model digest.
+# committed dataset and the pinned configuration, and the builder refuses to let the build
+# continue unless every approved value matches -- versions, dataset checksum, feature columns
+# and their order, horizon, estimator configuration and its checksum, claims, training extent,
+# the probe predictions and the canonical model digest. Stage 6.7 built `demand_baseline_v1` this
+# way (`ml/pipelines/build_production_artifact.py`, twenty-two values); since Stage SF the image
+# builds the three scale-free models with `ml/pipelines/build_production_scale_free_artifact.py`,
+# twenty values each.
 #
-# What it deliberately does NOT require is that the payload hash to the byte digest Stage 6.5
-# recorded. That digest changes with the OpenMP thread count of whatever machine does the fit
-# -- five thread counts, five digests, same 711,530 bytes, same canonical digest, measured --
-# so requiring it would be requiring a CPU topology rather than a model. The canonical model
-# digest is the identity that travels; see docs/ml-serving.md.
+# What it deliberately does NOT require is that the payload hash to the byte digest recorded
+# offline. That digest changes with the OpenMP thread count of whatever machine does the fit
+# -- five thread counts, five digests, same 711,530 bytes, same canonical digest, measured on
+# Stage 6.5's model -- so requiring it would be requiring a CPU topology rather than a model. The
+# canonical model digest is the identity that travels; see docs/ml-serving.md.
 # ## Pinned by DIGEST, and to the interpreter this project actually tests
 #
 # Two changes in one line, and they are really the same change.
@@ -170,21 +173,20 @@ COPY backend/app ./app
 # somebody happened to have built on their own machine.
 COPY ml ./ml
 
-# The build fails here if the regenerated model is not the approved one. Twenty values are
-# compared and every mismatch is fatal; there is no flag that turns one off. The output is the
-# payload plus the metadata that describes THIS payload -- same approved identity, its own byte
-# digest -- which is what lets the runtime loader verify the pair before deserialising it.
-RUN python -m ml.pipelines.build_production_artifact --out /artifact \
+# The build fails here if a regenerated model is not the approved one. Since Stage SF the served
+# models are the scale-free `demand_baseline_v2` (7 days), `demand_h14_v2` and `demand_h28_v2`
+# (14 and 28 days, R2.4's horizons): each is refitted from its committed dataset and held against
+# its committed Stage SF record, twenty values each, every mismatch fatal, with no flag that
+# turns one off. The output is the payload plus the metadata that describes THIS payload -- same
+# approved identity, its own byte digest -- which is what lets the runtime loader verify the pair
+# before deserialising it. `ml/scale_free.py`, which fits them, stays in this disposable stage.
+RUN python -m ml.pipelines.build_production_scale_free_artifact --horizon 7 --out /artifact \
  && test -s /artifact/model.pkl \
- && test -s /artifact/artifact.json
-
-# The 14- and 28-day models (R2.4), by the same rule: each refitted from its committed
-# horizon-matched dataset and held against its committed Stage 7.14 record, twenty values each,
-# every mismatch fatal. `ml/horizons.py`, which fits them, stays in this disposable stage.
-RUN python -m ml.pipelines.build_production_horizon_artifact --horizon 14 --out /artifact-h14 \
+ && test -s /artifact/artifact.json \
+ && python -m ml.pipelines.build_production_scale_free_artifact --horizon 14 --out /artifact-h14 \
  && test -s /artifact-h14/model.pkl \
  && test -s /artifact-h14/artifact.json \
- && python -m ml.pipelines.build_production_horizon_artifact --horizon 28 --out /artifact-h28 \
+ && python -m ml.pipelines.build_production_scale_free_artifact --horizon 28 --out /artifact-h28 \
  && test -s /artifact-h28/model.pkl \
  && test -s /artifact-h28/artifact.json
 
@@ -223,13 +225,13 @@ COPY ml/pipelines/__init__.py ml/pipelines/offline_demand.py ./ml/pipelines/
 # variable, no setting and no code change is needed to point the runtime at it -- and there is
 # still no path a request can name.
 COPY --from=artifact-builder /artifact/model.pkl /artifact/artifact.json \
-     ./ml/models/demand_baseline_v1/
-# The served horizon models (R2.4), each in its own <model version> directory, which is where
-# the serving path's default location resolves for it.
+     ./ml/models/demand_baseline_v2/
+# The served horizon models (R2.4; since Stage SF the v2 models), each in its own
+# <model version> directory, which is where the serving path's default location resolves for it.
 COPY --from=artifact-builder /artifact-h14/model.pkl /artifact-h14/artifact.json \
-     ./ml/models/demand_h14_v1/
+     ./ml/models/demand_h14_v2/
 COPY --from=artifact-builder /artifact-h28/model.pkl /artifact-h28/artifact.json \
-     ./ml/models/demand_h28_v1/
+     ./ml/models/demand_h28_v2/
 
 # Run as a non-root user rather than root.
 #

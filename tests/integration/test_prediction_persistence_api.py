@@ -58,7 +58,7 @@ pytestmark = requires_postgres
 SUITE_EMAIL = "prediction-persistence@example.test"
 OTHER_EMAIL = "prediction-persistence-other@example.test"
 
-CANONICAL_DIGEST = "436bf6b3cc5f1a2cc1a2e7fa5e971cedcd0405aa5b7f07a84967b293118a8f70"
+CANONICAL_DIGEST = "d4ac66ef47f3a199290d2c8c36c3fba0139706cde465e0d62b01425441812305"
 
 TARGET = dt.date(2026, 6, 1)
 #: The three days the model's lags read. Seeding only these is the minimum that yields a
@@ -257,9 +257,10 @@ def test_a_changed_input_writes_a_second_row_and_leaves_the_first(
 ) -> None:
     """A booking recorded late changes demand_lag_7. That is a new prediction, not a correction.
 
-    The predicted VALUE is deliberately not asserted to differ: this model bins its inputs and
-    Stage 6.6 measured that it cannot tell small hotels apart, so two adjacent levels may score
-    identically. What must differ is the identity -- different inputs, different row.
+    The predicted VALUE is deliberately not asserted to differ: the model served until Stage SF
+    binned its inputs and could not tell small hotels apart, so two adjacent levels scored
+    identically. What must differ, whichever model is served, is the identity -- different
+    inputs, different row.
     """
     api.get(url(hotel), params=params())
     first = dict(rows(session, hotel)[0])
@@ -488,7 +489,7 @@ def test_a_served_request_emits_exactly_one_event(
     emitted = [record for record in events.records if hasattr(record, "outcome")]
     assert len(emitted) == 1
     assert field(emitted[0], "outcome") == "served"
-    assert field(emitted[0], "model_version") == "demand_baseline_v1"
+    assert field(emitted[0], "model_version") == "demand_baseline_v2"
     assert str(hotel.public_id) not in emitted[0].getMessage()
 
 
@@ -503,7 +504,7 @@ def test_counting_a_model_versions_predictions_is_one_query(
             "SELECT count(*) FROM demand_predictions"
             " WHERE model_version = :version AND generated_at >= :since"
         ),
-        {"version": "demand_baseline_v1", "since": dt.datetime(2000, 1, 1, tzinfo=dt.UTC)},
+        {"version": "demand_baseline_v2", "since": dt.datetime(2000, 1, 1, tzinfo=dt.UTC)},
     ).scalar_one()
 
     assert served == 1

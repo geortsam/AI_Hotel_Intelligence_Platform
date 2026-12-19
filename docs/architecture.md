@@ -975,7 +975,7 @@ flowchart TB
     RD["<b>DemandPredictionReadService</b><br/>read-only · holds no session"]
 
     ST["app.ml.artifact_store<br/><i>deferred import · load-once · verified</i>"]
-    ART["ml/models/demand_baseline_v1/model.pkl<br/><i>packaged into the image</i>"]
+    ART["one model.pkl per horizon<br/><i>packaged into the image</i>"]
 
     DR["MlDemandRepository<br/><i>features · one hotel · bounded by the resolved id</i>"]
     PR["MlPredictionRepository"]
@@ -1043,6 +1043,20 @@ claims otherwise.
 detection, a threshold, retraining, or superiority over the statistical layer above. None of the
 six stages claims any of them; §5.3 keeps them where they belong.
 
+### 5.1d Three horizons, then scale-free models (R2.4, Stage SF)
+
+**R2.4** served Stage 7.14's 14- and 28-day models beside the 7-day one: `horizon_days` selects
+one of three approved models in `APPROVED_MODELS`, and no request names a model. **Stage SF**
+replaced all three with scale-free successors, `demand_baseline_v2`, `demand_h14_v2` and
+`demand_h28_v2`. They read the same inputs, each divided by the row's own level, so a forecast is
+on the hotel's own scale. Their estimator, `LevelScaledRegressor`, is in `ml/models.py`, which the
+image already shipped, so the thirteen-module allowlist did not grow. The build stage fits the
+three with `ml/pipelines/build_production_scale_free_artifact.py`, each verified against twenty
+values of its committed record. The route, the authorization and the persistence of §5.1c are
+unchanged. What the change costs and what it does not establish:
+[ml-scale-free-models.md](ml-scale-free-models.md); the serving boundary:
+[ml-serving.md](ml-serving.md) §11 and §12.
+
 ### 5.2 The offline / online boundary
 
 ```
@@ -1070,15 +1084,15 @@ backend, and never the other way.
 Served demand forecasting has moved out of this table: Stages 6.6-6.7 implemented it, and §5.1c
 describes what that does and does not mean. So has an ML surface in the front end: the analytics
 screen (Stage 7.2) reads `/ml/demand-forecast`, and the forecasting screen (Stage 7.4) reads
-`/ml/demand-predictions`, `/ml/forecast-accuracy` and `/ml/prediction-distribution`. Stage 7.14's
-three offline multi-horizon model versions are measured records, not served models. None of the
-following exists. They are recorded as
+`/ml/demand-predictions`, `/ml/forecast-accuracy` and `/ml/prediction-distribution`. Stage 7.14
+measured three model versions offline; R2.4 served two of them, and Stage SF replaced every served
+model (§5.1d). None of the following exists. They are recorded as
 direction, not as capability:
 
 | Module | Input | Output |
 |---|---|---|
 | Drift detection | stored predictions and features | a statistic, a threshold, an alert. Stage 6.10 observes distributions and decides nothing |
-| Retraining and model promotion | a drift or accuracy signal | retraining, and a decision to promote a new version to serving. Stage 7.14 created three more model versions offline ([ml-multi-horizon.md](ml-multi-horizon.md)); none is served, and nothing selects between versions |
+| Retraining and model promotion | a drift or accuracy signal | retraining, and a decision to promote a new version to serving. Stage 7.14 created three more model versions offline ([ml-multi-horizon.md](ml-multi-horizon.md)) and Stage SF three scale-free ones; each served version was approved by a reviewed code change, and nothing selects between versions |
 | Review sentiment | review text | polarity, aspect breakdown |
 | Room image classification | room photographs | room type / feature tags |
 | Recommendations | user and hotel history | ranked hotel suggestions |

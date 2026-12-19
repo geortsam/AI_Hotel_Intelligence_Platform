@@ -176,11 +176,12 @@ def list_stored_demand_predictions(
     response_model=DemandPredictionResponse,
     summary="Forecast occupied room nights with the versioned demand model",
     description=(
-        "Scores the approved offline artifact `demand_baseline_v1` for one hotel on one date. "
-        "The response carries the model, feature and dataset versions, the prediction cutoff "
-        "and the features used, so a number can be attributed and reproduced. The model is an "
-        "offline research candidate: it has no established production accuracy and the "
-        "response says so."
+        "Scores the approved offline artifact for the requested horizon -- `demand_baseline_v2` "
+        "at 7 days, `demand_h14_v2` and `demand_h28_v2` at 14 and 28 -- for one hotel on one "
+        "date, on that hotel's own scale. The response carries the model, feature and dataset "
+        "versions, the prediction cutoff and the features used, so a number can be attributed "
+        "and reproduced. The model is an offline research candidate: it has no established "
+        "production accuracy and the response says so."
     ),
     responses=RESPONSES,
 )

@@ -8,6 +8,13 @@ Nothing about the model changed. `demand_baseline_v1` is the artifact Stage 6.5 
 Stage 6.4 accepted, the dataset is untouched, the feature version is untouched, and the
 acceptance policy is untouched. **Being deployed is not an accuracy claim** — see §9.
 
+> **Since Stage SF the image carries the three scale-free models**, `demand_baseline_v2`,
+> `demand_h14_v2` and `demand_h28_v2`. The mechanism this document describes is unchanged: the
+> same disposable stage fits them with `ml/pipelines/build_production_scale_free_artifact.py`,
+> which refuses the build unless twenty values match each model's committed record
+> ([ml-serving.md](ml-serving.md) §12). Where this document names `demand_baseline_v1` and its
+> twenty-two values, it describes Stage 6.7.
+
 ---
 
 ## 1. The problem, and why the obvious answer was wrong
@@ -270,11 +277,14 @@ model runs, not how good it is.
 1. **Production accuracy is not established.** Stage 6.4 accepted this model against a
    predeclared *offline* policy about reproducibility, identity and leakage — deliberately not
    about accuracy, and with no "must beat the baseline" criterion.
-2. **The model still cannot tell small hotels apart.** A flat history of 1, 3, 5, 10 or 40 room
-   nights a night all produce the same prediction, ≈ 165.83, because all of them fall below the
-   lowest bin edge learned from two hotels whose daily demand runs to the hundreds. It carries
-   no hotel identity feature and no capacity normalisation. **Cross-hotel generalisation is not
-   established**, and packaging it for production does not make it transferable.
+2. **~~The model still cannot tell small hotels apart.~~ Resolved by Stage SF for proportion,
+   not for accuracy.** The v1 model gave a flat history of 1, 3, 5, 10 or 40 room nights a night
+   the same prediction, ≈ 165.83, because all of them fell below the lowest bin edge learned from
+   two hotels whose daily demand runs to the hundreds. Stage SF's models read each history
+   relative to its own level, so a small hotel is forecast on its own scale; whether that is
+   accurate for a real small hotel is not established ([ml-scale-free-models.md](ml-scale-free-models.md)
+   §6). They carry no hotel identity feature. **Cross-hotel generalisation is not established**,
+   and packaging the models for production does not make them transferable.
 3. **Twenty-eight days of recorded occupancy are required**, specifically on *T*−7, *T*−14 and
    *T*−28.
 4. **~~Predictions are not persisted~~ — corrected.** That was true of Stage 6.7 and is no

@@ -965,7 +965,7 @@ def forecast_tool_output(**update: object) -> tuple[dict[str, Any], Any]:
 @pytest.mark.parametrize(
     ("predicted", "available", "exceeds"),
     [
-        (165.9, 15, True),  # above capacity: the demo harbour hotel's shape
+        (165.9, 15, True),  # above capacity: the demo harbour hotel's shape under v1
         (15.43, 20, False),  # within capacity: the evaluation hotel's own forecast
         (15.0, 15, False),  # exactly at capacity: still a possible occupancy
         (165.9, 15, False),  # inconsistent on purpose: the verdict is the service's, not re-made

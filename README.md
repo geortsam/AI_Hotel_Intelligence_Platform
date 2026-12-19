@@ -52,10 +52,12 @@ What this repository demonstrates, with the evidence one click away.
   [docs/architecture.md](docs/architecture.md).
 - **Machine learning with an honest boundary.** Demand models for the 7-, 14- and 28-day
   horizons are fitted offline with scikit-learn and served behind one authenticated,
-  hotel-scoped endpoint. The Docker build regenerates the original model's artifact and refuses
-  to build an image unless 22 approved values match. Every served prediction is stored and later
-  measured against what actually happened, and the [model card](docs/ml-model-card.md) states
-  plainly what is **not** established.
+  hotel-scoped endpoint. Each forecasts on the hotel's own scale: a hotel selling ten room nights
+  a night is forecast about ten, where the original model said 166. The Docker build regenerates
+  all three from the committed data and refuses to build an image unless 20 approved values
+  match for each. Every served prediction is stored and later measured against what actually
+  happened, and the [model report](docs/ml-scale-free-models.md) states plainly what the fix
+  cost and what is **not** established.
 - **A grounded, bounded language-model copilot.** It answers questions about a single hotel using
   seven read-only tools, and cites the hotel's own documents found by PostgreSQL full-text search;
   every citation is checked against what that request actually retrieved. Providers sit behind
@@ -99,6 +101,12 @@ What this repository demonstrates, with the evidence one click away.
 > check-out already waited for the departure day. The roadmap counts above are the 71 tracked items as closed;
 > [docs/market-readiness.md](docs/market-readiness.md) records what changed and what is still out
 > of scope.
+>
+> **Stage SF (2026-12-18)** fixed the demand models' failure on small hotels: until then, any
+> hotel selling up to about forty room nights a night was forecast about 166 a week ahead. The
+> three served models now forecast on each hotel's own scale. The fix cost accuracy on the two
+> large hotels they were fitted on, and whether they are accurate for a real small hotel is not
+> established; [docs/ml-scale-free-models.md](docs/ml-scale-free-models.md) records both.
 >
 > **Implemented is not the same as validated.** A transparent statistical baseline and three
 > served scikit-learn demand models (7, 14 and 28 days) are implemented and tested. Their
@@ -326,7 +334,7 @@ flowchart LR
     end
 
     subgraph build["docker build · disposable stage"]
-        REG["regenerate from the<br/>committed dataset<br/><b>22 approved values<br/>must match</b>"]
+        REG["regenerate from the<br/>committed data<br/><b>20 approved values<br/>must match, per model</b>"]
     end
 
     subgraph on["API image · online"]
@@ -450,7 +458,7 @@ one began.
 | 7.15 | Vector retrieval (pgvector) — conditional, not triggered: it cannot be assessed without real hotel documents | not started — closed by the R2.3 decision (local Ollama only, no real documents) |
 | R0, R1 | Sharded CI, hashed Python locks, a Docker Hub mirror for the Docker jobs, Dependabot configuration (active on `main` since the merge of 2026-11-28); `HttpOnly` cookie sessions with refresh rotation and CSRF, an audited platform-administrator command, request-size limits, 429 declared on every limited route, IANA time zones | **done** (the rest waits on decisions) |
 | R2.4 | The 14- and 28-day models of Stage 7.14 served beside the 7-day model, one approved model per horizon, chosen on the Analytics screen; on-the-books held equal to the offline rule; accuracy per horizon ([docs/ml-serving.md §11](docs/ml-serving.md#11-three-horizons--r24)) | **done** |
-| R2.2, R2.2b | Frozen hold-out evaluation of the served model on the validation and test partitions it was never fitted on, and same-hotel controls for the cross-hotel experiment — both on the published hotel-booking dataset of the same two Portuguese hotels (2015–2017) it was trained on, not on the synthetic demo data; no generalisation to other hotels or production accuracy claimed — [docs/ml-frozen-holdout-evaluation.md](docs/ml-frozen-holdout-evaluation.md), [docs/ml-hotel-transfer-diagnostic.md](docs/ml-hotel-transfer-diagnostic.md) | **done** |
+| R2.2, R2.2b | Frozen hold-out evaluation of the 7-day model then served on the validation and test partitions it was never fitted on, and same-hotel controls for the cross-hotel experiment — both on the published hotel-booking dataset of the same two Portuguese hotels (2015–2017) it was trained on, not on the synthetic demo data; no generalisation to other hotels or production accuracy claimed — [docs/ml-frozen-holdout-evaluation.md](docs/ml-frozen-holdout-evaluation.md), [docs/ml-hotel-transfer-diagnostic.md](docs/ml-hotel-transfer-diagnostic.md) | **done** |
 | R2.7–R2.10 | Copilot evaluation: a local Ollama provider, live-evaluation scoring, and the layered retrieval evaluation (Decision F, C.1–C.7) with its pinned baseline | **done** |
 | R3.3, R4.2, R6.2 | `If-Match` on the global catalogues; an opt-in retention scheduler and audit archival; README counts computed by a test | **done** |
 | UI-1–UI-10 | The UI redesign: design tokens, self-hosted Inter and Source Serif 4, shared form, data-table and status-rail styles, cards below 1024px, sticky side panels — [docs/ui-redesign.md](docs/ui-redesign.md) | **done** |
@@ -469,6 +477,7 @@ one began.
 | R6.1 | The six stage-snapshot documents consolidated into maintained documents ([docs/architecture.md](docs/architecture.md), [database/README.md](database/README.md), [docs/roadmap-v2.0-execution.md](docs/roadmap-v2.0-execution.md) §5); their old paths are redirects | **done** |
 | R5 | Product reach: **decided** by the project owner, 2026-11-25 — Academic / Professional Portfolio. A scope decision, not a build: none of R5's features is built, and the pilot- and production-only items are deferred ([decision record](docs/roadmap-v2.0-execution.md#313-product-reach-r5)) | decided |
 | MR | Market readiness: the front desk, New booking (a priced choice of free rooms, guest search or creation), **Book** from an availability answer, the rate calendar (`0024_market_readiness`) with occupancy-based suggestions and a Rates screen, guest and booking search, check-in and no-show held to the arrival day, password reset by emailed link (console or SMTP), OpenRouter as a third copilot provider, and screen text written for hotel staff rather than about the server; R1.2, R2.3 and R5 reopened — [docs/market-readiness.md](docs/market-readiness.md) | **done** |
+| SF | Scale-free demand models: the three served models replaced by `_v2` successors that read each hotel's history relative to its own level, so a small hotel is forecast on its own scale (a flat history of five room nights a night: 5.04, where v1 said 165.83); less accurate than v1 on the two large hotels, level with repeating last week at 7 days, small-hotel accuracy not established; a thinning diagnostic as synthetic evidence — [docs/ml-scale-free-models.md](docs/ml-scale-free-models.md) | **done** |
 
 Nothing remains open; the count is in
 [docs/project-completion-audit.md](docs/project-completion-audit.md) §5 and
@@ -659,7 +668,7 @@ branch**.
 | `Frontend quality gates` | `npm ci`, the Vitest suite, both TypeScript projects, the production build |
 | `Docker runtime verification` | builds both images, **runs the real Compose stack**, and **backs it up and restores it** |
 | `Image reproducibility` | builds each image **twice with `--no-cache`** and requires every shipped file to be byte-identical; then catalogues both builds of each image with Syft 1.57.1 (checksum-verified) into a **CycloneDX 1.6 SBOM**, validates it against the schema, requires every locked backend package at its exact version and the pinned nginx, requires the two builds' SBOMs to list the same components, rejects any host path or credential in them, and keeps one SBOM per image as the `sbom-<run>-<attempt>` artifact ([`scripts/sbom_check.py`](scripts/sbom_check.py)) |
-| `Mutation checks` | re-applies the 1227 deliberate breaks the V2 stage reports recorded, in a throwaway copy, and requires each to fail its named tests (`python -m tests.mutation`; see [tests/README.md](tests/README.md#mutation-checks)) |
+| `Mutation checks` | re-applies the 1255 deliberate breaks the V2 stage reports recorded, in a throwaway copy, and requires each to fail its named tests (`python -m tests.mutation`; see [tests/README.md](tests/README.md#mutation-checks)) |
 | `Responsive audit` | builds and starts the Compose stack, seeds it with the synthetic demo data, and runs UI-10's **51 checks** (17 routes at 375, 768 and 1440px: no sideways scroll, no escaping element, exactly one `h1`) in the pinned Playwright image's Chromium; any failing check fails the run and is named. Five **table checks** fail it too: the Analytics breakdown tables at 375, 768, 1024, 1280 and 1440px must fit their cards from 768px, and on a phone may scroll only in a focusable region that the keyboard scrolls to the last column ([`frontend/e2e/`](frontend/e2e/)) |
 
 | Workflow | Job | What it runs |
@@ -772,9 +781,13 @@ no threshold, no verdict, no alert, no PSI, no KS, no Jensen-Shannon; nothing re
 returning a number endorses none of it. The model card carries those answers as data rather than as
 prose: [docs/ml-model-card.md](docs/ml-model-card.md) §15.
 
-The measured limitation to know before reading any number: the model **cannot distinguish hotels at
-or below roughly forty room nights a night** — each of them receives ≈165.83 — measured in Stage 6.6
-and unchanged since.
+Until Stage SF the served model **could not distinguish hotels at or below roughly forty room
+nights a night**: each of them received ≈165.83, as Stage 6.6 measured. Since Stage SF the served
+models forecast on each hotel's own scale, and the limitations to know before reading a number are
+different. On the two large hotels they were fitted on they are less accurate than the models they
+replaced; at 7 days they are no better than repeating last week; they forecast somewhat high; and
+their accuracy for a real small hotel is not established
+([scale-free models](docs/ml-scale-free-models.md) §8).
 
 Every ML document — training data, evaluation, validation, serving, runtime, persistence, accuracy,
 drift observation and the read APIs — is listed in the [documentation index](docs/README.md);
@@ -819,11 +832,18 @@ one module.
   the strongest anomalies and a moving trend, in fixed templates that never advise; no language
   model is involved ([attention list](docs/attention-list.md)).
 - **Multi-horizon models (7.14, R2.4).** `demand_h7_v1`, `demand_h14_v1` and `demand_h28_v1`,
-  each measured beside a same-weekday baseline under a frozen protocol. Since R2.4,
-  `demand_h14_v1` and `demand_h28_v1` answer 14- and 28-day requests while `demand_baseline_v1`
-  keeps the 7-day horizon ([multi-horizon](docs/ml-multi-horizon.md),
+  each measured beside a same-weekday baseline under a frozen protocol. From R2.4 until Stage
+  SF, `demand_h14_v1` and `demand_h28_v1` answered 14- and 28-day requests while
+  `demand_baseline_v1` kept the 7-day horizon ([multi-horizon](docs/ml-multi-horizon.md),
   [serving §11](docs/ml-serving.md#11-three-horizons--r24)).
-- **Frozen hold-out evaluation (R2.2, R2.2b).** The served model, unrefitted, scored on the
+- **Scale-free models (SF).** `demand_baseline_v2`, `demand_h14_v2` and `demand_h28_v2` replaced
+  the three served models. They read the same inputs, each divided by the row's own level, and
+  forecast relative to one of them, so a forecast scales with the hotel. They were chosen after
+  measuring, not pre-registered; they are less accurate than v1 on the two large hotels; and their
+  only small-hotel evidence comes from thinned copies of the same two hotels
+  ([scale-free models](docs/ml-scale-free-models.md),
+  [serving §12](docs/ml-serving.md#12-scale-free-models--stage-sf)).
+- **Frozen hold-out evaluation (R2.2, R2.2b).** The 7-day model then served, unrefitted, scored on the
   validation and test months it was never fitted on under a protocol committed first, plus a
   cross-hotel experiment with same-hotel controls. Same source, same two hotels: no
   generalisation is claimed ([hold-out](docs/ml-frozen-holdout-evaluation.md),
@@ -936,7 +956,10 @@ The two items the R0.1 audit found here are both resolved.
 The V1 intelligence layer remains a transparent statistical baseline. The trained demand model
 sits beside it — served, but **not scientifically validated**, and shown on the Analytics page
 with its limitations — as described under
-[What the intelligence layer is, and is not](#what-the-intelligence-layer-is-and-is-not).
+[What the intelligence layer is, and is not](#what-the-intelligence-layer-is-and-is-not). Since
+Stage SF it forecasts on each hotel's own scale. That cost accuracy on the two large hotels it was
+fitted on, and its accuracy for a real small hotel is not established
+([docs/ml-scale-free-models.md](docs/ml-scale-free-models.md) §8).
 
 ## Author and licence
 

@@ -1,0 +1,1086 @@
+{
+  "claims": {
+    "business_value_established": false,
+    "cross_hotel_generalisation_established": false,
+    "production_accuracy_established": false,
+    "production_ready": false,
+    "serving_enabled": false,
+    "small_hotel_accuracy_established": false,
+    "uncertainty_quantified": false
+  },
+  "generation": {
+    "content_sha256": "16da4383e05eb0bddeaafaa427a39141e5085e56637fedf19eb638e1bff1c2a9",
+    "created_at": "2026-12-18T10:33:30.334939+00:00",
+    "created_by": "ml/pipelines/evaluate_scale_diagnostic.py",
+    "environment": {
+      "numpy": "2.5.5",
+      "platform": "Windows",
+      "python": "3.14.6",
+      "scikit_learn": "1.9.1",
+      "scipy": "1.18.1"
+    },
+    "note": "Wall-clock and toolchain metadata, outside the content checksum."
+  },
+  "integrity": [
+    {
+      "columns_compared": [
+        "hotel_public_id",
+        "horizon_days",
+        "prediction_cutoff",
+        "partition",
+        "target_room_nights",
+        "day_of_week",
+        "day_of_month",
+        "month",
+        "week_of_year",
+        "day_of_year",
+        "is_weekend",
+        "demand_lag_1",
+        "demand_lag_7",
+        "demand_lag_14",
+        "demand_lag_28",
+        "demand_rolling_mean_7",
+        "demand_rolling_mean_14",
+        "demand_rolling_mean_28",
+        "on_books_room_nights_at_cutoff",
+        "rooms_existing_at_cutoff"
+      ],
+      "committed_rows": 1462,
+      "dataset_sha256": "904b819f84f252350ad3387db60fa8fb18f56771447b2c369f3741f65f57095d",
+      "mismatches": 0,
+      "model_version": "demand_baseline_v2",
+      "rebuilt_rows": 1462
+    },
+    {
+      "columns_compared": [
+        "hotel_public_id",
+        "horizon_days",
+        "prediction_cutoff",
+        "partition",
+        "target_room_nights",
+        "day_of_week",
+        "day_of_month",
+        "month",
+        "week_of_year",
+        "day_of_year",
+        "is_weekend",
+        "demand_lag_14",
+        "demand_lag_28",
+        "demand_rolling_mean_7",
+        "demand_rolling_mean_14",
+        "demand_rolling_mean_28",
+        "on_books_room_nights_at_cutoff",
+        "rooms_existing_at_cutoff"
+      ],
+      "committed_rows": 1462,
+      "dataset_sha256": "56f9dfcce9d0ed685d7d24174f22a76efa180d71da8d3eb4604deea352e80fef",
+      "mismatches": 0,
+      "model_version": "demand_h14_v2",
+      "rebuilt_rows": 1462
+    },
+    {
+      "columns_compared": [
+        "hotel_public_id",
+        "horizon_days",
+        "prediction_cutoff",
+        "partition",
+        "target_room_nights",
+        "day_of_week",
+        "day_of_month",
+        "month",
+        "week_of_year",
+        "day_of_year",
+        "is_weekend",
+        "demand_lag_28",
+        "demand_rolling_mean_7",
+        "demand_rolling_mean_14",
+        "demand_rolling_mean_28",
+        "on_books_room_nights_at_cutoff",
+        "rooms_existing_at_cutoff"
+      ],
+      "committed_rows": 1462,
+      "dataset_sha256": "61c51f4fe068bc3d52292cff659a1d32b88ab7794317b010f745364a1a139e11",
+      "mismatches": 0,
+      "model_version": "demand_h28_v2",
+      "rebuilt_rows": 1462
+    }
+  ],
+  "limitations": [
+    "Synthetic: a thinned hotel is the same two hotels at lower volume, not a small hotel. Capacity, sell-outs and guest mix of real small hotels are absent.",
+    "Small counts are noisy, and the noise is the thinning's: every method pays it.",
+    "The models were fitted on the full-volume training partition; nothing was refitted on thinned data.",
+    "The raw source is not committed, so the record is reproduced locally, not in CI."
+  ],
+  "models": [
+    {
+      "baseline_method": "seasonal_naive_7",
+      "dataset": "demand_daily_v1",
+      "horizon_days": 7,
+      "v1": {
+        "canonical_model_digest": "436bf6b3cc5f1a2cc1a2e7fa5e971cedcd0405aa5b7f07a84967b293118a8f70",
+        "model_version": "demand_baseline_v1"
+      },
+      "v2": {
+        "canonical_model_digest": "d4ac66ef47f3a199290d2c8c36c3fba0139706cde465e0d62b01425441812305",
+        "model_version": "demand_baseline_v2"
+      }
+    },
+    {
+      "baseline_method": "seasonal_naive_14",
+      "dataset": "demand_daily_h14_v1",
+      "horizon_days": 14,
+      "v1": {
+        "canonical_model_digest": "37296b0aa1c1a79bf3bb275c8e6f6103240d4588775510a9bdf0300c9cb115cc",
+        "model_version": "demand_h14_v1"
+      },
+      "v2": {
+        "canonical_model_digest": "24d159b917f2b5373b7ac312a0719614e5021f206d58931ff16b6e7c5b363391",
+        "model_version": "demand_h14_v2"
+      }
+    },
+    {
+      "baseline_method": "seasonal_naive_28",
+      "dataset": "demand_daily_h28_v1",
+      "horizon_days": 28,
+      "v1": {
+        "canonical_model_digest": "2c716f3386207a8cfc4edc881bf3d6c244a3b6e8fb8bc32b4924963f3b1c2782",
+        "model_version": "demand_h28_v1"
+      },
+      "v2": {
+        "canonical_model_digest": "8b3c21d0afc99b2df1cd026107cefefb746f82e1bd9b43e07b11b056d7cb127e",
+        "model_version": "demand_h28_v2"
+      }
+    }
+  ],
+  "question": "What does each served model forecast for a hotel selling a few room nights a night, when the hotel is one of the two public hotels with most of its bookings removed?",
+  "results": [
+    {
+      "bookings_kept": 59511,
+      "horizon_days": 7,
+      "keep_probability": 0.5,
+      "mae": {
+        "baseline": 13.3525,
+        "v1": 42.4099,
+        "v2": 13.3961
+      },
+      "mean_actual_room_nights": 84.2678,
+      "mean_error": {
+        "baseline": -0.2576,
+        "v1": 40.9112,
+        "v2": 4.7786
+      },
+      "paired_observations": 590,
+      "seed": 1
+    },
+    {
+      "bookings_kept": 59511,
+      "horizon_days": 14,
+      "keep_probability": 0.5,
+      "mae": {
+        "baseline": 14.5169,
+        "v1": 24.4791,
+        "v2": 7.6764
+      },
+      "mean_actual_room_nights": 84.2678,
+      "mean_error": {
+        "baseline": -0.5508,
+        "v1": 23.9977,
+        "v2": 4.4562
+      },
+      "paired_observations": 590,
+      "seed": 1
+    },
+    {
+      "bookings_kept": 59511,
+      "horizon_days": 28,
+      "keep_probability": 0.5,
+      "mae": {
+        "baseline": 16.1949,
+        "v1": 36.1303,
+        "v2": 9.3529
+      },
+      "mean_actual_room_nights": 84.2678,
+      "mean_error": {
+        "baseline": -0.9034,
+        "v1": 35.6085,
+        "v2": 5.3524
+      },
+      "paired_observations": 590,
+      "seed": 1
+    },
+    {
+      "bookings_kept": 59345,
+      "horizon_days": 7,
+      "keep_probability": 0.5,
+      "mae": {
+        "baseline": 14.022,
+        "v1": 41.4791,
+        "v2": 12.859
+      },
+      "mean_actual_room_nights": 84.1271,
+      "mean_error": {
+        "baseline": -0.161,
+        "v1": 39.646,
+        "v2": 4.3551
+      },
+      "paired_observations": 590,
+      "seed": 2
+    },
+    {
+      "bookings_kept": 59345,
+      "horizon_days": 14,
+      "keep_probability": 0.5,
+      "mae": {
+        "baseline": 15.1322,
+        "v1": 23.5631,
+        "v2": 7.4255
+      },
+      "mean_actual_room_nights": 84.1271,
+      "mean_error": {
+        "baseline": -0.2339,
+        "v1": 23.131,
+        "v2": 4.4693
+      },
+      "paired_observations": 590,
+      "seed": 2
+    },
+    {
+      "bookings_kept": 59345,
+      "horizon_days": 28,
+      "keep_probability": 0.5,
+      "mae": {
+        "baseline": 17.3085,
+        "v1": 37.1973,
+        "v2": 8.9955
+      },
+      "mean_actual_room_nights": 84.1271,
+      "mean_error": {
+        "baseline": -0.7593,
+        "v1": 36.3703,
+        "v2": 5.3027
+      },
+      "paired_observations": 590,
+      "seed": 2
+    },
+    {
+      "bookings_kept": 59158,
+      "horizon_days": 7,
+      "keep_probability": 0.5,
+      "mae": {
+        "baseline": 13.3983,
+        "v1": 42.5356,
+        "v2": 13.6723
+      },
+      "mean_actual_room_nights": 85.1847,
+      "mean_error": {
+        "baseline": -0.222,
+        "v1": 40.6085,
+        "v2": 5.1269
+      },
+      "paired_observations": 590,
+      "seed": 3
+    },
+    {
+      "bookings_kept": 59158,
+      "horizon_days": 14,
+      "keep_probability": 0.5,
+      "mae": {
+        "baseline": 14.7559,
+        "v1": 24.5582,
+        "v2": 7.5029
+      },
+      "mean_actual_room_nights": 85.1847,
+      "mean_error": {
+        "baseline": -0.2678,
+        "v1": 23.9869,
+        "v2": 4.595
+      },
+      "paired_observations": 590,
+      "seed": 3
+    },
+    {
+      "bookings_kept": 59158,
+      "horizon_days": 28,
+      "keep_probability": 0.5,
+      "mae": {
+        "baseline": 16.2034,
+        "v1": 36.3501,
+        "v2": 9.3596
+      },
+      "mean_actual_room_nights": 85.1847,
+      "mean_error": {
+        "baseline": -0.7186,
+        "v1": 35.8321,
+        "v2": 5.7492
+      },
+      "paired_observations": 590,
+      "seed": 3
+    },
+    {
+      "bookings_kept": 29608,
+      "horizon_days": 7,
+      "keep_probability": 0.25,
+      "mae": {
+        "baseline": 7.8492,
+        "v1": 100.0743,
+        "v2": 8.331
+      },
+      "mean_actual_room_nights": 42.4627,
+      "mean_error": {
+        "baseline": -0.1746,
+        "v1": 100.0743,
+        "v2": 2.1611
+      },
+      "paired_observations": 590,
+      "seed": 1
+    },
+    {
+      "bookings_kept": 29608,
+      "horizon_days": 14,
+      "keep_probability": 0.25,
+      "mae": {
+        "baseline": 9.2932,
+        "v1": 25.9806,
+        "v2": 4.5169
+      },
+      "mean_actual_room_nights": 42.4627,
+      "mean_error": {
+        "baseline": -0.4051,
+        "v1": 25.9806,
+        "v2": 2.4685
+      },
+      "paired_observations": 590,
+      "seed": 1
+    },
+    {
+      "bookings_kept": 29608,
+      "horizon_days": 28,
+      "keep_probability": 0.25,
+      "mae": {
+        "baseline": 9.5763,
+        "v1": 41.6175,
+        "v2": 4.9577
+      },
+      "mean_actual_room_nights": 42.4627,
+      "mean_error": {
+        "baseline": -0.4542,
+        "v1": 41.6175,
+        "v2": 2.7548
+      },
+      "paired_observations": 590,
+      "seed": 1
+    },
+    {
+      "bookings_kept": 29498,
+      "horizon_days": 7,
+      "keep_probability": 0.25,
+      "mae": {
+        "baseline": 8.6475,
+        "v1": 99.8751,
+        "v2": 8.806
+      },
+      "mean_actual_room_nights": 42.9085,
+      "mean_error": {
+        "baseline": -0.1492,
+        "v1": 99.8751,
+        "v2": 2.9419
+      },
+      "paired_observations": 590,
+      "seed": 2
+    },
+    {
+      "bookings_kept": 29498,
+      "horizon_days": 14,
+      "keep_probability": 0.25,
+      "mae": {
+        "baseline": 9.4627,
+        "v1": 25.8445,
+        "v2": 4.7127
+      },
+      "mean_actual_room_nights": 42.9085,
+      "mean_error": {
+        "baseline": -0.3678,
+        "v1": 25.8445,
+        "v2": 2.9021
+      },
+      "paired_observations": 590,
+      "seed": 2
+    },
+    {
+      "bookings_kept": 29498,
+      "horizon_days": 28,
+      "keep_probability": 0.25,
+      "mae": {
+        "baseline": 10.2627,
+        "v1": 41.8725,
+        "v2": 5.6646
+      },
+      "mean_actual_room_nights": 42.9085,
+      "mean_error": {
+        "baseline": -0.6932,
+        "v1": 41.8725,
+        "v2": 3.0193
+      },
+      "paired_observations": 590,
+      "seed": 2
+    },
+    {
+      "bookings_kept": 29686,
+      "horizon_days": 7,
+      "keep_probability": 0.25,
+      "mae": {
+        "baseline": 8.0983,
+        "v1": 99.9855,
+        "v2": 8.2148
+      },
+      "mean_actual_room_nights": 42.7508,
+      "mean_error": {
+        "baseline": -0.139,
+        "v1": 99.9855,
+        "v2": 2.6841
+      },
+      "paired_observations": 590,
+      "seed": 3
+    },
+    {
+      "bookings_kept": 29686,
+      "horizon_days": 14,
+      "keep_probability": 0.25,
+      "mae": {
+        "baseline": 9.0814,
+        "v1": 25.2463,
+        "v2": 4.7119
+      },
+      "mean_actual_room_nights": 42.7508,
+      "mean_error": {
+        "baseline": -0.2136,
+        "v1": 25.2411,
+        "v2": 2.5769
+      },
+      "paired_observations": 590,
+      "seed": 3
+    },
+    {
+      "bookings_kept": 29686,
+      "horizon_days": 28,
+      "keep_probability": 0.25,
+      "mae": {
+        "baseline": 9.822,
+        "v1": 40.7443,
+        "v2": 5.7218
+      },
+      "mean_actual_room_nights": 42.7508,
+      "mean_error": {
+        "baseline": -0.5949,
+        "v1": 40.7443,
+        "v2": 2.7552
+      },
+      "paired_observations": 590,
+      "seed": 3
+    },
+    {
+      "bookings_kept": 11850,
+      "horizon_days": 7,
+      "keep_probability": 0.1,
+      "mae": {
+        "baseline": 4.9237,
+        "v1": 129.8932,
+        "v2": 4.6177
+      },
+      "mean_actual_room_nights": 17.5424,
+      "mean_error": {
+        "baseline": -0.0186,
+        "v1": 129.8932,
+        "v2": 0.8703
+      },
+      "paired_observations": 590,
+      "seed": 1
+    },
+    {
+      "bookings_kept": 11850,
+      "horizon_days": 14,
+      "keep_probability": 0.1,
+      "mae": {
+        "baseline": 5.3068,
+        "v1": 31.866,
+        "v2": 2.4544
+      },
+      "mean_actual_room_nights": 17.5424,
+      "mean_error": {
+        "baseline": -0.0525,
+        "v1": 31.866,
+        "v2": 1.2832
+      },
+      "paired_observations": 590,
+      "seed": 1
+    },
+    {
+      "bookings_kept": 11850,
+      "horizon_days": 28,
+      "keep_probability": 0.1,
+      "mae": {
+        "baseline": 4.9915,
+        "v1": 43.4741,
+        "v2": 2.9827
+      },
+      "mean_actual_room_nights": 17.5424,
+      "mean_error": {
+        "baseline": -0.239,
+        "v1": 43.4741,
+        "v2": 1.2095
+      },
+      "paired_observations": 590,
+      "seed": 1
+    },
+    {
+      "bookings_kept": 11864,
+      "horizon_days": 7,
+      "keep_probability": 0.1,
+      "mae": {
+        "baseline": 5.0119,
+        "v1": 130.8729,
+        "v2": 4.6443
+      },
+      "mean_actual_room_nights": 16.5627,
+      "mean_error": {
+        "baseline": -0.1271,
+        "v1": 130.8729,
+        "v2": 1.0487
+      },
+      "paired_observations": 590,
+      "seed": 2
+    },
+    {
+      "bookings_kept": 11864,
+      "horizon_days": 14,
+      "keep_probability": 0.1,
+      "mae": {
+        "baseline": 5.4271,
+        "v1": 32.2622,
+        "v2": 2.4499
+      },
+      "mean_actual_room_nights": 16.5627,
+      "mean_error": {
+        "baseline": -0.1085,
+        "v1": 32.2622,
+        "v2": 1.3744
+      },
+      "paired_observations": 590,
+      "seed": 2
+    },
+    {
+      "bookings_kept": 11864,
+      "horizon_days": 28,
+      "keep_probability": 0.1,
+      "mae": {
+        "baseline": 5.5864,
+        "v1": 43.7685,
+        "v2": 3.1003
+      },
+      "mean_actual_room_nights": 16.5627,
+      "mean_error": {
+        "baseline": -0.0542,
+        "v1": 43.7685,
+        "v2": 1.7135
+      },
+      "paired_observations": 590,
+      "seed": 2
+    },
+    {
+      "bookings_kept": 11778,
+      "horizon_days": 7,
+      "keep_probability": 0.1,
+      "mae": {
+        "baseline": 4.5898,
+        "v1": 130.4577,
+        "v2": 4.3557
+      },
+      "mean_actual_room_nights": 16.978,
+      "mean_error": {
+        "baseline": -0.0949,
+        "v1": 130.4577,
+        "v2": 1.1198
+      },
+      "paired_observations": 590,
+      "seed": 3
+    },
+    {
+      "bookings_kept": 11778,
+      "horizon_days": 14,
+      "keep_probability": 0.1,
+      "mae": {
+        "baseline": 4.8729,
+        "v1": 31.9447,
+        "v2": 2.3962
+      },
+      "mean_actual_room_nights": 16.978,
+      "mean_error": {
+        "baseline": -0.1407,
+        "v1": 31.9447,
+        "v2": 1.5388
+      },
+      "paired_observations": 590,
+      "seed": 3
+    },
+    {
+      "bookings_kept": 11778,
+      "horizon_days": 28,
+      "keep_probability": 0.1,
+      "mae": {
+        "baseline": 5.2915,
+        "v1": 43.713,
+        "v2": 2.8946
+      },
+      "mean_actual_room_nights": 16.978,
+      "mean_error": {
+        "baseline": -0.2881,
+        "v1": 43.713,
+        "v2": 1.614
+      },
+      "paired_observations": 590,
+      "seed": 3
+    },
+    {
+      "bookings_kept": 5911,
+      "horizon_days": 7,
+      "keep_probability": 0.05,
+      "mae": {
+        "baseline": 3.3051,
+        "v1": 138.8797,
+        "v2": 2.9391
+      },
+      "mean_actual_room_nights": 8.5559,
+      "mean_error": {
+        "baseline": -0.0271,
+        "v1": 138.8797,
+        "v2": 0.4303
+      },
+      "paired_observations": 590,
+      "seed": 1
+    },
+    {
+      "bookings_kept": 5911,
+      "horizon_days": 14,
+      "keep_probability": 0.05,
+      "mae": {
+        "baseline": 3.2051,
+        "v1": 39.3923,
+        "v2": 1.4324
+      },
+      "mean_actual_room_nights": 8.5559,
+      "mean_error": {
+        "baseline": -0.0593,
+        "v1": 39.3923,
+        "v2": 0.6874
+      },
+      "paired_observations": 590,
+      "seed": 1
+    },
+    {
+      "bookings_kept": 5911,
+      "horizon_days": 28,
+      "keep_probability": 0.05,
+      "mae": {
+        "baseline": 3.5932,
+        "v1": 48.951,
+        "v2": 1.7366
+      },
+      "mean_actual_room_nights": 8.5559,
+      "mean_error": {
+        "baseline": -0.061,
+        "v1": 48.951,
+        "v2": 0.7434
+      },
+      "paired_observations": 590,
+      "seed": 1
+    },
+    {
+      "bookings_kept": 5948,
+      "horizon_days": 7,
+      "keep_probability": 0.05,
+      "mae": {
+        "baseline": 3.3068,
+        "v1": 138.7119,
+        "v2": 3.1266
+      },
+      "mean_actual_room_nights": 8.7237,
+      "mean_error": {
+        "baseline": -0.1102,
+        "v1": 138.7119,
+        "v2": 0.1232
+      },
+      "paired_observations": 590,
+      "seed": 2
+    },
+    {
+      "bookings_kept": 5948,
+      "horizon_days": 14,
+      "keep_probability": 0.05,
+      "mae": {
+        "baseline": 3.4576,
+        "v1": 39.2245,
+        "v2": 1.3178
+      },
+      "mean_actual_room_nights": 8.7237,
+      "mean_error": {
+        "baseline": -0.0881,
+        "v1": 39.2245,
+        "v2": 0.5469
+      },
+      "paired_observations": 590,
+      "seed": 2
+    },
+    {
+      "bookings_kept": 5948,
+      "horizon_days": 28,
+      "keep_probability": 0.05,
+      "mae": {
+        "baseline": 3.4492,
+        "v1": 48.7452,
+        "v2": 1.8742
+      },
+      "mean_actual_room_nights": 8.7237,
+      "mean_error": {
+        "baseline": -0.1305,
+        "v1": 48.7452,
+        "v2": 0.913
+      },
+      "paired_observations": 590,
+      "seed": 2
+    },
+    {
+      "bookings_kept": 5790,
+      "horizon_days": 7,
+      "keep_probability": 0.05,
+      "mae": {
+        "baseline": 3.2119,
+        "v1": 139.0712,
+        "v2": 3.1287
+      },
+      "mean_actual_room_nights": 8.3644,
+      "mean_error": {
+        "baseline": -0.0492,
+        "v1": 139.0712,
+        "v2": 0.2381
+      },
+      "paired_observations": 590,
+      "seed": 3
+    },
+    {
+      "bookings_kept": 5790,
+      "horizon_days": 14,
+      "keep_probability": 0.05,
+      "mae": {
+        "baseline": 3.3525,
+        "v1": 39.5838,
+        "v2": 1.3581
+      },
+      "mean_actual_room_nights": 8.3644,
+      "mean_error": {
+        "baseline": -0.0678,
+        "v1": 39.5838,
+        "v2": 0.4814
+      },
+      "paired_observations": 590,
+      "seed": 3
+    },
+    {
+      "bookings_kept": 5790,
+      "horizon_days": 28,
+      "keep_probability": 0.05,
+      "mae": {
+        "baseline": 3.5627,
+        "v1": 49.1136,
+        "v2": 1.7856
+      },
+      "mean_actual_room_nights": 8.3644,
+      "mean_error": {
+        "baseline": -0.0983,
+        "v1": 49.1136,
+        "v2": 0.6289
+      },
+      "paired_observations": 590,
+      "seed": 3
+    }
+  ],
+  "schema_version": "scale_diagnostic_v1",
+  "scoring": {
+    "mean_error": "mean of (forecast - actual); positive = forecasts too high",
+    "partitions": [
+      "validation",
+      "test"
+    ],
+    "rule": "v2 (the served Stage SF model), v1 (the model it replaced, refitted and verified by digest) and the seasonal-naive baseline, all fitted once on the full training partition, scored on the thinned validation and test rows where all three produced a forecast"
+  },
+  "source": {
+    "bookings_parsed": 118675,
+    "name": "hotel_booking_demand",
+    "observation_windows": {
+      "city_hotel": [
+        "2015-08-26",
+        "2017-08-31"
+      ],
+      "resort_hotel": [
+        "2015-09-07",
+        "2017-08-31"
+      ]
+    },
+    "sha256": "7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06"
+  },
+  "stage": "SF",
+  "summary": [
+    {
+      "horizon_days": 7,
+      "keep_probability": 0.5,
+      "mae": {
+        "baseline": 13.5909,
+        "v1": 42.1415,
+        "v2": 13.3091
+      },
+      "mean_actual_room_nights": 84.5265,
+      "mean_error": {
+        "baseline": -0.2135,
+        "v1": 40.3886,
+        "v2": 4.7535
+      },
+      "seeds": 3
+    },
+    {
+      "horizon_days": 14,
+      "keep_probability": 0.5,
+      "mae": {
+        "baseline": 14.8017,
+        "v1": 24.2001,
+        "v2": 7.5349
+      },
+      "mean_actual_room_nights": 84.5265,
+      "mean_error": {
+        "baseline": -0.3508,
+        "v1": 23.7052,
+        "v2": 4.5068
+      },
+      "seeds": 3
+    },
+    {
+      "horizon_days": 28,
+      "keep_probability": 0.5,
+      "mae": {
+        "baseline": 16.5689,
+        "v1": 36.5592,
+        "v2": 9.236
+      },
+      "mean_actual_room_nights": 84.5265,
+      "mean_error": {
+        "baseline": -0.7938,
+        "v1": 35.937,
+        "v2": 5.4681
+      },
+      "seeds": 3
+    },
+    {
+      "horizon_days": 7,
+      "keep_probability": 0.25,
+      "mae": {
+        "baseline": 8.1983,
+        "v1": 99.9783,
+        "v2": 8.4506
+      },
+      "mean_actual_room_nights": 42.7073,
+      "mean_error": {
+        "baseline": -0.1543,
+        "v1": 99.9783,
+        "v2": 2.5957
+      },
+      "seeds": 3
+    },
+    {
+      "horizon_days": 14,
+      "keep_probability": 0.25,
+      "mae": {
+        "baseline": 9.2791,
+        "v1": 25.6905,
+        "v2": 4.6472
+      },
+      "mean_actual_room_nights": 42.7073,
+      "mean_error": {
+        "baseline": -0.3288,
+        "v1": 25.6887,
+        "v2": 2.6492
+      },
+      "seeds": 3
+    },
+    {
+      "horizon_days": 28,
+      "keep_probability": 0.25,
+      "mae": {
+        "baseline": 9.887,
+        "v1": 41.4114,
+        "v2": 5.448
+      },
+      "mean_actual_room_nights": 42.7073,
+      "mean_error": {
+        "baseline": -0.5808,
+        "v1": 41.4114,
+        "v2": 2.8431
+      },
+      "seeds": 3
+    },
+    {
+      "horizon_days": 7,
+      "keep_probability": 0.1,
+      "mae": {
+        "baseline": 4.8418,
+        "v1": 130.4079,
+        "v2": 4.5392
+      },
+      "mean_actual_room_nights": 17.0277,
+      "mean_error": {
+        "baseline": -0.0802,
+        "v1": 130.4079,
+        "v2": 1.0129
+      },
+      "seeds": 3
+    },
+    {
+      "horizon_days": 14,
+      "keep_probability": 0.1,
+      "mae": {
+        "baseline": 5.2023,
+        "v1": 32.0243,
+        "v2": 2.4335
+      },
+      "mean_actual_room_nights": 17.0277,
+      "mean_error": {
+        "baseline": -0.1006,
+        "v1": 32.0243,
+        "v2": 1.3988
+      },
+      "seeds": 3
+    },
+    {
+      "horizon_days": 28,
+      "keep_probability": 0.1,
+      "mae": {
+        "baseline": 5.2898,
+        "v1": 43.6519,
+        "v2": 2.9925
+      },
+      "mean_actual_room_nights": 17.0277,
+      "mean_error": {
+        "baseline": -0.1938,
+        "v1": 43.6519,
+        "v2": 1.5123
+      },
+      "seeds": 3
+    },
+    {
+      "horizon_days": 7,
+      "keep_probability": 0.05,
+      "mae": {
+        "baseline": 3.2746,
+        "v1": 138.8876,
+        "v2": 3.0648
+      },
+      "mean_actual_room_nights": 8.548,
+      "mean_error": {
+        "baseline": -0.0622,
+        "v1": 138.8876,
+        "v2": 0.2639
+      },
+      "seeds": 3
+    },
+    {
+      "horizon_days": 14,
+      "keep_probability": 0.05,
+      "mae": {
+        "baseline": 3.3384,
+        "v1": 39.4002,
+        "v2": 1.3694
+      },
+      "mean_actual_room_nights": 8.548,
+      "mean_error": {
+        "baseline": -0.0717,
+        "v1": 39.4002,
+        "v2": 0.5719
+      },
+      "seeds": 3
+    },
+    {
+      "horizon_days": 28,
+      "keep_probability": 0.05,
+      "mae": {
+        "baseline": 3.535,
+        "v1": 48.9366,
+        "v2": 1.7988
+      },
+      "mean_actual_room_nights": 8.548,
+      "mean_error": {
+        "baseline": -0.0966,
+        "v1": 48.9366,
+        "v2": 0.7618
+      },
+      "seeds": 3
+    }
+  ],
+  "thinning": {
+    "keep_probabilities": [
+      0.5,
+      0.25,
+      0.1,
+      0.05
+    ],
+    "rule": "each parsed booking is kept with probability p, by one draw of random.Random(label) per booking in source order, where label is 'scale-diagnostic:{p}:{seed}'; the kept bookings are rebuilt into each served model's dataset over each hotel's original observation window",
+    "seeds": [
+      1,
+      2,
+      3
+    ]
+  },
+  "unthinned": [
+    {
+      "horizon_days": 7,
+      "mae": {
+        "baseline": 20.6424,
+        "v1": 19.5625,
+        "v2": 21.1979
+      },
+      "mean_actual_room_nights": 169.9898,
+      "mean_error": {
+        "baseline": -0.5034,
+        "v1": -10.7272,
+        "v2": 8.3853
+      },
+      "paired_observations": 590
+    },
+    {
+      "horizon_days": 14,
+      "mae": {
+        "baseline": 23.5763,
+        "v1": 8.3371,
+        "v2": 12.9134
+      },
+      "mean_actual_room_nights": 169.9898,
+      "mean_error": {
+        "baseline": -0.7932,
+        "v1": -1.5419,
+        "v2": 8.2159
+      },
+      "paired_observations": 590
+    },
+    {
+      "horizon_days": 28,
+      "mae": {
+        "baseline": 27.5119,
+        "v1": 10.0923,
+        "v2": 16.149
+      },
+      "mean_actual_room_nights": 169.9898,
+      "mean_error": {
+        "baseline": -1.261,
+        "v1": -2.7592,
+        "v2": 10.3439
+      },
+      "paired_observations": 590
+    }
+  ]
+}

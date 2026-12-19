@@ -72,12 +72,13 @@ NIGHTS = (LAST_NIGHT - FIRST_NIGHT).days + 1
 
 #: Two occupancy levels the model scores DIFFERENTLY, which is what lets a leak be detected.
 #:
-#: Not an arbitrary pair. This estimator bins its features from a training set whose daily
-#: demand runs to the hundreds, so everything from 1 to roughly 40 room nights a night falls in
-#: one bin and scores identically -- measured, and pinned in
-#: ``tests/backend/test_ml_serving.py::test_the_model_cannot_tell_small_hotels_apart``. A suite
-#: seeded at 5 against 40 would therefore compare two equal numbers and prove nothing, which is
-#: why the isolation test below asserts the two levels differ before it asserts anything else.
+#: The model served until Stage SF binned its features on a training set whose daily demand runs
+#: to the hundreds, so everything from 1 to roughly 40 room nights a night scored identically and
+#: a suite seeded at 5 against 40 would have compared two equal numbers. The scale-free model
+#: answers on each hotel's own scale
+#: (``tests/backend/test_ml_serving.py::test_the_model_answers_on_each_hotels_own_scale``), but
+#: the isolation test below still asserts the two levels differ before it asserts anything else:
+#: that is the precondition of the comparison, whichever model is served.
 QUIET_ROOMS = 5
 BUSY_ROOMS = 60
 
@@ -227,7 +228,7 @@ def test_a_member_gets_a_prediction_with_its_full_provenance(api: TestClient, qu
     assert body["features_used"] == list(APPROVED_MODEL.feature_columns)
     assert body["model"] == {
         "model_name": "demand_baseline",
-        "model_version": "demand_baseline_v1",
+        "model_version": "demand_baseline_v2",
         "feature_version": "v1",
         "dataset_version": "v1",
         "status": "offline_research_candidate",
@@ -246,23 +247,45 @@ def test_the_number_is_the_one_this_hotels_own_history_produces(
     assert body["predicted_room_nights"] == expected_prediction(QUIET_ROOMS)
 
 
-def test_a_small_hotel_is_told_the_estimate_exceeds_its_rooms_and_the_number_is_unchanged(
-    api: TestClient, quiet: Hotel, session: Session
+def test_an_estimate_above_the_rooms_in_service_is_flagged_and_the_number_is_unchanged(
+    engine: Engine, session: Session
 ) -> None:
-    """The documented small-hotel case (docs/ml-serving.md §9): the model answers on the scale of
-    the hotels it was fitted on. The response says so; the number, and the stored row, do not
-    move."""
-    body = api.get(url(quiet), params=params()).json()
+    """The capacity report (docs/ml-serving.md §9). A hotel that has taken three of its five rooms
+    out of service still has five rooms' worth of history, which is what the model reads, so the
+    estimate is above the two rooms it can now sell. The response says so; the number, and the
+    stored row, do not move -- the model is uncapped by contract, whichever model is served."""
+    hotel = seed_hotel(session, slug="ml-retiring", rooms=QUIET_ROOMS)
+    retired = session.execute(
+        sa.select(Room).where(Room.hotel_id == hotel.id).order_by(Room.room_number).limit(3)
+    ).scalars()
+    for room in retired:
+        room.is_active = False
+    session.commit()
+    client = member_client(engine, hotel, email="retiring@example.test")
 
-    assert body["available_room_nights"] == QUIET_ROOMS
+    body = client.get(url(hotel), params=params()).json()
+
+    assert body["available_room_nights"] == QUIET_ROOMS - 3
     assert body["predicted_room_nights"] == expected_prediction(QUIET_ROOMS)
-    assert body["predicted_room_nights"] > QUIET_ROOMS
+    assert body["predicted_room_nights"] > QUIET_ROOMS - 3
     assert body["exceeds_capacity"] is True
     stored = session.execute(
-        sa.text("SELECT predicted_room_nights FROM demand_predictions WHERE target_date = :t"),
-        {"t": TARGET},
+        sa.text(
+            "SELECT predicted_room_nights FROM demand_predictions "
+            "WHERE target_date = :t AND hotel_id = :hotel"
+        ),
+        {"t": TARGET, "hotel": hotel.id},
     ).scalar_one()
     assert stored == body["predicted_room_nights"]
+
+
+def test_a_small_hotel_is_forecast_on_its_own_scale(api: TestClient, quiet: Hotel) -> None:
+    """The Stage SF fix, through the API: five rooms full every night forecasts about five --
+    not the ~166 the v1 model answered for any history this small."""
+    body = api.get(url(quiet), params=params()).json()
+
+    assert body["predicted_room_nights"] == expected_prediction(QUIET_ROOMS)
+    assert QUIET_ROOMS / 2 < body["predicted_room_nights"] < QUIET_ROOMS * 2
 
 
 def test_capacity_is_the_active_rooms_and_a_larger_hotel_is_within_it(
@@ -611,9 +634,9 @@ def test_a_hotel_with_no_bookings_but_a_declared_span_is_forecast_from_zeros(
 ) -> None:
     """Observed and empty is a history -- of zeros -- not an absence of one.
 
-    The model never saw a zero lag in training, so the number is the documented small-hotel
-    value (docs/ml-serving.md section 9): returned unaltered, and flagged by the existing capacity
-    report because it exceeds what the hotel can hold."""
+    The model served until Stage SF never saw a zero lag in training and answered the same ~166
+    room nights it answered for five a night. The scale-free model reads a history of zeros as a
+    hotel at zero: the forecast is exactly zero, within the capacity of a hotel with no rooms."""
     hotel = seed_hotel(session, slug="ml-observed-empty", rooms=0)
     client = member_client(engine, hotel, email=SUITE_EMAIL)
 
@@ -631,12 +654,10 @@ def test_a_hotel_with_no_bookings_but_a_declared_span_is_forecast_from_zeros(
             features=build_feature_values(flat, TARGET),
         )
 
-    assert body["predicted_room_nights"] == model_output(0)
-    # The below-calibration bin: zero scores exactly what five room nights a night does.
-    assert body["predicted_room_nights"] == model_output(5)
-    assert body["predicted_room_nights"] > 0
+    assert body["predicted_room_nights"] == model_output(0) == 0.0
+    assert model_output(5) > 0.0
     assert body["available_room_nights"] == 0
-    assert body["exceeds_capacity"] is True
+    assert body["exceeds_capacity"] is False
 
 
 @pytest.mark.parametrize(
@@ -764,9 +785,12 @@ def test_an_artifact_that_is_not_the_approved_model_is_the_same_503(
     tmp_path: Path,
 ) -> None:
     """A swapped model and a missing one look identical from outside. Which it was is an
-    operator's question, and it is answered in the log rather than in the response."""
+    operator's question, and it is answered in the log rather than in the response.
+
+    The swap is to ``demand_baseline_v1``: since Stage SF that is the retired model, so a payload
+    claiming to be it is exactly the "not the approved model" case."""
     artifact_store.configure(
-        rewrite(restore_artifact, tmp_path, model__model_version="demand_baseline_v2")
+        rewrite(restore_artifact, tmp_path, model__model_version="demand_baseline_v1")
     )
 
     response = api.get(url(quiet), params=params())

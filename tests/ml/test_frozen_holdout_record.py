@@ -17,7 +17,7 @@ from ml import frozen_holdout as fh
 from ml.loading import REPOSITORY_ROOT
 from ml.manifests import content_checksum
 from ml.pipelines import evaluate_frozen_holdout as pipeline
-from tests.artifact_builder import build_artifact
+from tests.artifact_builder import build_v1_artifact
 
 RECORD_PATH = REPOSITORY_ROOT / "ml" / "evaluations" / "frozen_holdout_v1.json"
 REPORT = REPOSITORY_ROOT / "docs" / "ml-frozen-holdout-evaluation.md"
@@ -33,7 +33,7 @@ def committed() -> dict[str, object]:
 def test_a_fresh_evaluation_of_a_rebuilt_artifact_reproduces_the_committed_record(
     committed: dict[str, object], tmp_path: Path
 ) -> None:
-    location = build_artifact(tmp_path)
+    location = build_v1_artifact(tmp_path)
     fresh = pipeline.evaluate(location.payload, location.metadata, require_pinned_payload=False)
     assert content_checksum(fresh) == content_checksum(committed)
 

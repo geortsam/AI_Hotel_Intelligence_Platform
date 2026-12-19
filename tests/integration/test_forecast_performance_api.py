@@ -102,7 +102,7 @@ def record_prediction(
     predicted: float,
     feature_digest: str,
     digest: str = APPROVED_DIGEST,
-    model_version: str = "demand_baseline_v1",
+    model_version: str = APPROVED_MODEL.model_version,
 ) -> None:
     """One stored prediction, written the way the serving path writes one."""
     session.execute(
@@ -386,8 +386,8 @@ def test_no_response_carries_an_identifier_field_but_the_public_one(
     """The hotel is named by its public UUID, and the BIGINT key stays in the process.
 
     Asserted over the key names in the whole response tree rather than by searching for the
-    value: ``hotel.id`` is a small integer, and the digit ``1`` occurs inside
-    ``demand_baseline_v1``. A substring search would have proved nothing and failed anyway.
+    value: ``hotel.id`` is a small integer, and small integers occur inside model versions
+    such as ``demand_baseline_v2``. A substring search would have proved nothing and failed anyway.
     What is checked is structural -- no field in either body is named for an identifier except
     the public one, so there is no place a ``BIGINT`` key could travel.
     """
@@ -721,4 +721,6 @@ def test_a_foreign_model_digest_is_reported_and_pooled_into_nothing(
     body = api.get(accuracy_url(hotel), params=accuracy_params()).json()
 
     assert body["out_of_scope_model_digest"] == 1
-    assert [entry["model_version"] for entry in body["by_model_version"]] == ["demand_baseline_v1"]
+    assert [entry["model_version"] for entry in body["by_model_version"]] == [
+        APPROVED_MODEL.model_version
+    ]

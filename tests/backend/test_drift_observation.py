@@ -92,7 +92,7 @@ def prediction(
     *,
     level: float = 100.0,
     month: int = 4,
-    model_version: str = "demand_baseline_v1",
+    model_version: str = APPROVED_MODEL.model_version,
     digest: str = APPROVED_DIGEST,
     feature_digest: str | None = None,
     **overrides: float,
@@ -477,7 +477,7 @@ def test_the_stored_values_are_summarised_rather_than_recomputed() -> None:
 def test_a_field_absent_from_a_stored_row_contributes_nothing_rather_than_zero() -> None:
     partial = ObservedPrediction(
         target_date=dt.date(2026, 4, 5),
-        model_version="demand_baseline_v1",
+        model_version=APPROVED_MODEL.model_version,
         canonical_model_digest=APPROVED_DIGEST,
         feature_digest="partial",
         feature_values={"demand_lag_7": 100.0, "demand_lag_14": 100.0, "demand_lag_28": 100.0},
@@ -945,7 +945,7 @@ def test_the_event_carries_exactly_the_five_approved_fields(events: RecordingHan
         "duration_ms",
     }
     assert field(event, "outcome") == "observed"
-    assert field(event, "model_version") == "demand_baseline_v1"
+    assert field(event, "model_version") == "demand_baseline_v2"
     assert field(event, "predictions_summarised") == 2
     assert field(event, "windows_compared") == 2
     assert isinstance(field(event, "duration_ms"), float)
@@ -1117,10 +1117,11 @@ def test_the_migration_chain_did_not_move() -> None:
 
 
 def test_the_model_identity_is_untouched() -> None:
-    assert APPROVED_MODEL.model_version == "demand_baseline_v1"
+    # Stage SF replaced the served model on purpose; this stage changed nothing about it.
+    assert APPROVED_MODEL.model_version == "demand_baseline_v2"
     assert (
         APPROVED_MODEL.canonical_model_digest
-        == "436bf6b3cc5f1a2cc1a2e7fa5e971cedcd0405aa5b7f07a84967b293118a8f70"
+        == "d4ac66ef47f3a199290d2c8c36c3fba0139706cde465e0d62b01425441812305"
     )
 
 
