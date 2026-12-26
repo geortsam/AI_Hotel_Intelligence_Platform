@@ -28,7 +28,7 @@ ARG PINNED_NGINX_VERSION=1.31.10
 # `node:24-alpine` even though both carry Node 24.21.0 -- the alias tags are rebuilt on
 # different Alpine bases. That is precisely why the digest, and not a tag that looks precise,
 # is what pins this. See docs/deployment/reproducibility.md.
-FROM node:24-alpine@sha256:50c8e8ca1d27439048670df5883f32d57cf81cff6233222c893fd0d9884cbd81 AS build
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 
 WORKDIR /app
 
@@ -65,7 +65,7 @@ RUN npm run build
 # digest Dependabot proposed in PR #3, an index for amd64 and arm64); the amd64 config blob
 # fetched back by this digest reports NGINX_VERSION=1.31.10, the PINNED_NGINX_VERSION declared at
 # the top of this file.
-FROM nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae AS runtime
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS runtime
 
 # Replaces the stock server block rather than sitting beside it: the image's own default.conf
 # is what would otherwise serve this directory with no SPA fallback, no cache policy and no
