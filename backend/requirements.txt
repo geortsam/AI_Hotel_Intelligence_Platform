@@ -12,16 +12,16 @@
 #   email-validator, python-multipart.
 #   ML libraries live in ml/requirements-ml.txt so the API image stays small.
 
-fastapi==0.165.1
-starlette==1.10.0
-uvicorn[standard]==0.55.0
+fastapi==0.168.4
+starlette==1.11.2
+uvicorn[standard]==0.58.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
 
 # Stage 2B: the database layer. SQLAlchemy and psycopg were declared in Stage 1;
 # alembic is added here because migrations are part of this stage.
-SQLAlchemy==2.1.9
-psycopg[binary]==3.3.9
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.10
 alembic==1.20.1
 
 # Stage 6.7: the production ML runtime.
@@ -48,7 +48,7 @@ alembic==1.20.1
 # The cost is real and is recorded rather than hidden: scikit-learn brings NumPy, SciPy, joblib,
 # threadpoolctl, narwhals and cloudpickle, and the image grows by roughly 150 MB. See
 # docs/deployment/reproducibility.md.
-scikit-learn==1.9.1
+scikit-learn==1.10.0
 
 # Stage 4.1: authentication.
 #   Argon2id is the Password Hashing Competition winner and OWASP's first recommendation;
